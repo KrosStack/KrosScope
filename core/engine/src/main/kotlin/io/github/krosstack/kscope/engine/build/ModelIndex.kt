@@ -2,7 +2,6 @@ package io.github.krosstack.kscope.engine.build
 
 import io.github.krosstack.kscope.model.ArtifactRef
 import io.github.krosstack.kscope.model.BuildRoot
-import io.github.krosstack.kscope.model.Certainty
 import io.github.krosstack.kscope.model.Module
 import io.github.krosstack.kscope.model.ModuleId
 import io.github.krosstack.kscope.model.NodeRef
@@ -12,6 +11,7 @@ import io.github.krosstack.kscope.model.RepositoryId
 import io.github.krosstack.kscope.model.Resolution
 import io.github.krosstack.kscope.model.SourceSet
 import io.github.krosstack.kscope.model.SourceSetId
+import io.github.krosstack.kscope.model.Target
 import io.github.krosstack.kscope.spi.BuildModel
 
 /** Lookups over a build model: containment by directory, source sets per module and the dependency scope. */
@@ -19,6 +19,7 @@ internal class ModelIndex(val model: BuildModel) {
     private val sourceSetsById = model.sourceSets.associateBy { it.id }
     private val sourceSetsByModule = model.sourceSets.groupBy { it.module }
     private val modulesById = model.modules.associateBy { it.id }
+    private val targetsById = model.targets.associateBy { it.id }
     private val buildRootsById = model.buildRoots.associateBy { it.id }
     private val moduleDirectories: Map<RepositoryId?, DirectoryIndex<Module>> = model.modules
         .groupBy { buildRootsById[it.buildRoot]?.repository }
@@ -31,7 +32,7 @@ internal class ModelIndex(val model: BuildModel) {
     private val dependencyEdges = model.dependencies.filter { it.kind == RelationKind.DEPENDS_ON }
     private val declaredDependencies: Map<ModuleId, List<ModuleDependency>> = dependencyEdges
         .mapNotNull(::moduleDependency).distinct()
-        .sortedWith(compareBy({ it.to.value }, { it.sourceSet?.value }, { it.configuration }))
+        .sortedWith(compareBy({ it.to.value }, { it.sourceSet?.value }, { it.configuration }, { it.certainty.name }))
         .groupBy { it.from }
     private val moduleDependencies: Map<ModuleId, Set<ModuleId>> =
         declaredDependencies.mapValues { (_, edges) -> edges.map { it.to }.toSet() }
@@ -39,6 +40,8 @@ internal class ModelIndex(val model: BuildModel) {
     fun sourceSet(id: SourceSetId): SourceSet? = sourceSetsById[id]
 
     fun module(id: ModuleId): Module? = modulesById[id]
+
+    fun targetsOf(sourceSet: SourceSet): List<Target> = sourceSet.targets.mapNotNull(targetsById::get)
 
     fun sourceSetsOf(module: ModuleId): List<SourceSet> = sourceSetsByModule[module].orEmpty().sortedBy { it.id.value }
 
@@ -71,8 +74,7 @@ internal class ModelIndex(val model: BuildModel) {
         val to = resolved?.target?.owningModule()
         val sourceSet = edge.scope.sourceSet ?: (edge.from as? NodeRef.OfSourceSet)?.id
         return if (from != null && to != null && from != to) {
-            val heuristic = resolved.certainty == Certainty.HEURISTIC
-            ModuleDependency(from, to, sourceSet, edge.attributes[CONFIGURATION], heuristic)
+            ModuleDependency(from, to, sourceSet, edge.attributes[CONFIGURATION], resolved.certainty)
         } else {
             null
         }

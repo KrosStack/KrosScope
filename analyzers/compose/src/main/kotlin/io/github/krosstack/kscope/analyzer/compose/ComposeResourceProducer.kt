@@ -25,7 +25,7 @@ import java.io.IOException
  */
 internal class ComposeResourceProducer : FactProducer {
     override val descriptor = ProducerDescriptor(
-        producer = ProducerRef("kscope.compose.resources", "0.1.0"),
+        producer = ProducerRef("kscope.compose.resources", "0.1.4"),
         consumes = ComposeArtifactTypes.named,
         capabilities = setOf(AnalyzerCapability.DECLARATIONS),
         granularity = OwnershipKind.ARTIFACT,
@@ -61,9 +61,8 @@ internal class ComposeResourceProducer : FactProducer {
     private fun readFacts(artifact: Artifact, files: WorkspaceFiles, facts: (ByteArray) -> List<Fact>): List<Fact> =
         try {
             facts(files.read(artifact.ref))
-        } catch (failure: IOException) {
-            val message = "it could not be read: ${failure.message}"
-            listOf(note(artifact, DiagnosticSeverity.WARNING, "unreadable", message))
+        } catch (_: IOException) {
+            listOf(note(artifact, DiagnosticSeverity.WARNING, "unreadable", "it could not be read"))
         }
 
     private fun note(artifact: Artifact, severity: DiagnosticSeverity, code: String, message: String) =

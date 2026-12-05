@@ -28,7 +28,30 @@
                                         {
                                             "name": null,
                                             "literal": null,
-                                            "expression": "files(\"../gradle/libs.versions.toml\")"
+                                            "expression": "files(\"../gradle/libs.versions.toml\")",
+                                            "structure": {
+                                                "type": "call",
+                                                "call": {
+                                                    "name": "files",
+                                                    "receiver": null,
+                                                    "arguments": [
+                                                        {
+                                                            "name": null,
+                                                            "literal": "../gradle/libs.versions.toml",
+                                                            "expression": "\"../gradle/libs.versions.toml\""
+                                                        }
+                                                    ],
+                                                    "body": [],
+                                                    "assignments": {},
+                                                    "range": {
+                                                        "startLine": 3,
+                                                        "startColumn": 31,
+                                                        "endLine": 3,
+                                                        "endColumn": 68
+                                                    }
+                                                },
+                                                "receiver": null
+                                            }
                                         }
                                     ],
                                     "body": [],
@@ -47,7 +70,8 @@
                                 "startColumn": 9,
                                 "endLine": 3,
                                 "endColumn": 71
-                            }
+                            },
+                            "hasLambda": true
                         }
                     ],
                     "assignments": {},
@@ -56,7 +80,8 @@
                         "startColumn": 5,
                         "endLine": 4,
                         "endColumn": 6
-                    }
+                    },
+                    "hasLambda": true
                 }
             ],
             "assignments": {},
@@ -65,7 +90,8 @@
                 "startColumn": 1,
                 "endLine": 5,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "=",

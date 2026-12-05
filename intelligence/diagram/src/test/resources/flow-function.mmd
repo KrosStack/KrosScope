@@ -1,0 +1,41 @@
+---
+title: "Flow of ForYouViewModel.updateTopicSelection: 7 boxes, 7 calls not drawn, 3 starters not drawn"
+---
+flowchart TB
+  subgraph band_0[":app"]
+    b0{{"ForYouViewModel<br/>updateTopicSelection"}}:::selected
+    b4(["ForYouViewModel<br/>onSaved"])
+    b5("ForYouScreen")
+  end
+  subgraph band_1["tasktide-api › :server"]
+    b1[["Topics<br/>setTopics"]]
+    b2(["RemoteTopics<br/>setTopics"])
+  end
+  subgraph band_2[":data"]
+    b3(["LocalTopics<br/>setTopics<br/>+7 calls"])
+    b6[("TopicsDatabase<br/>write")]
+    b6_outside["launch, put, close, flush +1"]:::outside
+    b6 --- b6_outside
+  end
+  b5 --> b0
+  b0 --> b1
+  b1 -. implemented by .-> b2
+  b1 -. implemented by .-> b3
+  b0 -. passes on .-> b4
+  b3 --> b6
+classDef selected stroke-width:3px
+classDef outside stroke-dasharray:5 5
+%% key: rounded box = UI function
+%% key: hexagon = view model
+%% key: cylinder = database access
+%% key: box with double sides = interface
+%% key: box with round ends = function
+%% key: solid arrow = calls
+%% key: dotted arrow = passes on, implemented by
+%% key: heavy border = selection
+%% key: dashed border = leaves the project
+%% key: plain line = outside names of this box
+%% 7 calls not drawn
+%% 2 tests that start it
+%% 3 starters not drawn
+%% Topics.setTopics: 1 implementation in test-support modules

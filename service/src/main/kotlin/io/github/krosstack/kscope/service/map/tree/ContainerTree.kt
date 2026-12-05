@@ -6,7 +6,6 @@ import io.github.krosstack.kscope.model.ModuleId
 import io.github.krosstack.kscope.model.RepositoryId
 import io.github.krosstack.kscope.model.SourceSet
 import io.github.krosstack.kscope.model.SourceSetId
-import io.github.krosstack.kscope.service.map.wireName
 import io.github.krosstack.kscope.spi.graph.WorkspaceStructure
 
 /**
@@ -20,7 +19,6 @@ internal class ContainerTree(private val root: TreeNode, private val structure: 
     val modules: Map<ModuleId, TreeNode> = structure.modules.associate { it.id to moduleNode(it) }
     private val modulesByDirectory = modulesByDirectory()
     private val sourceSets = structure.sourceSets.associateBy { it.id }
-    private val platforms = structure.targets.associate { it.id to it.platform }
     private val sourceSetNodes = HashMap<SourceSetId, TreeNode>()
     private val rootFiles = HashMap<RepositoryId, TreeNode>()
 
@@ -48,8 +46,7 @@ internal class ContainerTree(private val root: TreeNode, private val structure: 
     private fun moduleNode(module: Module): TreeNode {
         val repository = repositoryOfRoot[module.buildRoot]
         val parent = repository?.let(::repositoryNode) ?: root
-        val traits = module.traits.map { it.wireName() }.sorted().takeIf { it.isNotEmpty() }
-        return parent.child("m:${module.id.value}", "module", module.path, NodeFacts(traits = traits))
+        return parent.child("m:${module.id.value}", "module", module.path)
     }
 
     private fun modulesByDirectory(): Map<String, TreeNode> = buildMap {
@@ -61,9 +58,7 @@ internal class ContainerTree(private val root: TreeNode, private val structure: 
 
     private fun sourceSetNode(sourceSet: SourceSet): TreeNode = sourceSetNodes.getOrPut(sourceSet.id) {
         val parent = modules[sourceSet.module] ?: root
-        val platform = sourceSet.targets.mapNotNull(platforms::get).distinct().singleOrNull()
-        val facts = NodeFacts(platform = platform?.wireName())
-        parent.child("s:${sourceSet.id.value}", "source-set", sourceSet.name, facts)
+        parent.child("s:${sourceSet.id.value}", "source-set", sourceSet.name)
     }
 
     private fun rootFilesNode(repository: RepositoryId): TreeNode = rootFiles.getOrPut(repository) {

@@ -21,6 +21,7 @@ internal class ServiceControl(
     private val release: () -> Unit,
     private val pageUrl: String,
 ) : AutoCloseable {
+    private val reloads = Any()
     private val handlers = Executors.newCachedThreadPool { task ->
         Thread(task, "kscope-service-control").apply { isDaemon = true }
     }
@@ -81,15 +82,17 @@ internal class ServiceControl(
         }
     }
 
-    private fun reload(output: ServeOutput): Int = when (val reading = file.read()) {
-        is ServiceFileReading.Read -> {
-            host.reload(reading.workspaces.map { Path.of(it) }, reading.limits)
-            0
-        }
+    private fun reload(output: ServeOutput): Int = synchronized(reloads) {
+        when (val reading = file.read()) {
+            is ServiceFileReading.Read -> {
+                host.reload(reading.workspaces.map { Path.of(it) }, reading.limits)
+                0
+            }
 
-        is ServiceFileReading.Unreadable -> {
-            output.write("${reading.message}\n", true)
-            ExitCodes.FAILURE
+            is ServiceFileReading.Unreadable -> {
+                output.write("${reading.message}\n", true)
+                ExitCodes.FAILURE
+            }
         }
     }
 

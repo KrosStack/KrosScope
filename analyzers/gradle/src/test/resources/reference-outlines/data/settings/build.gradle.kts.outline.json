@@ -31,7 +31,20 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.ksp"
+                            "expression": "libs.plugins.ksp",
+                            "structure": {
+                                "type": "access",
+                                "name": "ksp",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "plugins",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "libs",
+                                        "receiver": null
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -50,7 +63,20 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.room"
+                            "expression": "libs.plugins.room",
+                            "structure": {
+                                "type": "access",
+                                "name": "room",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "plugins",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "libs",
+                                        "receiver": null
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -69,7 +95,8 @@
                 "startColumn": 1,
                 "endLine": 5,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "android",
@@ -84,7 +111,23 @@
                 "startColumn": 1,
                 "endLine": 9,
                 "endColumn": 2
-            }
+            },
+            "assignedValues": {
+                "namespace": {
+                    "value": {
+                        "name": null,
+                        "literal": "sample.tasktide.data.settings",
+                        "expression": "\"sample.tasktide.data.settings\""
+                    },
+                    "range": {
+                        "startLine": 8,
+                        "startColumn": 5,
+                        "endLine": 8,
+                        "endColumn": 48
+                    }
+                }
+            },
+            "hasLambda": true
         },
         {
             "name": "room",
@@ -98,7 +141,22 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "\"$projectDir/schemas\""
+                            "expression": "\"$projectDir/schemas\"",
+                            "structure": {
+                                "type": "template",
+                                "parts": [
+                                    {
+                                        "type": "access",
+                                        "name": "projectDir",
+                                        "receiver": null
+                                    },
+                                    {
+                                        "type": "literal",
+                                        "value": "/schemas",
+                                        "kind": "STRING"
+                                    }
+                                ]
+                            }
                         }
                     ],
                     "body": [],
@@ -117,7 +175,8 @@
                 "startColumn": 1,
                 "endLine": 13,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "dependencies",
@@ -131,7 +190,30 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "project(\":core:model\")"
+                            "expression": "project(\":core:model\")",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "project",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": ":core:model",
+                                            "expression": "\":core:model\""
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 16,
+                                        "startColumn": 9,
+                                        "endLine": 16,
+                                        "endColumn": 31
+                                    }
+                                },
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -150,7 +232,20 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.room.runtime"
+                            "expression": "libs.room.runtime",
+                            "structure": {
+                                "type": "access",
+                                "name": "runtime",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "room",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "libs",
+                                        "receiver": null
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -169,7 +264,20 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.room.ktx"
+                            "expression": "libs.room.ktx",
+                            "structure": {
+                                "type": "access",
+                                "name": "ktx",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "room",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "libs",
+                                        "receiver": null
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -188,7 +296,20 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.room.compiler"
+                            "expression": "libs.room.compiler",
+                            "structure": {
+                                "type": "access",
+                                "name": "compiler",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "room",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "libs",
+                                        "receiver": null
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -207,7 +328,8 @@
                 "startColumn": 1,
                 "endLine": 20,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         }
     ]
 }

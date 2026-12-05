@@ -1,0 +1,24 @@
+.seq-holder { max-width: 1180px; min-width: 0; position: relative; }
+.seq-picture { position: relative; background: var(--surface); border: 1px solid var(--hair); border-radius: 10px; }
+.seq-lines { position: absolute; left: 0; top: 0; pointer-events: none; }
+.seq-life { stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 4 4; }
+.seq-head { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 52px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 7px; background: var(--tile); text-align: center; }
+.seq-head.placed { position: absolute; top: 8px; }
+.seq-head .nm { min-width: 0; font: 600 11px/1.2 var(--code); }
+.seq-arrow { fill: none; stroke: var(--ink-2); stroke-width: 1.4; }
+.seq-arrow.dashed, .seq-arrow.how-implemented { stroke-dasharray: 6 4; }
+.seq-arrow.how-passes { stroke-dasharray: 2 4; }
+.seq-arrow.how-reads { stroke: var(--users); stroke-dasharray: 8 3; }
+.seq-arrow.how-outside { stroke: var(--ink-3); }
+.seq-arrowhead { fill: var(--ink-2); }
+.seq-label { display: block; font: 12px/16px var(--code); color: var(--ink); text-align: center; }
+.seq-label > .mark, .seq-label > .icon, .seq-out > .mark, .seq-out > .icon { display: inline-block; vertical-align: middle; margin-right: 5px; }
+.seq-label.placed, .seq-out.placed { position: absolute; }
+.seq-label .nm { padding: 0 5px; border-radius: 4px; background: var(--surface); box-decoration-break: clone; }
+.seq-out { display: block; padding: 0 7px; border: 1px solid var(--line); border-radius: 4px; background: repeating-linear-gradient(45deg, var(--surface) 0 4px, var(--hair) 4px 6px); font: 11px/16px var(--code); color: var(--ink-2); }
+.seq-out:focus-visible { outline: 2px solid var(--pick); outline-offset: 2px; }
+button.seq-label:hover .nm, button.seq-head:hover { background: var(--pick-soft); color: var(--pick); }
+.seq-label.selected .nm, .seq-head.selected .nm { color: var(--pick); font-weight: 600; }
+.seq-tip { max-width: min(420px, calc(100vw - 16px)); font: 12px/1.5 var(--code); }
+.seq-tip ul { margin: 0; padding-left: 16px; }
+.seq-measure { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }

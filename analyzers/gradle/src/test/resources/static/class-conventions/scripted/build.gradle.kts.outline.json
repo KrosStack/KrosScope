@@ -31,7 +31,8 @@
                 "startColumn": 1,
                 "endLine": 3,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "android",
@@ -69,7 +70,8 @@
                         "startColumn": 5,
                         "endLine": 10,
                         "endColumn": 6
-                    }
+                    },
+                    "hasLambda": true
                 },
                 {
                     "name": "productFlavors",
@@ -88,7 +90,12 @@
                                         {
                                             "name": null,
                                             "literal": null,
-                                            "expression": "it"
+                                            "expression": "it",
+                                            "structure": {
+                                                "type": "access",
+                                                "name": "it",
+                                                "receiver": null
+                                            }
                                         }
                                     ],
                                     "body": [],
@@ -107,7 +114,8 @@
                                 "startColumn": 9,
                                 "endLine": 13,
                                 "endColumn": 54
-                            }
+                            },
+                            "hasLambda": true
                         }
                     ],
                     "assignments": {},
@@ -116,7 +124,8 @@
                         "startColumn": 5,
                         "endLine": 14,
                         "endColumn": 6
-                    }
+                    },
+                    "hasLambda": true
                 }
             ],
             "assignments": {
@@ -127,7 +136,23 @@
                 "startColumn": 1,
                 "endLine": 15,
                 "endColumn": 2
-            }
+            },
+            "assignedValues": {
+                "namespace": {
+                    "value": {
+                        "name": null,
+                        "literal": "acme.scripted",
+                        "expression": "\"acme.scripted\""
+                    },
+                    "range": {
+                        "startLine": 6,
+                        "startColumn": 5,
+                        "endLine": 6,
+                        "endColumn": 32
+                    }
+                }
+            },
+            "hasLambda": true
         }
     ]
 }

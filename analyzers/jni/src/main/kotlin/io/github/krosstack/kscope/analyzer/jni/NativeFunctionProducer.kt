@@ -21,7 +21,7 @@ internal const val ROLE_ATTRIBUTE = "jni.role"
  */
 internal class NativeFunctionProducer : SingleArtifactProducer() {
     override val descriptor = ProducerDescriptor(
-        producer = ProducerRef("kscope.jni.native-functions", "0.2.0"),
+        producer = ProducerRef("kscope.jni.native-functions", "0.2.2"),
         consumes = NativeArtifactTypes.sources,
         capabilities = setOf(AnalyzerCapability.DECLARATIONS),
         granularity = OwnershipKind.ARTIFACT,

@@ -80,7 +80,7 @@ class WorkerProcessTest {
 
         send(WorkerRequest.Analyze("a-1", listOf(SampleWorkspace.singleModule("shapes", "shapes/main"))))
         val analysis = receiveUntilCompleted()
-        val batch = assertIs<WorkerResponse.Batch>(analysis.first())
+        val batch = analysis.filterIsInstance<WorkerResponse.Batch>().single()
         assertEquals("sample//:shapes@main", batch.batch.owner.key)
         assertTrue(batch.batch.facts.any { it is Fact.OfSymbol })
         assertEquals(WorkerResponse.Completed("a-1"), analysis.last())

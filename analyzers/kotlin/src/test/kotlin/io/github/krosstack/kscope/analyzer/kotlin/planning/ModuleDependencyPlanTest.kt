@@ -17,6 +17,24 @@ class ModuleDependencyPlanTest {
     }
 
     @Test
+    fun `a processor dependency does not expose its sources to compilation`() {
+        val build = model {
+            module(":processor", multiplatformLibrary())
+            module(":app", multiplatformLibrary())
+            dependency(from = ":app", to = ":processor", configuration = "ksp")
+        }
+        val classified = build.copy(
+            dependencies = build.dependencies.map {
+                it.copy(attributes = it.attributes + ("gradle.dependency.role" to "processor"))
+            },
+        )
+
+        val plan = classified.planAll()
+
+        assertEquals(emptyList(), plan.module(moduleName(":app", "jvmMain")).dependencies)
+    }
+
+    @Test
     fun `an unscoped dependency applies to every source set of the module`() {
         val plan = model {
             module(":lib", multiplatformLibrary())

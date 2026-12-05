@@ -7,7 +7,7 @@ is the source files that the commit changed.
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="charts/self-context-budget.dark.svg">
   <img src="charts/self-context-budget.light.svg" width="820"
-       alt="Two bar charts over token budgets of 2,000 to 16,000 on the KrosScope repository. Changed files in the package: KrosScope 14.6, 22.0, 34.8 and 41.2 percent; BM25 zero up to 8,000 tokens and at most 4.8 percent at 16,000. Share of the package that is their source: KrosScope 8.1, 11.0, 4.4 and 4.1 percent; BM25 zero up to 8,000 tokens and at most 0.8 percent at 16,000.">
+       alt="Two bar charts over token budgets of 2,000 to 16,000 on the KrosScope repository. Changed files in the package: KrosScope 11.8, 20.3, 34.8 and 41.2 percent; BM25 zero up to 8,000 tokens and at most 4.8 percent at 16,000. Share of the package that is their source: KrosScope 5.4, 11.4, 5.3 and 4.5 percent; BM25 zero up to 8,000 tokens and at most 0.8 percent at 16,000.">
 </picture>
 
 **It passes Tier 1 in both halves, and that says less than it seems.** On this repository BM25 returns
@@ -26,7 +26,7 @@ the two public repositories, where the gate is not met.
 | Size of a task | 4.1 changed source files on average, against 2.1 in the two public repositories |
 | Size of the workspace | 78 to 2,416 files, as the repository grew |
 | Freeze | [`selfbench-v1`](https://github.com/KrosStack/KrosScope/blob/main/benchmark/freezes/selfbench-v1.json), SHA-256 `b1699bd3664790982294ecb308ca0968a8c0f8ffb1fa9cc232324f51c5d0b605` |
-| Environment | Windows 11, JDK 17, 8 October 2026, one run |
+| Environment | Windows 11, JDK 17, 5 December 2026 on release 0.2.0, one run, one process at a time on an idle machine |
 
 The freeze was written before anything was scored, and no code was changed between the two halves. Neither half
 was used to develop anything, so the tables also give all 19 tasks together.
@@ -63,13 +63,18 @@ Each cell is KrosScope / BM25 with English stop words removed / BM25 on raw text
 
 | Budget | Gold recall | Token precision |
 |---:|---|---|
-| 2,000 | 0.1456 / 0.0000 / 0.0000 | 0.0812 / 0.0000 / 0.0000 |
-| 4,000 | 0.2198 / 0.0000 / 0.0000 | 0.1097 / 0.0000 / 0.0000 |
-| 8,000 | 0.3485 / 0.0000 / 0.0000 | 0.0438 / 0.0000 / 0.0000 |
-| 16,000 | 0.4125 / 0.0482 / 0.0351 | 0.0410 / 0.0080 / 0.0036 |
+| 2,000 | 0.1175 / 0.0000 / 0.0000 | 0.0536 / 0.0000 / 0.0000 |
+| 4,000 | 0.2026 / 0.0000 / 0.0000 | 0.1135 / 0.0000 / 0.0000 |
+| 8,000 | 0.3485 / 0.0000 / 0.0000 | 0.0534 / 0.0000 / 0.0000 |
+| 16,000 | 0.4125 / 0.0482 / 0.0351 | 0.0446 / 0.0080 / 0.0036 |
 
-On the test half alone, gold recall is 0.1400, 0.1910, 0.3571 and 0.3971 and BM25 is zero at every budget. A
+On the test half alone, gold recall is 0.0200, 0.1367, 0.3571 and 0.3971 and BM25 is zero at every budget. A
 package of 16,000 tokens holds four in ten of the files that a change to KrosScope needed.
+
+Compared with the previous release, gold recall at 2,000 and 4,000 tokens is lower (it was 0.1456 and 0.2198 over all
+19 tasks, and 0.1400 and 0.1910 on the test half), and token precision at 2,000 tokens is lower (0.0812 before).
+At 8,000 and 16,000 tokens gold recall is unchanged and token precision is a little higher. The ranking
+figures above are unchanged to four decimals.
 
 ## Time
 
@@ -77,12 +82,14 @@ Medians over the 19 tasks, measured inside the benchmark process:
 
 | Step | Median |
 |---|---:|
-| Fresh scan of the repository before the commit | 57.9 s |
-| Update of the index to the commit | 28.4 s |
-| Ranking the files for the task, all methods | 3.5 s |
-| Compiling and scoring the context packages of the task, all methods and budgets | 9.5 s |
+| Fresh scan of the repository before the commit | 68.7 s |
+| Update of the index to the commit | 31.1 s |
+| Ranking the files for the task, all methods | 3.3 s |
+| Compiling and scoring the context packages of the task, all methods and budgets | 7.1 s |
 
-All five updates that were checked against a clean rebuild matched it.
+All five updates that were checked against a clean rebuild matched it. The fresh scan and the update take longer than
+in the previous release, when the medians were 57.9 s and 28.4 s; the ranking and the packages take less (3.5 s and
+9.5 s). The scans ran one process at a time on an idle machine.
 
 ## Reading it
 

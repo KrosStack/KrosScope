@@ -15,6 +15,7 @@ import io.github.krosstack.kscope.service.CoverageEntry
 import io.github.krosstack.kscope.service.DiagnosticEntry
 import io.github.krosstack.kscope.service.DiagnosticSummary
 import io.github.krosstack.kscope.service.DifferenceEntry
+import io.github.krosstack.kscope.service.FailedUnitEntry
 import io.github.krosstack.kscope.service.ScanLevel
 import io.github.krosstack.kscope.service.ScanResult
 import io.github.krosstack.kscope.service.Severity
@@ -35,6 +36,14 @@ internal fun UpdateReport.toScanResult(indexLocation: String, level: ScanLevel) 
     stageMillis = stageMillis,
     indexLocation = indexLocation,
     indexLevel = level.wireName,
+    failedUnits = failedUnits.map {
+        FailedUnitEntry(
+            it.producer.id,
+            wireName(OwnershipKind.serializer(), it.owner.kind),
+            it.owner.key,
+            it.reasons.map { reason -> reason.value },
+        )
+    },
 )
 
 internal fun ScanResult.withNotice(message: String): ScanResult {

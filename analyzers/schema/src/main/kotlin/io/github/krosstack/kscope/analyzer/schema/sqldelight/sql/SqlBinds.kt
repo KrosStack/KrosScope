@@ -1,28 +1,5 @@
 package io.github.krosstack.kscope.analyzer.schema.sqldelight.sql
 
-internal enum class BindUse {
-    /** One value compared with or assigned to a column. */
-    VALUE,
-
-    /** A collection of values that a column is `IN`. */
-    COLLECTION,
-
-    /** A row count or offset of `LIMIT`. */
-    COUNT,
-
-    /** A whole row, as in `INSERT INTO t VALUES ?`. */
-    ROW,
-}
-
-/** Where a bind argument is used: [column] is the column it is compared with or assigned to, if there is one. */
-internal class BindContext(val use: BindUse, val qualifier: String?, val column: String?)
-
-/**
- * A bind argument of a statement, `?`, `?1` or `:name`. A name used twice is one argument; each `?` is its own.
- * [name] is set for `:name` and null for the positional forms.
- */
-internal class Bind(val key: String, val name: String?, val offset: Int, val context: BindContext?)
-
 private const val NAME = """[A-Za-z_]\w*|"[^"]+"|`[^`]+`"""
 private const val OPERATOR = """=|==|!=|<>|<=|>=|<|>|\bNOT\s+LIKE\b|\bLIKE\b|\bGLOB\b|\bMATCH\b|\bIS\s+NOT\b|\bIS\b"""
 private const val OPTIONAL_QUALIFIER = """(?:($NAME)\s*\.\s*)?"""

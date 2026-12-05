@@ -20,13 +20,19 @@ class PublicationStaticTest {
         provided.model.modules.single { it.path == path }.attributes.filterKeys { it.startsWith("maven.") }
 
     @Test
-    fun `a literal group and version in the script give one entry named after the module`() {
-        assertEquals(mapOf(PUBLICATIONS to "org.example.script:script:1.0.0"), attributesOf(":script"))
+    fun `a literal group and version without a declared publication give a heuristic entry named after the module`() {
+        assertEquals(
+            mapOf("maven.heuristic" to "true", PUBLICATIONS to "org.example.script:script:1.0.0"),
+            attributesOf(":script"),
+        )
     }
 
     @Test
     fun `the group and version come from gradle properties when no script sets them`() {
-        assertEquals(mapOf(PUBLICATIONS to "org.example.props:props:3.1.0"), attributesOf(":props"))
+        assertEquals(
+            mapOf("maven.heuristic" to "true", PUBLICATIONS to "org.example.props:props:3.1.0"),
+            attributesOf(":props"),
+        )
     }
 
     @Test

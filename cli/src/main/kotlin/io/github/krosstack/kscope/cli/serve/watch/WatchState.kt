@@ -12,6 +12,7 @@ internal class WatchState(
 ) {
     private val timing = settings.timing
     private val retry = WatchRetry(timing)
+    private val observations = WatchRetry(timing)
     private var baseline: Fingerprint? = null
     private var scanStamp: Fingerprint? = null
     private var observed: Fingerprint? = null
@@ -28,7 +29,7 @@ internal class WatchState(
     private var eligibilityStale = false
     private val deepening = WatchDeepening(timing)
     val freshness = WatchFreshness(timing.quietMillis)
-    val stopped: Boolean @Synchronized get() = retry.stopped
+    val stopped: Boolean @Synchronized get() = retry.stopped || observations.stopped
     var shallow: Boolean
         @Synchronized get() = deepening.shallow
 
@@ -47,25 +48,26 @@ internal class WatchState(
             val now = clock()
             val quiet = (stableThrough ?: stable) - stable >= TimeUnit.MILLISECONDS.toNanos(freshness.quietMillis)
             val gap = nextAutomaticAt?.let { now >= it } ?: true
-            return quiet && gap && now >= maxOf(retry.nextAttempt, deepening.nextAttempt)
+            return quiet && gap && now >= maxOf(retry.nextAttempt, observations.nextAttempt, deepening.nextAttempt)
         }
 
     @Synchronized
     fun poll(): Long {
-        if (retry.stopped || scanning) return intervalMillis
-        if (!stampFailed || clock() >= retry.nextAttempt) {
+        if (stopped || scanning) return intervalMillis
+        if (!stampFailed || clock() >= observations.nextAttempt) {
             runCatching {
                 val current = readStamp()
                 observe(current, git())
+                observations.reset()
                 stampFailed = false
             }.onFailure {
                 stampFailed = true
-                retry.fail(clock())
+                observations.fail(clock())
                 stableSince = null
                 stableThrough = null
             }
         }
-        return if (stampFailed) maxOf(retry.delayMillis, intervalMillis) else intervalMillis
+        return if (stampFailed) maxOf(observations.delayMillis, intervalMillis) else intervalMillis
     }
 
     @Synchronized
@@ -108,11 +110,12 @@ internal class WatchState(
         stableThrough = null
         stampFailed = scanStamp == null
         if (stampFailed) {
-            if (!retry.stopped) retry.fail(clock())
+            if (!observations.stopped) observations.fail(clock())
             return
         }
         lastUpdate = settings.wallClock()
         if (!retry.stopped) retry.reset()
+        if (!observations.stopped) observations.reset()
     }
 
     @Synchronized
@@ -131,17 +134,21 @@ internal class WatchState(
     @Synchronized
     fun reason(): WatchReason? = when {
         upToDate -> null
-        else -> WatchReasoning(freshness, retry, deepening, trusted, gitPaused).reason()
+        stopped -> WatchReason.STOPPED
+        else -> WatchReasoning(freshness, pendingRetry, deepening, trusted, gitPaused).reason()
     }
 
     @Synchronized
     fun status(): String {
-        if (retry.stopped) return "Watcher: stopped after failures; ${WatchReason.STOPPED.text}."
+        if (stopped) return "Watcher: stopped after failures; ${WatchReason.STOPPED.text}."
         return when (val reason = reason()) {
             null -> "Watcher: up to date; last update ${lastUpdate ?: "none"}; $updates automatic updates."
             else -> "Watcher: behind; ${reason.text}."
         }
     }
+
+    private val pendingRetry: WatchRetry
+        get() = if (observations.failures > 0) observations else retry
 
     private fun observe(current: Fingerprint, paused: Boolean) {
         val now = clock()
@@ -169,7 +176,7 @@ internal class WatchState(
     }
 
     private fun ready(): Boolean {
-        val unblocked = !scanning && !retry.stopped && !freshness.holdsUpdates
+        val unblocked = !scanning && !stopped && !freshness.holdsUpdates
         val changed = (observed != baseline || deepening.wanted) && !stampFailed
         return unblocked && !trusted && !gitPaused && changed && quietAndDue
     }

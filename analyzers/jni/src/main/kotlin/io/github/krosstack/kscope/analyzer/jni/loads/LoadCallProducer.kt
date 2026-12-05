@@ -3,6 +3,7 @@ package io.github.krosstack.kscope.analyzer.jni.loads
 import io.github.krosstack.kscope.analyzer.jni.JniNotes
 import io.github.krosstack.kscope.analyzer.jni.SymbolAnchor
 import io.github.krosstack.kscope.model.Artifact
+import io.github.krosstack.kscope.model.DiagnosticSeverity
 import io.github.krosstack.kscope.model.Fact
 import io.github.krosstack.kscope.model.FactBatch
 import io.github.krosstack.kscope.model.Fingerprint
@@ -21,12 +22,11 @@ import java.io.IOException
  * Turns the Kotlin and Java files of each source set into the symbols of the calls that load a native library, found
  * by the lexical match of [LoadCallScanner]. The Kotlin analyzer reads the same files and knows nothing of these
  * calls: its units and this producer's are separate. A source set without such a call answers with no fact. A file
- * that cannot be read leaves a note, and so does a file with a call while no module contains it; the other files of
- * the source set still produce their symbols.
+ * that cannot be read fails the source set with error notes so that the next update retries it.
  */
 internal class LoadCallProducer : FactProducer {
     override val descriptor = ProducerDescriptor(
-        producer = ProducerRef("kscope.jni.load-calls", "0.2.0"),
+        producer = ProducerRef("kscope.jni.load-calls", "0.2.3"),
         consumes = JvmSourceTypes.all,
         capabilities = setOf(AnalyzerCapability.DECLARATIONS),
         granularity = OwnershipKind.SOURCE_SET,
@@ -35,14 +35,15 @@ internal class LoadCallProducer : FactProducer {
     override fun produce(request: ProduceRequest, sink: FactSink) {
         request.units.forEach { unit ->
             val facts = unit.artifacts.flatMap { factsOfFile(unit, it, request.files) }
-            sink.accept(FactBatch(descriptor.producer, unit.owner, Fingerprint(""), facts))
+            val errors = facts.filter { it is Fact.OfDiagnostic && it.value.severity == DiagnosticSeverity.ERROR }
+            sink.accept(FactBatch(descriptor.producer, unit.owner, Fingerprint(""), errors.ifEmpty { facts }))
         }
     }
 
     private fun factsOfFile(unit: AnalysisUnit, artifact: Artifact, files: WorkspaceFiles): List<Fact> = try {
         factsOf(unit, artifact, files.read(artifact.ref).toString(Charsets.UTF_8))
-    } catch (failure: IOException) {
-        listOf(JniNotes.unreadable(artifact, failure))
+    } catch (_: IOException) {
+        listOf(JniNotes.unreadable(artifact))
     }
 
     private fun factsOf(unit: AnalysisUnit, artifact: Artifact, text: String): List<Fact> {

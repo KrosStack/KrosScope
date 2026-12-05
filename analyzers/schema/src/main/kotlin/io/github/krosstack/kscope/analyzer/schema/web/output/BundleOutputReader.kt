@@ -31,6 +31,20 @@ internal class BundleOutputReader(artifacts: List<Artifact>, private val files: 
         return reading?.let { outputFrom(it, packageDirectory) }
     }
 
+    fun computedConfigOf(manifest: Artifact): Artifact? {
+        val directory = RepoPaths.directoryOf(manifest.ref.path.value)
+        val config = configBeside(directory) ?: return null
+        val reading = readingOf(config)
+        return when (reading) {
+            null -> config
+
+            else -> {
+                val computed = reading.setting == ConfigSetting.Computed || reading.root == ConfigSetting.Computed
+                config.takeIf { computed && outputFrom(reading, directory) == null }
+            }
+        }
+    }
+
     private fun namedReading(parsed: PackageManifest): Reading? =
         parsed.namedBundler?.let { Reading(it, ConfigSetting.Absent) }
 

@@ -26,7 +26,7 @@ import java.io.IOException
  */
 internal class ResourceProducer : FactProducer {
     override val descriptor = ProducerDescriptor(
-        producer = ProducerRef("kscope.android.resources", "0.2.0"),
+        producer = ProducerRef("kscope.android.resources", "0.2.4"),
         consumes = AndroidArtifactTypes.resources,
         capabilities = setOf(AnalyzerCapability.DECLARATIONS),
         granularity = OwnershipKind.ARTIFACT,
@@ -57,7 +57,7 @@ internal class ResourceProducer : FactProducer {
 
             else -> {
                 val facts = ResourceFacts(artifact, location, module, sourceSet)
-                readFacts(artifact, files) { content -> facts.of(reader.read(location, content, artifact.lineCount)) }
+                readFacts(artifact, files) { content -> facts.of(reader.read(location, content)) }
             }
         }
     }
@@ -66,7 +66,7 @@ internal class ResourceProducer : FactProducer {
         try {
             facts(files.read(artifact.ref))
         } catch (failure: IOException) {
-            listOf(note(artifact, DiagnosticSeverity.WARNING, "unreadable", "it could not be read: ${failure.message}"))
+            listOf(note(artifact, DiagnosticSeverity.ERROR, "unreadable", "it could not be read: ${failure.message}"))
         }
 
     private fun note(artifact: Artifact, severity: DiagnosticSeverity, code: String, message: String) =

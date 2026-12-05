@@ -15,6 +15,7 @@ import io.github.krosstack.kscope.service.ScanResult
 import io.github.krosstack.kscope.service.semantic.FakeSemanticService
 import io.github.krosstack.kscope.service.semantic.SemanticIndexingMode
 import org.junit.jupiter.api.Nested
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
@@ -61,6 +62,37 @@ class ServeSemanticIndexingTest {
 
     private fun addFiles(root: Path) = repeat(FILES) {
         writeFile(root, "lib/src/main/kotlin/Added$it.kt", "class Added$it {\n    fun call$it() = $it\n}\n")
+    }
+
+    @Test
+    fun `startup failure remains visible through status release and no ML scan until an ML scan`() {
+        var started = 0
+        inWorkspace { root ->
+            withFake { fake, scans ->
+                fake.startFailure = IOException("msvcp140.dll 14.39 requires 14.40")
+                val services = ServeServices(root, scans)
+                try {
+                    services.warm()
+                    services.scan(foreground, rebuild = false, verify = false)
+                    advanceUntil(services) { fake.workersStarted == 1 }
+                    assertTrue(services.semantic.notice().orEmpty().contains("msvcp140.dll 14.39"))
+                    services.release()
+                    assertTrue(services.semantic.notice().orEmpty().contains("msvcp140.dll 14.39"))
+                    services.warm()
+                    services.scan(OpenOptions(), rebuild = false, verify = false)
+                    repeat(MAXIMUM_STEPS) { services.semantic.advance() }
+                    assertEquals(1, fake.workersStarted)
+                    assertTrue(services.semantic.notice().orEmpty().contains("msvcp140.dll 14.39"))
+                    fake.startFailure = null
+                    services.scan(foreground, rebuild = false, verify = false)
+                    advanceUntil(services) { generations(root) == 1L }
+                } finally {
+                    services.close()
+                }
+                started = fake.workersStarted
+            }
+        }
+        assertEquals(2, started)
     }
 
     @Test

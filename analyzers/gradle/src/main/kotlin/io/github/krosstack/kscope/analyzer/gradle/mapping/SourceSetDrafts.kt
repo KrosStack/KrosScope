@@ -12,15 +12,18 @@ internal class SourceSetDraft(val name: String, val roots: List<SourceRoot>, val
 
 /**
  * Gathers the source sets of one project from the Kotlin, Android and Java sections, merges those of the same name
- * and keeps the ones that have a directory on disk, together with every source set they depend on. The production
+ * and keeps the ones that have a directory on disk, in the model or by convention below `src`, together with every
+ * source set they depend on. The production
  * source set of a target is kept as well when a source set it depends on has a directory: one fed only by generated
  * code has no directory before the first build, and keeping it makes a fresh checkout read the same as a built one.
+ * Directory lists retain only existing paths, without declaration provenance: an empty list cannot establish clearing.
  */
 internal class SourceSetDrafts(private val document: ProjectDocument, private val workspace: WorkspacePaths) {
     fun emitted(): List<SourceSetDraft> {
         val drafts = merged()
         val byName = drafts.associateBy { it.name }
-        val withDirectory = drafts.filter { it.roots.isNotEmpty() }.map { it.name }.toSet()
+        val withDirectory = drafts.filter { it.roots.isNotEmpty() || hasConventionalDirectory(it.name) }
+            .map { it.name }.toSet()
         val kept = (withDirectory + productionSourceSets().filter { dependsOnAny(it, withDirectory, byName) })
             .toMutableSet()
         val pending = ArrayDeque(kept)
@@ -29,6 +32,9 @@ internal class SourceSetDrafts(private val document: ProjectDocument, private va
         }
         return drafts.filter { it.name in kept }.sortedBy { it.name }
     }
+
+    private fun hasConventionalDirectory(name: String): Boolean =
+        workspace.isDirectory("${document.dir.trimEnd('/')}/src/$name")
 
     private fun productionSourceSets(): List<String> = document.kotlin?.targets.orEmpty()
         .flatMap { it.compilations }
@@ -53,8 +59,8 @@ internal class SourceSetDrafts(private val document: ProjectDocument, private va
         }
 
     private fun fromKotlin(): List<SourceSetDraft> = document.kotlin?.sourceSets.orEmpty().map { sourceSet ->
-        val roots = sourceSet.kotlinDirs.mapNotNull { root(it, "kotlin") } +
-            sourceSet.resourceDirs.mapNotNull { root(it, "resources") }
+        val roots = sourceSet.kotlinDirs.orEmpty().mapNotNull { root(it, "kotlin") } +
+            sourceSet.resourceDirs.orEmpty().mapNotNull { root(it, "resources") }
         SourceSetDraft(sourceSet.name, roots, sourceSet.dependsOn)
     }
 
@@ -65,8 +71,8 @@ internal class SourceSetDrafts(private val document: ProjectDocument, private va
     }
 
     private fun fromJava(): List<SourceSetDraft> = document.java.orEmpty().map { sourceSet ->
-        val roots = sourceSet.javaDirs.mapNotNull { root(it, "java") } +
-            sourceSet.resourceDirs.mapNotNull { root(it, "resources") }
+        val roots = sourceSet.javaDirs.orEmpty().mapNotNull { root(it, "java") } +
+            sourceSet.resourceDirs.orEmpty().mapNotNull { root(it, "resources") }
         SourceSetDraft(sourceSet.name, roots, emptyList())
     }
 

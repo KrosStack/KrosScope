@@ -20,9 +20,11 @@ internal class ChangedFileCounter(
         private set
     var tooMany = false
         private set
+    var unreadable = false
+        private set
 
     override fun preVisitDirectory(directory: Path, attributes: BasicFileAttributes): FileVisitResult {
-        late = deadline.expired()
+        late = Thread.currentThread().isInterrupted || deadline.expired()
         return when {
             late -> FileVisitResult.TERMINATE
             directory != root && directory.fileName?.toString() in SKIPPED -> FileVisitResult.SKIP_SUBTREE
@@ -31,14 +33,21 @@ internal class ChangedFileCounter(
     }
 
     override fun visitFile(file: Path, attributes: BasicFileAttributes): FileVisitResult {
-        late = deadline.expired()
-        tooMany = !late && ++visited > maxFiles
-        if (late || tooMany) return FileVisitResult.TERMINATE
+        if (stopped()) return FileVisitResult.TERMINATE
         if (attributes.lastModifiedTime().toInstant() > since) changed++
         return FileVisitResult.CONTINUE
     }
 
-    override fun visitFileFailed(file: Path, failure: IOException): FileVisitResult = FileVisitResult.CONTINUE
+    override fun visitFileFailed(file: Path, failure: IOException): FileVisitResult {
+        unreadable = true
+        return if (stopped()) FileVisitResult.TERMINATE else FileVisitResult.CONTINUE
+    }
+
+    private fun stopped(): Boolean {
+        late = Thread.currentThread().isInterrupted || deadline.expired()
+        tooMany = !late && ++visited > maxFiles
+        return late || tooMany
+    }
 
     private companion object {
         val SKIPPED = setOf(".git", ".gradle", ".idea", ".kscope", "build", "out", "node_modules")

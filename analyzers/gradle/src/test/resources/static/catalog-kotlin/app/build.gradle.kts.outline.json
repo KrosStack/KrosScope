@@ -12,7 +12,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.kotlin.jvm"
+                            "expression": "libs.plugins.kotlin.jvm",
+                            "structure": {
+                                "type": "access",
+                                "name": "jvm",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "kotlin",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "plugins",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -31,7 +48,20 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.ksp"
+                            "expression": "libs.plugins.ksp",
+                            "structure": {
+                                "type": "access",
+                                "name": "ksp",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "plugins",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "libs",
+                                        "receiver": null
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -50,7 +80,8 @@
                 "startColumn": 1,
                 "endLine": 4,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "dependencies",
@@ -64,7 +95,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.kotlinx.coroutines.core"
+                            "expression": "libs.kotlinx.coroutines.core",
+                            "structure": {
+                                "type": "access",
+                                "name": "core",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "coroutines",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "kotlinx",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -83,7 +131,20 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.bundles.testing"
+                            "expression": "libs.bundles.testing",
+                            "structure": {
+                                "type": "access",
+                                "name": "testing",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "bundles",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "libs",
+                                        "receiver": null
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -102,7 +163,16 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.junit"
+                            "expression": "libs.junit",
+                            "structure": {
+                                "type": "access",
+                                "name": "junit",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "libs",
+                                    "receiver": null
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -121,7 +191,20 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.room.compiler"
+                            "expression": "libs.room.compiler",
+                            "structure": {
+                                "type": "access",
+                                "name": "compiler",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "room",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "libs",
+                                        "receiver": null
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -140,7 +223,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.does.not.exist"
+                            "expression": "libs.does.not.exist",
+                            "structure": {
+                                "type": "access",
+                                "name": "exist",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "not",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "does",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -159,7 +259,8 @@
                 "startColumn": 1,
                 "endLine": 12,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         }
     ]
 }

@@ -1,6 +1,8 @@
 package io.github.krosstack.kscope.cli.command
 
 import io.github.krosstack.kscope.cli.resolve
+import io.github.krosstack.kscope.model.ParsedSymbolId
+import io.github.krosstack.kscope.model.SymbolId
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -13,7 +15,7 @@ internal class Routing(val reading: Reading, val argument: String, val requested
 /**
  * Decides what `analyze` does with its argument. A single token that looks like an identifier is a name to look up:
  * CamelCase, snake_case, a dotted qualified name, or a file that exists in the workspace, with an optional `:line`.
- * A plain lowercase word and anything with spaces is a task. `--as` overrides the guess.
+ * A symbol id is a name too. A plain lowercase word and other text with spaces is a task. `--as` overrides the guess.
  */
 internal object IntentRouting {
     private val LINE = Regex(":[0-9]+$")
@@ -24,6 +26,7 @@ internal object IntentRouting {
         return when {
             requested != null -> Routing(requested, file ?: token, requested = true)
             file != null -> Routing(Reading.SYMBOL, file, requested = false)
+            SymbolId.parse(token) is ParsedSymbolId.Valid -> Routing(Reading.SYMBOL, token, requested = false)
             looksLikeName(token) -> Routing(Reading.SYMBOL, token, requested = false)
             else -> Routing(Reading.TASK, token, requested = false)
         }

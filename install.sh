@@ -20,6 +20,15 @@ set -eu
 repository=KrosStack/KrosScope
 install_dir=${KSCOPE_INSTALL_DIR:-$HOME/.local/share/kscope}
 bin_dir=${KSCOPE_BIN_DIR:-$HOME/.local/bin}
+while [ "${install_dir%/}" != "$install_dir" ] && [ "$install_dir" != / ]; do install_dir=${install_dir%/}; done
+case "$install_dir" in
+    /*) ;;
+    *) install_dir=$PWD/$install_dir ;;
+esac
+case "$bin_dir" in
+    /*) ;;
+    *) bin_dir=$PWD/$bin_dir ;;
+esac
 
 say() {
     printf '%s\n' "$*"
@@ -91,8 +100,17 @@ tar -xzf "$work/$archive" -C "$work"
 [ -x "$work/kscope-$version/bin/kscope" ] || fail "$archive does not contain kscope-$version/bin/kscope"
 
 printf '%s\n' "$version" > "$work/kscope-$version/$marker"
-rm -rf "$install_dir"
-mv "$work/kscope-$version" "$install_dir"
+backup=
+if [ -e "$install_dir" ]; then
+    backup=$install_dir.old.$$
+    rm -rf "$backup"
+    mv "$install_dir" "$backup" || fail "cannot replace $install_dir; the existing installation was left as it was"
+fi
+if ! mv "$work/kscope-$version" "$install_dir"; then
+    [ -z "$backup" ] || mv "$backup" "$install_dir"
+    fail "cannot install into $install_dir; the existing installation was restored"
+fi
+[ -z "$backup" ] || rm -rf "$backup"
 ln -sf "$install_dir/bin/kscope" "$bin_dir/kscope"
 say "Installed kscope $version in $install_dir"
 say "Linked $bin_dir/kscope"
@@ -100,14 +118,17 @@ say "Linked $bin_dir/kscope"
 case ":$PATH:" in
     *":$bin_dir:"*) ;;
     *)
-        line="export PATH=\"$bin_dir:\$PATH\""
+        line=$(printf '%s\n' "$bin_dir" | sed 's/[\\"$`]/\\&/g; 1s/^/export PATH="/; $s/$/:$PATH"/')
         if [ "${KSCOPE_NO_MODIFY_PATH:-}" = 1 ]; then
             say "Add $bin_dir to your PATH to use kscope: $line"
         else
             case "${SHELL:-}" in
                 */zsh) profile=$HOME/.zshrc ;;
                 */bash) if [ "$(uname -s)" = Darwin ]; then profile=$HOME/.bash_profile; else profile=$HOME/.bashrc; fi ;;
-                */fish) profile=$HOME/.config/fish/conf.d/kscope.fish; line="fish_add_path \"$bin_dir\"" ;;
+                */fish)
+                    profile=$HOME/.config/fish/conf.d/kscope.fish
+                    line=$(printf '%s\n' "$bin_dir" | sed 's/[\\"$]/\\&/g; 1s/^/fish_add_path "/; $s/$/"/')
+                    ;;
                 *) profile=$HOME/.profile ;;
             esac
             mkdir -p "$(dirname "$profile")"

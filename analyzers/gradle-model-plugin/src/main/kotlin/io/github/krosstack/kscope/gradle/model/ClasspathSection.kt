@@ -1,6 +1,7 @@
 package io.github.krosstack.kscope.gradle.model
 
 import org.gradle.api.Project
+import org.gradle.api.artifacts.ArtifactCollection
 import org.gradle.api.artifacts.Configuration
 import org.gradle.api.attributes.Attribute
 import org.gradle.api.file.FileCollection
@@ -46,7 +47,8 @@ internal class ClasspathSection(private val project: Project, private val errors
             COMPONENT_CONFIGURATIONS.forEach { (component, suffix) ->
                 val names = (sourceSets[component] as? List<*>).orEmpty().map { it.toString() }
                 if (names.isNotEmpty()) {
-                    add("android-variant", "$name/$component", names) { boot + androidFiles(name + suffix) }
+                    val entry = "$name/$component"
+                    add("android-variant", entry, names) { boot + androidFiles(name + suffix, entry) }
                 }
             }
         }
@@ -61,17 +63,18 @@ internal class ClasspathSection(private val project: Project, private val errors
         entries += linkedMapOf("kind" to kind, "name" to name, "sourceSets" to sourceSets, "files" to indices)
     }
 
-    private fun androidFiles(configurationName: String): List<File> {
+    private fun androidFiles(configurationName: String, entry: String): List<File> {
         val configuration = project.configurations.getByName(configurationName)
-        return (artifactView(configuration, "android-classes-jar").files + artifactView(configuration, "jar").files)
-            .toList()
+        val views = listOf("android-classes-jar", "jar").map { artifactView(configuration, it) }
+        views.flatMap { it.failures }.distinctBy { it.message }.forEach { errors.record("classpaths", entry, it) }
+        return views.flatMap { it.artifactFiles.files }
     }
 
-    private fun artifactView(configuration: Configuration, artifactType: String): FileCollection =
+    private fun artifactView(configuration: Configuration, artifactType: String): ArtifactCollection =
         configuration.incoming.artifactView { view ->
             view.attributes { it.attribute(ARTIFACT_TYPE, artifactType) }
             view.isLenient = true
-        }.files
+        }.artifacts
 
     private companion object {
         val ARTIFACT_TYPE: Attribute<String> = Attribute.of("artifactType", String::class.java)

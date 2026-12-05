@@ -3,8 +3,8 @@ package io.github.krosstack.kscope.cli.service
 import com.github.ajalt.clikt.core.CliktCommand
 import com.github.ajalt.clikt.core.Context
 import io.github.krosstack.kscope.cli.service.entry.EntryFactory
-import io.github.krosstack.kscope.cli.service.entry.Installation
 import io.github.krosstack.kscope.cli.service.entry.SessionEntry
+import io.github.krosstack.kscope.cli.service.entry.result.Installation
 import io.github.krosstack.kscope.cli.service.home.ServiceDirectory
 import io.github.krosstack.kscope.cli.service.launch.JvmProcess
 import io.github.krosstack.kscope.cli.service.launch.LaunchPlan
@@ -29,7 +29,7 @@ internal class ServiceInstallCommand(private val entries: EntryFactory, private 
     override fun run() {
         val directory = ServiceDirectory.of(this)
         val launch = LaunchPlan(jvm()).launch(directory, keptInFile(directory).limits)
-        when (val outcome = install(entries.entryFor(directory), launch)) {
+        when (val outcome = install(directory, entries.entryFor(directory), launch)) {
             Installation.Installed ->
                 echo("Installed. The service starts with your session; start it now with `kscope service start`.")
 
@@ -37,8 +37,8 @@ internal class ServiceInstallCommand(private val entries: EntryFactory, private 
         }
     }
 
-    private fun install(entry: SessionEntry, launch: ServiceLaunch): Installation = try {
-        entry.install(launch)
+    private fun install(directory: ServiceDirectory, entry: SessionEntry, launch: ServiceLaunch): Installation = try {
+        directory.file.exclusively { entry.install(launch) }
     } catch (failure: IOException) {
         Installation.Refused("error: ${failure.message.orEmpty()}")
     }

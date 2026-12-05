@@ -17,13 +17,19 @@ internal class ProcessCommandRunner(private val timeoutMillis: Long = TIMEOUT_MI
             .redirectInput(ProcessBuilder.Redirect.from(nullDevice()))
             .redirectErrorStream(true)
             .start()
-        val output = collect(process)
-        return if (process.waitFor(timeoutMillis, TimeUnit.MILLISECONDS)) {
-            val text = output.completeOnTimeout("", READ_GRACE_SECONDS, TimeUnit.SECONDS).join()
-            CommandOutcome.Finished(process.exitValue(), text)
-        } else {
-            process.destroyForcibly()
-            CommandOutcome.Unfinished("timed out after ${timeoutMillis / MILLIS_PER_SECOND} seconds")
+        try {
+            val output = collect(process)
+            return if (process.waitFor(timeoutMillis, TimeUnit.MILLISECONDS)) {
+                val text = output.completeOnTimeout("", READ_GRACE_SECONDS, TimeUnit.SECONDS).join()
+                CommandOutcome.Finished(process.exitValue(), text)
+            } else {
+                CommandOutcome.Unfinished("timed out after ${timeoutMillis / MILLIS_PER_SECOND} seconds")
+            }
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            return CommandOutcome.Unfinished("interrupted")
+        } finally {
+            if (process.isAlive) process.destroyForcibly()
         }
     }
 

@@ -27,7 +27,9 @@ dependencies {
     implementation(project(":service"))
     implementation(project(":intelligence:semantic"))
     implementation(libs.sqlite.jdbc)
+    implementation(libs.jna)
     testImplementation(project(path = ":service", configuration = "testElements"))
+    testImplementation(testFixtures(project(":core:model")))
     add(kotlinWorkerDependencies.name, project(":analyzers:kotlin-worker"))
 }
 
@@ -66,6 +68,7 @@ tasks.test {
 
 tasks.run {
     val workerClasspath = files(kotlinWorkerRuntime)
+    inputs.files(workerClasspath).withPropertyName("kotlinWorkerClasspath").withNormalizer(ClasspathNormalizer::class)
     workingDir = rootProject.layout.projectDirectory.asFile
     systemProperty("kscope.fixture", referenceWorkspace)
     systemProperty("kscope.gold", goldDirectory)

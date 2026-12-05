@@ -12,6 +12,7 @@ import io.github.krosstack.kscope.model.SourceSetId
 import io.github.krosstack.kscope.model.SourceSetRole
 import io.github.krosstack.kscope.model.Target
 import io.github.krosstack.kscope.spi.BuildModel
+import io.github.krosstack.kscope.spi.SourceRootConfiguration
 
 private const val MANIFEST_FILE = "AndroidManifest.xml"
 private const val MANIFEST_KIND = "android.manifest"
@@ -28,8 +29,13 @@ internal class ConventionRoots(private val disk: WorkspaceDisk) {
     fun supplement(model: BuildModel): BuildModel {
         val modules = model.modules.associateBy { it.id }
         val supplemented = model.sourceSets.map { sourceSet ->
-            val directory = modules[sourceSet.module]?.directory?.value ?: return@map sourceSet
-            sourceSet.copy(roots = merge(sourceSet.roots, conventionalRoots(directory, sourceSet.name)))
+            val module = modules[sourceSet.module] ?: return@map sourceSet
+            val configured = SourceRootConfiguration.configuredKinds(module, sourceSet.name)
+            val added = conventionalRoots(
+                module.directory.value,
+                sourceSet.name,
+            ).filter { it.kind !in configured }
+            sourceSet.copy(roots = merge(sourceSet.roots, added))
         }
         val modulesWithSets = model.sourceSets.map { it.module }.toSet()
         val created = model.modules.filter { it.id !in modulesWithSets }.mapNotNull { module ->

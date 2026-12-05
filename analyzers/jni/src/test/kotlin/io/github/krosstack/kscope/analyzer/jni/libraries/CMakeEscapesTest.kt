@@ -35,7 +35,12 @@ class CMakeEscapesTest {
             message(a\\) # add_library(comment SHARED a.c)
             add_library(fourth SHARED a.c)
         """.trimIndent()
-        assertEquals(listOf("hash\\#", "second", "third", "fourth"), names(text))
+        assertEquals(listOf("hash#", "second", "third", "fourth"), names(text))
+    }
+
+    @Test
+    fun `an escaped character of a target name is decoded`() {
+        assertEquals(listOf("native-bridge"), names("add_library(native\\-bridge SHARED bridge.c)"))
     }
 
     @Test

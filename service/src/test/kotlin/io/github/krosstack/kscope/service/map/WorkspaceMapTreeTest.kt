@@ -17,15 +17,15 @@ class WorkspaceMapTreeTest {
             "m:repo//:core",
             "f:repo//core/build.gradle.kts",
             "s:repo//:core@main",
-            "d:s:repo//:core@main/model",
+            "d:s:repo//:core@main//core/src/main/kotlin/io/x/model",
             fileId(A_FILE),
             fileId(B_FILE),
-            "d:s:repo//:core@main/util",
+            "d:s:repo//:core@main//core/src/main/kotlin/io/x/util",
             fileId(C_FILE),
             "m:repo//:lib",
             "s:repo//:lib@main",
             fileId(Y_FILE),
-            "d:s:repo//:lib@main/q/r",
+            "d:s:repo//:lib@main//lib/src/main/kotlin/p/q/r",
             fileId(X_FILE),
             "L:",
             "g:org.jetbrains",
@@ -41,7 +41,7 @@ class WorkspaceMapTreeTest {
 
     @Test
     fun `a directory that holds only one directory is joined with it`() {
-        val joined = map.node("d:s:repo//:lib@main/q/r")
+        val joined = map.node("d:s:repo//:lib@main//lib/src/main/kotlin/p/q/r")
 
         assertEquals("q/r", joined.label)
         assertEquals("directory", joined.type)
@@ -63,22 +63,13 @@ class WorkspaceMapTreeTest {
         assertEquals(A_FILE, file.path)
         assertEquals(40, file.lines)
         assertEquals(2, file.symbols)
-        assertEquals("kotlin.source", file.artifactType)
         assertEquals("source", file.category)
-        assertEquals("0123456789ab", file.hash)
-        assertEquals(7, file.commits)
-        assertEquals(1, file.unresolved)
-        assertEquals(1, file.notAnalysed)
     }
 
     @Test
-    fun `modules carry their traits and the level and kinds are named`() {
-        assertEquals(listOf("kotlin-jvm"), map.node("m:repo//:core").traits)
+    fun `the overview names the workspace and its index level`() {
         assertEquals("resolved", map.overview.level)
         assertEquals("demo", map.overview.workspace)
-        assertEquals(listOf("exact", "probable", "heuristic"), map.overview.certainties)
-        assertTrue("contains" !in map.overview.kinds)
-        assertEquals("references", map.overview.kinds.first())
     }
 
     @Test
@@ -102,6 +93,5 @@ class WorkspaceMapTreeTest {
 
         assertEquals(emptyList(), empty.overview.nodes)
         assertEquals("demo", empty.overview.workspace)
-        assertEquals(null, empty.detail("w:"))
     }
 }

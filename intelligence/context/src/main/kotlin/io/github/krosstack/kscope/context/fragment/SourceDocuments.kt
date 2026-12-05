@@ -27,17 +27,19 @@ internal class SourceDocuments(private val files: WorkspaceFiles) {
     private fun readContent(artifact: Artifact): DocumentRead {
         if (artifact.sizeBytes > MAX_TEXT_BYTES) return DocumentRead.Failed(ContextOmissionReason.OVERSIZED)
         return try {
-            val bytes = files.read(artifact.ref)
-            val hash = ContentHash(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)))
+            val bytes = files.readPrefix(artifact.ref, MAX_TEXT_BYTES + 1)
             when {
                 bytes.size > MAX_TEXT_BYTES -> DocumentRead.Failed(ContextOmissionReason.OVERSIZED)
-                hash != artifact.contentHash -> DocumentRead.Failed(ContextOmissionReason.STALE_INDEX)
+                hash(bytes) != artifact.contentHash -> DocumentRead.Failed(ContextOmissionReason.STALE_INDEX)
                 else -> decode(bytes)
             }
         } catch (_: IOException) {
             DocumentRead.Failed(ContextOmissionReason.UNREADABLE)
         }
     }
+
+    private fun hash(bytes: ByteArray): ContentHash =
+        ContentHash(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)))
 
     private fun decode(bytes: ByteArray): DocumentRead = try {
         val decoder = Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
@@ -53,6 +55,6 @@ internal class SourceDocuments(private val files: WorkspaceFiles) {
     }
 
     private companion object {
-        const val MAX_TEXT_BYTES = 2L * 1024 * 1024
+        const val MAX_TEXT_BYTES = 2 * 1024 * 1024
     }
 }

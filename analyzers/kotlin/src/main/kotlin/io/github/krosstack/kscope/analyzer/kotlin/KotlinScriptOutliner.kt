@@ -28,7 +28,7 @@ public class KotlinScriptOutliner internal constructor(
     override fun outline(scripts: List<Artifact>, files: WorkspaceFiles): Map<ArtifactRef, ScriptOutline> {
         if (scripts.isEmpty()) return emptyMap()
         val workerFiles = scripts.map { it.toWorkerFile(files) }
-        return when (val start = launcher.start(workerOutput)) {
+        return when (val start = launcher.start(onDiagnostic = workerOutput)) {
             is WorkerStart.Unavailable -> emptyMap()
             is WorkerStart.Started -> start.process.use { outlineWith(it, workerFiles) }
         }

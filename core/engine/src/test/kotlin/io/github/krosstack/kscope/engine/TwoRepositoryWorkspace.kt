@@ -1,5 +1,6 @@
 package io.github.krosstack.kscope.engine
 
+import io.github.krosstack.kscope.engine.scope.ScanScope
 import io.github.krosstack.kscope.engine.structure.TestGit
 import io.github.krosstack.kscope.spi.CapabilityRegistry
 import java.nio.file.Files
@@ -16,7 +17,8 @@ internal class TwoRepositoryWorkspace : AutoCloseable {
         createRepository("application", APPLICATION_FILES)
     }
 
-    fun engine(registry: CapabilityRegistry = coreRegistry()): ScanEngine = workspace.engine(registry)
+    fun engine(registry: CapabilityRegistry = coreRegistry(), scope: () -> ScanScope = { ScanScope.ALL }): ScanEngine =
+        workspace.engine(registry, scope = scope)
 
     fun write(relativePath: String, text: String) = workspace.write(relativePath, text)
 

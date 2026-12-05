@@ -78,5 +78,5 @@ internal class ContextFilePacker(
     }
 
     private fun render(task: String, fragments: List<ContextFragment>): String =
-        ContextMarkdown.renderContents(task, fragments)
+        ContextMarkdown.renderContents(task, fragments, locations = names.locations)
 }

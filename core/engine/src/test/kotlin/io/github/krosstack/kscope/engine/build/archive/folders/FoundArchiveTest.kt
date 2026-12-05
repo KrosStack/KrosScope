@@ -6,6 +6,7 @@ import java.nio.file.Path
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -28,6 +29,24 @@ class FoundArchiveTest {
         assertEquals(Files.getLastModifiedTime(jar).toMillis(), archive.modifiedMillis)
         assertTrue(archive.fingerprint.contains("core-1.0.jar"))
         assertTrue(archive.fingerprint.contains(archive.sizeBytes.toString()))
+    }
+
+    @Test
+    fun `archive inputs change when content changes with identical metadata`() {
+        val jar = JarFixtures.write(base.resolve("m2/org/example/tools/core/1.0/core-1.0.jar"), "a/B.class")
+        val folders = ArtifactFolders(listOf(base.resolve("m2")))
+        val before = checkNotNull(folders.find(coordinate))
+        val modified = Files.getLastModifiedTime(jar)
+        val bytes = Files.readAllBytes(jar)
+        bytes[bytes.lastIndex] = (bytes.last().toInt() xor 1).toByte()
+        Files.write(jar, bytes)
+        Files.setLastModifiedTime(jar, modified)
+
+        val after = checkNotNull(ArtifactFolders(listOf(base.resolve("m2"))).find(coordinate))
+
+        assertEquals(before.sizeBytes, after.sizeBytes)
+        assertEquals(before.modifiedMillis, after.modifiedMillis)
+        assertNotEquals(before.fingerprint, after.fingerprint)
     }
 
     @Test

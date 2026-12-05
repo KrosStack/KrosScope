@@ -14,10 +14,12 @@ import io.github.krosstack.kscope.analyzer.gradle.statics.dependency.DependencyE
 import io.github.krosstack.kscope.analyzer.gradle.statics.dependency.DependencyNotations
 import io.github.krosstack.kscope.analyzer.gradle.statics.dependency.DependencyReader
 import io.github.krosstack.kscope.analyzer.gradle.statics.dependency.FileAnchors
+import io.github.krosstack.kscope.analyzer.gradle.statics.layout.ConfiguredSourceKinds
 import io.github.krosstack.kscope.analyzer.gradle.statics.layout.LayoutSelector
 import io.github.krosstack.kscope.analyzer.gradle.statics.layout.ModuleParts
 import io.github.krosstack.kscope.analyzer.gradle.statics.plugin.ArchiveReader
 import io.github.krosstack.kscope.analyzer.gradle.statics.plugin.ComposeResourceReader
+import io.github.krosstack.kscope.analyzer.gradle.statics.plugin.ComposeResourceSettings
 import io.github.krosstack.kscope.analyzer.gradle.statics.plugin.PluginReader
 import io.github.krosstack.kscope.analyzer.gradle.statics.plugin.PluginTable
 import io.github.krosstack.kscope.analyzer.gradle.statics.plugin.PluginUse
@@ -74,6 +76,7 @@ private class ConfiguredProject(
     val scripts: ProjectScripts,
     val ids: Set<String>,
     val outputAttributes: Map<String, String>,
+    val resources: ComposeResourceSettings,
 )
 
 /**
@@ -100,7 +103,13 @@ internal class ModuleBuilder(private val scope: BuildScope) {
         val publication = publications.read(project.path, project.directory, ids, scripts.sources)
         val problems = missing + scripts.problems + crossProjectProblems(own) + publication.problems
         val attributes = publication.attributes + archives.read(project.path, project.directory, ids, scripts.sources)
-        return assemble(ConfiguredProject(project, scripts, ids, attributes), applied, problems)
+        val group = ProjectGroup(project.path, scope.plan.settings?.rootName)
+        val resources = ComposeResourceReader.read(ids, scripts.sources, group)
+        return assemble(
+            ConfiguredProject(project, scripts, ids, attributes, resources),
+            applied,
+            problems + resources.problems,
+        )
     }
 
     private fun crossProjectProblems(own: ScriptSource?): List<Diagnostic> = own?.let { source ->
@@ -119,6 +128,11 @@ internal class ModuleBuilder(private val scope: BuildScope) {
         val config = if (hasAndroid(project.ids)) android.read(project.scripts.sources) else null
         val layout = LayoutSelector(scope.disk, project.plan.directory, project.scripts, project.ids, config).select()
         val parts = ModuleParts(moduleId, layout)
+        val sourceKinds = ConfiguredSourceKinds(
+            project.scripts.sources,
+            project.plan.directory,
+            parts.sourceSets.map { it.name },
+        ) { source -> scope.disk.readText(source.artifact.ref.path.value) }
         val declared = declaredDependencies(moduleId, project, parts.sourceSets)
         val references = project.scripts.uses.mapNotNull { use ->
             use.reference?.let { CatalogReferences.relationship(use.source, use.call, it, false) }
@@ -127,14 +141,19 @@ internal class ModuleBuilder(private val scope: BuildScope) {
             .map { ScriptDiagnostics.pluginNotAnalysed(it.id, it.source.location(it.call)) }
         val isModule = project.ids.isNotEmpty() || layout.sourceSets.isNotEmpty()
         return ProjectModel(
-            module = if (isModule) moduleOf(project, config, moduleId, layout.inferred, declared) else null,
+            module = if (isModule) {
+                val module = moduleOf(project, config, moduleId, layout.inferred, declared)
+                module.copy(attributes = (module.attributes + sourceKinds.attributes()).toSortedMap())
+            } else {
+                null
+            },
             targets = parts.targets,
             variants = parts.variants,
             sourceSets = parts.sourceSets,
             dependencies = if (isModule) declared.flatMap { it.second.dependencies } else emptyList(),
             references = references + declared.flatMap { it.second.references },
             problems = problems + layout.problems + config?.problems.orEmpty() + unanalysed +
-                declared.flatMap { it.second.problems },
+                declared.flatMap { it.second.problems } + sourceKinds.diagnostics(),
         )
     }
 
@@ -167,10 +186,9 @@ internal class ModuleBuilder(private val scope: BuildScope) {
             .mapNotNull(::coordinateOf)
         val settingsRootName = scope.plan.settings?.rootName
         val rootName = settingsRootName.takeIf { project.plan.path == ":" }
-        val group = ProjectGroup(project.plan.path, settingsRootName)
         val attributes = StaticModuleAttributes.of(project.ids, config, project.scripts.sources, processors) +
             listOfNotNull(rootName?.let { "gradle.rootProject.name" to it }) +
-            ComposeResourceReader.attributes(project.ids, project.scripts.sources, group) +
+            project.resources.attributes +
             project.outputAttributes
         val heuristic = project.plan.heuristic || inferred || project.scripts.sources.any { it.heuristic }
         val buildLogic = ModuleTrait.BUILD_LOGIC.takeIf { scope.plan.included }
@@ -185,6 +203,7 @@ internal class ModuleBuilder(private val scope: BuildScope) {
             evidenceClass = EvidenceClass.BUILD_MODEL,
             certainty = if (heuristic) Certainty.HEURISTIC else Certainty.EXACT,
             attributes = attributes.toSortedMap(),
+            unresolvedSettings = config?.unresolvedSettings.orEmpty() + project.resources.unresolved,
         )
     }
 

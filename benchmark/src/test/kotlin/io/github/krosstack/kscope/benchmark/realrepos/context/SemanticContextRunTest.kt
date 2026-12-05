@@ -198,6 +198,22 @@ class SemanticContextRunTest {
     }
 
     @Test
+    fun `recall of a task with some absent gold keeps the full gold denominator`() = Fixture(root).use { f ->
+        val records = f.runner().run(f.partlyAbsent())
+        val early = records.first { it.task.id == "early" }
+        for (set in listOf(early.original, early.paraphrase)) {
+            for (budget in assertNotNull(set).budgets) {
+                val result = budget.tasks.single()
+                assertEquals(listOf("lib/docs/extra.md"), result.excludedMissingFiles)
+                val recalls = result.methods.values.map { it.scores.goldContextRecall }
+                assertTrue(recalls.all { it <= 0.5 }, recalls.toString())
+                assertTrue(recalls.any { it > 0.0 }, recalls.toString())
+                assertTrue(budget.methods.values.all { it.goldContextRecall <= 0.5 })
+            }
+        }
+    }
+
+    @Test
     fun `a goldless task measured on another generation is not complete`() = Fixture(root).use { f ->
         val records = f.runner { index, pipeline -> corrupt("generation", index, pipeline) }.run(f.goldless())
         assertEquals(listOf("early"), records.map { it.task.id })
@@ -263,6 +279,12 @@ class SemanticContextRunTest {
         fun goldless() = manifest.copy(
             tasks = manifest.tasks.map {
                 if (it.id == "early") it.copy(goldFiles = listOf("lib/docs/extra.md")) else it
+            },
+        )
+
+        fun partlyAbsent() = manifest.copy(
+            tasks = manifest.tasks.map {
+                if (it.id == "early") it.copy(goldFiles = listOf("lib/docs/anchor-0.md", "lib/docs/extra.md")) else it
             },
         )
 

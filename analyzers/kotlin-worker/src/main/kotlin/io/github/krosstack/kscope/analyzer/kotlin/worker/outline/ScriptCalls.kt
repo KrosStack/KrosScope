@@ -19,8 +19,11 @@ internal fun valueBinding(name: String, type: String?, value: ScriptArgument?, r
     )
 
 /** The call and everything below it, placed at [range]. */
-internal fun ScriptCall.placedAt(range: TextRange): ScriptCall =
-    copy(range = range, body = body.map { it.placedAt(range) })
+internal fun ScriptCall.placedAt(range: TextRange): ScriptCall = copy(
+    range = range,
+    body = body.map { it.placedAt(range) },
+    assignedValues = assignedValues.mapValues { (_, assignment) -> assignment.copy(range = range) },
+)
 
 /** The call and everything below it, with the type [names] replaced. */
 internal fun ScriptCall.withTypes(names: Map<String, String>): ScriptCall = if (names.isEmpty()) {

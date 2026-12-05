@@ -134,10 +134,14 @@ class AnalyzeSemanticRankingTest {
             }
             fake.problem = null
             for (reason in WorkerEmbeddingProvider.Refusal.entries) {
+                scope.semantic.invalidate(reset = true)
                 fake.queryRefusal = reason
+                val queries = fake.queriesEmbedded.size
                 assertSame(baseline, scope.withSemanticRanking(baseline, RetrievalStage.FULL, MlMode.ON))
+                assertEquals(queries + 1, fake.queriesEmbedded.size)
             }
             fake.queryRefusal = null
+            scope.semantic.invalidate(reset = true)
             assertEquals(SemanticState.USED, scope.analyze("anchor", includeContextEstimates = false).semantic.state)
             scope.semantic.invalidate()
             val manifest = Files.readAllBytes(f.directory.resolve("embeddings.json"))

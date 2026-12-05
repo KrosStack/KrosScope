@@ -15,14 +15,15 @@ import io.github.krosstack.kscope.spi.ProducerDescriptor
 
 internal const val ALL = Int.MAX_VALUE
 
-private const val VERSION = "0.1.0"
+private const val VERSION = "0.1.1"
 
-internal fun workspaceLinker(id: String, capability: AnalyzerCapability) = ProducerDescriptor(
-    producer = ProducerRef(id, VERSION),
-    consumes = emptySet(),
-    capabilities = setOf(capability),
-    granularity = OwnershipKind.WORKSPACE,
-)
+internal fun workspaceLinker(id: String, capability: AnalyzerCapability, version: String = VERSION) =
+    ProducerDescriptor(
+        producer = ProducerRef(id, version),
+        consumes = emptySet(),
+        capabilities = setOf(capability),
+        granularity = OwnershipKind.WORKSPACE,
+    )
 
 private val stableOrder =
     compareBy<Relationship>({ it.from.sortKey() }, { it.kind }, { it.subKind }, { it.targetKey() })

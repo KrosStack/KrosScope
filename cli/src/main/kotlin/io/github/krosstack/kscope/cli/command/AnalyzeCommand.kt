@@ -141,7 +141,7 @@ internal class AnalyzeCommand : CliktCommand(name = "analyze") {
                 scope.requireIndex()
                 staleness.read(scope, options)
                 val routing = IntentRouting.route(text, reading, options.workspace)
-                val outcome = scope.analyzeAs(text, routing, options.ml, options.stage, options.askedFrom())
+                val outcome = scope.analyzeAs(text, routing, options.ml, options.stage, options)
                 Narrowed(outcome, outcome.origin)
             }.value
         }

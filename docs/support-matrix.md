@@ -7,7 +7,8 @@ KrosScope claims support per relationship, not per language.
 - A level of support is claimed only where a gold-backed test proves it. Nothing that is absent from the table is
   claimed.
 - Precision and recall (P / R) come from the conformance run on the reference workspace, at each of the three scan
-  levels: `syntax`, `resolved` and `exact`.
+  levels: `syntax`, `resolved` and `exact`. The run was repeated on 5 December 2026 on release 0.2.0; every figure in
+  the tables below is the same as in the previous release, and every gate was met.
 - `syntax` reads declarations and resolves no reference. `resolved` (the default) executes no build code and has no
   compile classpaths. `exact` executes the Gradle build, so the build model is exact and the compiler sees the
   classpaths.
@@ -31,7 +32,8 @@ A level of support is claimed only where a gold-backed test proves it:
 Nothing that is absent from the tables is claimed, and a relationship without a gold class is not listed.
 
 Precision and recall (P / R) are measured by the conformance run on the reference workspace at the three levels the
-engine offers:
+engine offers. The 23 classes below were scored again for release 0.2.0; the declarations (81 of 81) and the build model
+(275 of 275 facts) match gold at every level, and the 19 links between repositories found all 19 gold links:
 
 - **Syntax** reads the declarations of Kotlin and Java files without an analysis session. No reference, call or
   inheritance is resolved, so nothing has compiler evidence; each source set says so. A class whose code end needs the
@@ -84,6 +86,22 @@ described in the [methodology](benchmark.md#workspace-of-repositories).
 | Compose resource to consumer | `convention`: the `Res` accessors of the resources plugin; the package is heuristic unless the build states it | Derived package names are marked heuristic | `compose_resource_to_consumer` 7 | none / 0.00 | 1.00 / 1.00 | 1.00 / 1.00 |
 | Flavor-specific implementation | `compiler` for the variant the front end analyses, `build-model` for the alternatives between variants | Nothing beyond the declared variant model | `flavor_specific_implementation` 4 | none / 0.00 | 1.00 / 1.00 | 1.00 / 1.00 |
 | Test to subject | `compiler` where the test uses the subject, `convention` by test class name, heuristic when only the module is known | The basis of the choice is an attribute of the edge | `test_to_subject` 18 | 1.00 / 0.89 | 1.00 / 1.00 | 1.00 / 1.00 |
+
+### SQLDelight result inference
+
+Generated query signatures use the parsed SQL structure. CTE references shadow physical tables of the same name;
+their result types and derived `FROM` sources remain unmodelled. These sources stay in the query scope, and any
+star that cannot be expanded completely produces an unknown heuristic result without a partial row or mapper.
+Unqualified columns cannot borrow a physical table's type when an unmodelled source could also provide them.
+
+Functions retain uncertainty from arguments that affect their result type or nullability, including nested calls.
+Functions with a fixed result type and nullability, such as `COUNT`, keep that mapping. Scalar casts use their parsed
+target type: `CAST(1 AS INTEGER)` maps to `Long?`, preserving conservative cast nullability. Unknown cast targets
+remain heuristic. Set-operation results remain heuristic even when all branches have known types.
+
+Every incompletely inferred query signature carries `sqldelight.query-shape-uncertain`, naming its source file and
+query label. Function certainty describes the whole signature; projection properties retain their own type and
+nullability certainty.
 
 ## Links between repositories
 

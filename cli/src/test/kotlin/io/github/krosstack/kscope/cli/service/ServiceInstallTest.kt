@@ -2,16 +2,22 @@ package io.github.krosstack.kscope.cli.service
 
 import io.github.krosstack.kscope.cli.service.entry.CommandOutcome
 import io.github.krosstack.kscope.cli.service.entry.EntryFactory
-import io.github.krosstack.kscope.cli.service.entry.Installation
 import io.github.krosstack.kscope.cli.service.entry.RecordingRunner
+import io.github.krosstack.kscope.cli.service.entry.Removal
 import io.github.krosstack.kscope.cli.service.entry.SystemEntries
 import io.github.krosstack.kscope.cli.service.entry.WindowsRunEntry
+import io.github.krosstack.kscope.cli.service.entry.result.Installation
 import io.github.krosstack.kscope.cli.service.home.ServiceFile
 import io.github.krosstack.kscope.cli.service.home.ServiceLimits
 import io.github.krosstack.kscope.cli.service.launch.LaunchArguments
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -85,7 +91,8 @@ class ServiceInstallTest {
             "Starting with the session is not supported on Plan 9; use `kscope service start`.",
             result.stderr.trimEnd(),
         )
-        assertEquals(emptyList(), Files.list(home).use { it.toList() })
+        val written = Files.list(home).use { files -> files.map { it.fileName.toString() }.toList() }
+        assertEquals(emptyList(), written - "service.toml.lock")
     }
 
     @Test
@@ -104,5 +111,73 @@ class ServiceInstallTest {
         val written = LaunchArguments.parse(Files.readString(home.resolve("launch.args")))
         assertTrue("-Dkscope.service.home=$home" in written, written.toString())
         assertTrue(Files.exists(home.resolve("launch.args")))
+    }
+
+    @Test
+    fun `two installs of one service home never register at the same time`() = inServiceHome { home ->
+        val inside = AtomicInteger()
+        val peak = AtomicInteger()
+        val both = CountDownLatch(2)
+        fun entry() = FakeSessionEntry(installation = {
+            peak.accumulateAndGet(inside.incrementAndGet()) { a, b -> maxOf(a, b) }
+            both.countDown()
+            both.await(1, TimeUnit.SECONDS)
+            inside.decrementAndGet()
+            Installation.Installed
+        })
+        val executor = Executors.newFixedThreadPool(2)
+        try {
+            val runs = List(2) { executor.submit<Int> { install(home, entry()).statusCode } }
+
+            assertEquals(listOf(0, 0), runs.map { it.get(30, TimeUnit.SECONDS) })
+            assertEquals(1, peak.get())
+        } finally {
+            executor.shutdownNow()
+        }
+    }
+
+    @Test
+    fun `the lock file that coordinates the service home stays after an install`() = inServiceHome { home ->
+        assertEquals(0, install(home, FakeSessionEntry()).statusCode)
+
+        assertTrue(Files.exists(home.resolve("service.toml.lock")))
+    }
+
+    @Test
+    fun `uninstall waits until installation has finished registering`() {
+        inServiceHome { home ->
+            val order = CopyOnWriteArrayList<String>()
+            val uninstallEntry = FakeSessionEntry(removal = {
+                order += "uninstall"
+                Removal.Removed
+            })
+            val uninstall = Thread {
+                runServiceWith(home, listOf("uninstall"), EntryFactory { uninstallEntry })
+            }
+            val installEntry = FakeSessionEntry(installation = {
+                uninstall.start()
+                awaitWaitingOrFinished(uninstall)
+                order += "install"
+                Installation.Installed
+            })
+
+            try {
+                assertEquals(0, install(home, installEntry).statusCode)
+            } finally {
+                uninstall.join(TimeUnit.SECONDS.toMillis(30))
+            }
+
+            assertEquals(false, uninstall.isAlive)
+            assertEquals(listOf("install", "uninstall"), order.toList())
+            assertTrue(Files.exists(home.resolve("service.toml.lock")))
+        }
+    }
+
+    private fun awaitWaitingOrFinished(thread: Thread) {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
+        while (thread.state != Thread.State.WAITING && thread.state != Thread.State.TERMINATED) {
+            check(System.nanoTime() < deadline) { "Uninstall did not reach the entry or wait for installation" }
+            Thread.onSpinWait()
+        }
     }
 }

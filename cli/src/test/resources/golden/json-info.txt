@@ -62,7 +62,7 @@
         "origin": "default"
       },
       "workerHeapMib": {
-        "value": 2048,
+        "value": null,
         "origin": "default"
       }
     },

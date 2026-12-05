@@ -8,15 +8,15 @@ import io.github.krosstack.kscope.model.RepositoryId
 import io.github.krosstack.kscope.model.Resolution
 
 /**
- * The JAR files that a dependency on `file:<path>` names: the file itself, or each JAR below the directory that the
- * path ends with, as it is on disk now, at any depth and keeping its path from the directory, when the dependency's
- * include and exclude patterns select it. A missing directory names nothing.
+ * The JAR and AAR files that a dependency on `file:<path>` names: the file itself, or each one below the directory
+ * that the path ends with, as it is on disk now, at any depth and keeping its path from the directory, when the
+ * dependency's include and exclude patterns select it. A missing directory names nothing.
  */
 internal class ArchiveDeclarations(private val roots: CheckoutRoots) {
     fun of(edge: Relationship, consumer: Module, repository: RepositoryId?): List<DeclaredArchive> {
         val path = pathOf(edge)
         val paths = when {
-            path.endsWith(JAR) -> listOf(path)
+            ARCHIVE_SUFFIXES.any(path::endsWith) -> listOf(path)
             path.endsWith(DIRECTORY) -> treeOf(edge, path, repository)
             else -> emptyList()
         }
@@ -31,12 +31,12 @@ internal class ArchiveDeclarations(private val roots: CheckoutRoots) {
 
     private fun treeOf(edge: Relationship, directory: String, repository: RepositoryId?): List<String> {
         val location = roots.resolve(repository, directory) ?: return emptyList()
-        return ArchiveTree.jarsIn(location, TreeFilter.of(edge.attributes)).map { directory + it }
+        return ArchiveTree.archivesIn(location, TreeFilter.of(edge.attributes)).map { directory + it }
     }
 
     private companion object {
         const val FILE = "file:"
-        const val JAR = ".jar"
+        val ARCHIVE_SUFFIXES = listOf(".jar", ".aar")
         const val DIRECTORY = "/"
     }
 }

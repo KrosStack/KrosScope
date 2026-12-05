@@ -1,8 +1,8 @@
 package io.github.krosstack.kscope.diagram
 
 import io.github.krosstack.kscope.diagram.emit.DiagramJson
-import io.github.krosstack.kscope.diagram.emit.DotEmitter
-import io.github.krosstack.kscope.diagram.emit.MermaidEmitter
+import io.github.krosstack.kscope.diagram.emit.structure.StructureDot
+import io.github.krosstack.kscope.diagram.emit.structure.StructureMermaid
 import io.github.krosstack.kscope.model.Certainty
 import io.github.krosstack.kscope.model.EvidenceClass
 import io.github.krosstack.kscope.model.NodeRef
@@ -46,7 +46,7 @@ internal class ModulesDiagramGoldenTest {
             DiagramBuilder(graph).build(DiagramRequest(DiagramKind.MODULES)) as DiagramResult.Built
             ).diagram
         assertEquals(
-            emptyList<DiagramEdge>() to Omission(0, DrawnState.entries.associateWith { 0 }),
+            emptyList<DiagramEdge>() to Omission(0, emptyMap(), withinNode = 1),
             diagram.edges to diagram.omitted,
         )
     }
@@ -90,13 +90,32 @@ internal class ModulesDiagramGoldenTest {
             ) as DiagramResult.Built
             ).diagram
         val rendered = mapOf(
-            "mmd" to MermaidEmitter.render(diagram),
-            "dot" to DotEmitter.render(diagram),
+            "mmd" to StructureMermaid.render(diagram),
+            "dot" to StructureDot.render(diagram),
             "json" to DiagramJson.render(diagram),
         )
         rendered.forEach { (extension, actual) ->
             val expected = requireNotNull(javaClass.getResource("/modules.$extension")).readText()
             assertEquals(expected, actual, extension)
         }
+    }
+
+    @Test
+    fun `all options match their goldens including flags reasons and an isolated module`() {
+        val diagram = (
+            DiagramBuilder(DiagramGraph(fixture = allModuleFacts())).build(
+                DiagramRequest(
+                    DiagramKind.MODULES,
+                    withTests = true,
+                    withShortcuts = true,
+                    withUnresolved = true,
+                ),
+            ) as DiagramResult.Built
+            ).diagram
+        assertEquals(
+            requireNotNull(javaClass.getResource("/modules-all.mmd")).readText(),
+            StructureMermaid.render(diagram),
+        )
+        assertEquals(requireNotNull(javaClass.getResource("/modules-all.json")).readText(), DiagramJson.render(diagram))
     }
 }

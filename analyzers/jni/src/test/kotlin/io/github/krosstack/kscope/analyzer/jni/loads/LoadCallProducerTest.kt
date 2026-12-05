@@ -84,7 +84,7 @@ class LoadCallProducerTest {
     fun `the files of a source set answer in one batch owned by the source set`() {
         val batch = workspace.produce(LoadCallProducer()).single()
         assertEquals(NativeModel.sourceSetUnit, batch.owner)
-        assertEquals(ProducerRef("kscope.jni.load-calls", "0.2.0"), batch.producer)
+        assertEquals(ProducerRef("kscope.jni.load-calls", "0.2.3"), batch.producer)
     }
 
     @Test
@@ -94,7 +94,7 @@ class LoadCallProducerTest {
     }
 
     @Test
-    fun `a file that cannot be read gives a note while the other files of the source set still produce`() {
+    fun `a file that cannot be read gives an error without caching partial source set symbols`() {
         val readable = mapOf(CLIENT to CLIENT_KOTLIN, PLAIN to PLAIN_KOTLIN)
         val unreadable = object : WorkspaceFiles {
             override fun read(ref: ArtifactRef): ByteArray =
@@ -105,8 +105,8 @@ class LoadCallProducerTest {
         val facts = workspace.produce(LoadCallProducer(), readFrom = unreadable).single().facts
         val note = facts.filterIsInstance<Fact.OfDiagnostic>().single().value
         assertEquals("jni.unreadable", note.code.value)
-        assertEquals("$HELPER: it could not be read: the disk is gone.", note.message)
-        assertEquals(listOf("checksum"), facts.filterIsInstance<Fact.OfSymbol>().map { it.value.name })
+        assertEquals("$HELPER: it could not be read.", note.message)
+        assertEquals(emptyList(), facts.filterIsInstance<Fact.OfSymbol>())
     }
 
     @Test

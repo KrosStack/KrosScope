@@ -7,7 +7,13 @@ import io.github.krosstack.kscope.analyzer.gradle.statics.ScriptSource
 import io.github.krosstack.kscope.spi.worker.ScriptCall
 
 /** A block that configures one source set; [creates] says that it declares the source set. */
-internal class SourceSetBlock(val name: String, val creates: Boolean, val calls: List<ScriptCall>)
+internal class SourceSetBlock(
+    val name: String,
+    val creates: Boolean,
+    val calls: List<ScriptCall>,
+    val assignments: Map<String, String> = emptyMap(),
+    val statement: ScriptCall? = null,
+)
 
 private val creators = setOf("create", "register", "maybeCreate", "creating", "registering")
 private val getters = setOf("getByName", "named", "getting", "findByName")
@@ -23,6 +29,8 @@ private val dependsOnTarget = Regex("""(?:getByName|named|findByName)\(\s*["'](\
  * `configure(listOf(a, b)) { }`, which is one block for each source set of the list, and the Groovy `x { }`.
  */
 internal object SourceSetBlocks {
+    fun inContainer(call: ScriptCall): List<SourceSetBlock> = call.body.flatMap(::blocksOf)
+
     fun of(source: ScriptSource): List<SourceSetBlock> {
         val inKotlin = source.calls.bodies("kotlin").filter { it.name == "sourceSets" && it.receiver == null }
         return (source.calls.bodies("sourceSets") + inKotlin.flatMap { it.body }).flatMap(::blocksOf)
@@ -32,9 +40,11 @@ internal object SourceSetBlocks {
     fun dependsOn(block: SourceSetBlock): List<String> =
         block.calls.filter { it.name == "dependsOn" }.mapNotNull { it.firstExpression() }.mapNotNull(::sourceSetNamed)
 
-    private fun blocksOf(statement: ScriptCall): List<SourceSetBlock> =
+    fun blocksOf(statement: ScriptCall): List<SourceSetBlock> =
         if (statement.receiver == null && statement.name == CONFIGURE) {
-            listedSourceSets(statement.firstExpression()).map { SourceSetBlock(it, false, statement.body) }
+            listedSourceSets(statement.firstExpression()).map {
+                SourceSetBlock(it, false, statement.body, statement.assignments, statement)
+            }
         } else {
             listOfNotNull(blockOf(statement))
         }
@@ -49,12 +59,21 @@ internal object SourceSetBlocks {
 
     private fun blockOf(statement: ScriptCall): SourceSetBlock? {
         val name = statement.firstLiteral()
-        val isNamedBlock = statement.name !in containerOperations && statement.body.isNotEmpty()
+        val isNamedBlock = statement.name !in containerOperations &&
+            (statement.body.isNotEmpty() || statement.assignments.isNotEmpty())
         return when {
             statement.receiver != null -> dependenciesBlock(statement)
-            statement.name in creators -> name?.let { SourceSetBlock(it, true, statement.body) }
-            statement.name in getters -> name?.let { SourceSetBlock(it, false, statement.body) }
-            isNamedBlock -> SourceSetBlock(statement.name, false, statement.body)
+
+            statement.name in creators -> name?.let {
+                SourceSetBlock(it, true, statement.body, statement.assignments, statement)
+            }
+
+            statement.name in getters -> name?.let {
+                SourceSetBlock(it, false, statement.body, statement.assignments, statement)
+            }
+
+            isNamedBlock -> SourceSetBlock(statement.name, false, statement.body, statement.assignments, statement)
+
             else -> null
         }
     }

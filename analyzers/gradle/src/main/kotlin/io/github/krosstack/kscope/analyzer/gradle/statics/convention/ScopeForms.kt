@@ -1,5 +1,6 @@
 package io.github.krosstack.kscope.analyzer.gradle.statics.convention
 
+import io.github.krosstack.kscope.spi.worker.ScriptAssignment
 import io.github.krosstack.kscope.spi.worker.ScriptCall
 
 private val scopeFunctions = setOf("apply", "run")
@@ -41,7 +42,12 @@ internal object ScopeForms {
     fun addVerbatim(call: ScriptCall, env: Env, block: BlockBuilder) {
         val receiver = call.receiver
         when {
-            call.name == "=" && receiver != null -> block.assign(mapOf(receiver to call.arguments.first().expression))
+            call.name == "=" && receiver != null -> block.assign(
+                call.copy(
+                    assignments = mapOf(receiver to call.arguments.first().expression),
+                    assignedValues = mapOf(receiver to ScriptAssignment(call.arguments.first(), call.range)),
+                ),
+            )
 
             call.name in scopeFunctions && receiver != null && isPlainName(receiver, env) ->
                 block.add(call.copy(name = receiver, receiver = null))

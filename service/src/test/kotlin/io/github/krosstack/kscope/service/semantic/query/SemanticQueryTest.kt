@@ -141,20 +141,17 @@ class SemanticQueryTest {
     }
 
     @Test
-    fun `worker refusals preserve every typed reason and release the query lease`() = fixture { f, fake, query ->
-        val reasons = mapOf(
-            WorkerEmbeddingProvider.Refusal.DEADLINE_EXPIRED to SemanticQueryOutcome.Reason.DEADLINE_EXPIRED,
-            WorkerEmbeddingProvider.Refusal.MEMORY_BUSY to SemanticQueryOutcome.Reason.MEMORY_BUSY,
-            WorkerEmbeddingProvider.Refusal.STARTUP_FAILED to SemanticQueryOutcome.Reason.STARTUP_FAILED,
-            WorkerEmbeddingProvider.Refusal.WORKER_FAILED to SemanticQueryOutcome.Reason.WORKER_FAILED,
-            WorkerEmbeddingProvider.Refusal.WORKER_TIMED_OUT to SemanticQueryOutcome.Reason.WORKER_TIMED_OUT,
-        )
-        for ((refusal, reason) in reasons) {
-            fake.queryRefusal = refusal
-            assertSkipped(query, reason)
-            f.assertNoLeases()
+    fun `worker refusals preserve every typed reason and release the query lease`() =
+        SemanticQueryFixture(root).use { f ->
+            val reasons = mapOf(
+                WorkerEmbeddingProvider.Refusal.DEADLINE_EXPIRED to SemanticQueryOutcome.Reason.DEADLINE_EXPIRED,
+                WorkerEmbeddingProvider.Refusal.MEMORY_BUSY to SemanticQueryOutcome.Reason.MEMORY_BUSY,
+                WorkerEmbeddingProvider.Refusal.STARTUP_FAILED to SemanticQueryOutcome.Reason.STARTUP_FAILED,
+                WorkerEmbeddingProvider.Refusal.WORKER_FAILED to SemanticQueryOutcome.Reason.WORKER_FAILED,
+                WorkerEmbeddingProvider.Refusal.WORKER_TIMED_OUT to SemanticQueryOutcome.Reason.WORKER_TIMED_OUT,
+            )
+            for ((refusal, reason) in reasons) assertRefusal(root, f, refusal, reason)
         }
-    }
 
     @Test
     fun `a completed query past its deadline is discarded`() = SemanticQueryFixture(root).use { f ->
@@ -238,12 +235,6 @@ class SemanticQueryTest {
         }
     }
 
-    private fun assertSkipped(query: SemanticQuery, reason: SemanticQueryOutcome.Reason) {
-        val result = assertIs<SemanticQueryOutcome.Skipped>(query.rank("query"))
-        assertEquals(reason, result.reason)
-        assertEquals(SemanticState.WORKER_UNAVAILABLE, result.status.state)
-    }
-
     private fun fixture(test: (SemanticQueryFixture, FakeSemanticComponents, SemanticQuery) -> Unit) =
         SemanticQueryFixture(root).use { f ->
             val fake = FakeSemanticComponents(root.resolve("scratch"))
@@ -251,4 +242,28 @@ class SemanticQueryTest {
                 SemanticQuery(f.current, session).use { query -> test(f, fake, query) }
             }
         }
+}
+
+private fun assertRefusal(
+    root: Path,
+    f: SemanticQueryFixture,
+    refusal: WorkerEmbeddingProvider.Refusal,
+    reason: SemanticQueryOutcome.Reason,
+) {
+    val fake = FakeSemanticComponents(root.resolve("scratch"))
+    fake.queryRefusal = refusal
+    val current = CurrentSemanticGeneration(f.workspace, f.directory, componentFingerprint = { f.component })
+    SemanticWorkerSession(fake::open).use { session ->
+        SemanticQuery(current, session).use { query ->
+            assertSkipped(query, reason)
+            assertEquals(listOf("query"), fake.queriesEmbedded)
+            f.assertNoLeases()
+        }
+    }
+}
+
+private fun assertSkipped(query: SemanticQuery, reason: SemanticQueryOutcome.Reason) {
+    val result = assertIs<SemanticQueryOutcome.Skipped>(query.rank("query"))
+    assertEquals(reason, result.reason)
+    assertEquals(SemanticState.WORKER_UNAVAILABLE, result.status.state)
 }

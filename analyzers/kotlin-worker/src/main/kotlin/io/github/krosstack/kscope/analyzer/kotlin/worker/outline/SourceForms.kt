@@ -1,8 +1,8 @@
 package io.github.krosstack.kscope.analyzer.kotlin.worker.outline
 
 import io.github.krosstack.kscope.analyzer.kotlin.worker.declarations.LineIndex
-import io.github.krosstack.kscope.analyzer.kotlin.worker.syntax.literalValue
-import io.github.krosstack.kscope.spi.worker.ScriptArgument
+import io.github.krosstack.kscope.analyzer.kotlin.worker.outline.control.controlBranches
+import io.github.krosstack.kscope.analyzer.kotlin.worker.outline.control.controlKeyword
 import io.github.krosstack.kscope.spi.worker.ScriptCall
 import org.jetbrains.kotlin.psi.KtBlockExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
@@ -29,18 +29,27 @@ internal class SourceForms(
         val branches = controlBranches(statement) ?: return null
         val body = read(branches.flatMap { if (it is KtBlockExpression) it.statements else listOf(it) })
         val keyword = controlKeyword(statement)
-        return ScriptCall(keyword, null, emptyList(), body.calls, body.assignments, rangeOf(statement))
+        return ScriptCall(
+            keyword,
+            null,
+            emptyList(),
+            body.calls,
+            body.assignments,
+            rangeOf(statement),
+            assignedValues = body.assignedValues,
+        )
     }
 
     fun valueCall(property: KtProperty, initializer: (KtExpression) -> ScriptCall?): ScriptCall? {
         val name = property.name?.takeUnless { property.hasDelegate() } ?: return null
         val value = property.initializer
-        val argument = value?.let { ScriptArgument(null, literalValue(it), it.text) }
+        val argument = value?.let { ExpressionReader(lines).argument(null, it) }
         return valueBinding(name, property.typeReference?.text, argument, rangeOf(property))
             .copy(body = listOfNotNull(value?.let(initializer)))
     }
 
-    fun inlined(call: ScriptCall): ScriptCall = inliner.inline(call, scope)
+    fun inlined(call: ScriptCall, statement: KtExpression): ScriptCall =
+        inliner.inline(call, scope, lambdaCountOf(statement), statement)
 
     private fun scopeCall(statement: KtExpression): Pair<String, KtLambdaExpression>? = when (statement) {
         is KtCallExpression -> withCall(statement)

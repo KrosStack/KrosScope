@@ -6,6 +6,8 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiModifierList
 import com.intellij.psi.PsiModifierListOwner
 import com.intellij.psi.PsiParameter
+import org.jetbrains.kotlin.lexer.KotlinLexer
+import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtAnnotation
 import org.jetbrains.kotlin.psi.KtAnnotationEntry
 import org.jetbrains.kotlin.psi.KtDeclaration
@@ -31,20 +33,53 @@ internal fun headerText(element: PsiElement, endOffset: Int): String {
 }
 
 internal fun normalizeHeader(text: String): String {
-    val oneLine = text.replace(whitespace, " ").trim()
-        .replace(afterOpeningParenthesis, "(").replace(beforeClosingParenthesis, ")")
-        .replace(trailingComma, ")").replace(trailingSeparator, "")
+    val oneLine = collapsedOutsideLiterals(text).trim().replace(trailingSeparator, "")
     return if (oneLine.length > MAX_SIGNATURE_LENGTH) oneLine.take(MAX_SIGNATURE_LENGTH) + "..." else oneLine
 }
 
-private fun appendHeader(element: PsiElement, endOffset: Int, out: StringBuilder) {
-    if (element.textRange.startOffset >= endOffset || isOmitted(element)) return
-    val first = element.firstChild
-    if (first == null) {
-        out.append(element.text)
-        return
+private fun collapsedOutsideLiterals(text: String): String = buildString {
+    val lexer = KotlinLexer()
+    lexer.start(text)
+    var codeStart = 0
+    while (lexer.tokenType != null) {
+        if (lexer.tokenType == KtTokens.OPEN_QUOTE || lexer.tokenType == KtTokens.CHARACTER_LITERAL) {
+            val start = lexer.tokenStart
+            append(collapsed(text.substring(codeStart, start)))
+            val end = readLiteral(lexer)
+            append(text, start, end)
+            codeStart = end
+        } else {
+            lexer.advance()
+        }
     }
-    generateSequence(first) { it.nextSibling }.forEach { appendHeader(it, endOffset, out) }
+    append(collapsed(text.substring(codeStart)))
+}
+
+private fun readLiteral(lexer: KotlinLexer): Int {
+    var depth = 0
+    var end: Int
+    do {
+        when (lexer.tokenType) {
+            KtTokens.OPEN_QUOTE -> depth++
+            KtTokens.CLOSING_QUOTE -> depth--
+        }
+        end = lexer.tokenEnd
+        lexer.advance()
+    } while (lexer.tokenType != null && depth > 0)
+    return end
+}
+
+private fun collapsed(code: String): String = code.replace(whitespace, " ")
+    .replace(afterOpeningParenthesis, "(").replace(beforeClosingParenthesis, ")").replace(trailingComma, ")")
+
+private fun appendHeader(element: PsiElement, endOffset: Int, out: StringBuilder) {
+    if (element.textRange.startOffset >= endOffset) return
+    val first = element.firstChild
+    when {
+        isOmitted(element) -> out.append(' ')
+        first == null -> out.append(element.text)
+        else -> generateSequence(first) { it.nextSibling }.forEach { appendHeader(it, endOffset, out) }
+    }
 }
 
 private fun isOmitted(element: PsiElement): Boolean =

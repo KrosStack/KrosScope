@@ -10,10 +10,15 @@ import io.github.krosstack.kscope.cli.inWorkspace
 import io.github.krosstack.kscope.cli.isolatedExecution
 import io.github.krosstack.kscope.cli.parseWithExitCodes
 import io.github.krosstack.kscope.cli.runKscope
+import io.github.krosstack.kscope.cli.runKscopeWith
 import io.github.krosstack.kscope.cli.writeFile
+import io.github.krosstack.kscope.service.DiagnosticSummary
+import io.github.krosstack.kscope.service.FailedUnitEntry
 import io.github.krosstack.kscope.service.KrosScope
 import io.github.krosstack.kscope.service.ProgressEvent
+import io.github.krosstack.kscope.service.ScanResult
 import io.github.krosstack.kscope.service.ScanStages
+import io.github.krosstack.kscope.service.VerificationResult
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -98,6 +103,39 @@ class ServeScanTest {
             )
             assertEquals(0, never.statusCode)
             assertEquals("", never.stderr)
+        }
+    }
+
+    @Test
+    fun `forwarded incomplete scans preserve local output and exit four for both command names`() {
+        val result = ScanResult(
+            artifacts = 0,
+            unitsProduced = 0,
+            unitsSkipped = 0,
+            unitsRemoved = 0,
+            diagnostics = DiagnosticSummary(0, 0, 0, emptyList()),
+            verification = VerificationResult(false, 1, emptyList()),
+            stageMillis = emptyMap(),
+            indexLocation = "",
+            failedUnits = listOf(FailedUnitEntry("kotlin", "source-set", ":app@main")),
+        )
+        val scan = ScanRunner { _, _, _, _ -> result }
+        inWorkspace { root ->
+            for (format in listOf("text", "json")) {
+                val args = listOf("scan", "--no-ml", "--progress", "never", "--format", format)
+                val command = KscopeCommand(execution = isolatedExecution(root, scan))
+                val local = command.test(args) { command.parseWithExitCodes(it) }
+                withTestServer(root, scanRunner = scan) { _ ->
+                    for (name in listOf("scan", "update")) {
+                        val arguments = listOf(name) + args.drop(1) + listOf("--workspace", root.toString())
+                        val remote = runKscopeWith(arguments)
+                        assertEquals(4, local.statusCode)
+                        assertEquals(local.statusCode, remote.statusCode)
+                        assertEquals(local.stdout, remote.stdout)
+                        assertEquals(local.stderr, remote.stderr)
+                    }
+                }
+            }
         }
     }
 

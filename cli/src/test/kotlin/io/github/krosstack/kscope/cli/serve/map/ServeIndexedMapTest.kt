@@ -17,48 +17,31 @@ class ServeIndexedMapTest {
     private fun encode(text: String) = URLEncoder.encode(text, Charsets.UTF_8)
 
     @Test
-    fun `the map of an indexed workspace lists its files and answers questions about them`() =
+    fun `the map of an indexed workspace lists its files and answers questions about them`() {
         inScannedWorkspace { root ->
             withTestServer(root, withMap) { server ->
                 val address = MapAddress(checkNotNull(server.mapUrl))
 
-                val map = address.get("api/map")
+                val map = address.get("api/tree")
                 val file = map.nodeId("Lib.kt")
-                val node = address.get("api/node?id=${encode(file)}")
-                val impact = address.get("api/impact?id=${encode(file)}")
-                val task = address.get("api/task?text=Lib")
+                val node = address.get("api/select?node=${encode(file)}")
+                val impact = address.get("api/affects?node=${encode(file)}")
+                val task = address.get("api/tasks?q=Lib")
 
                 assertEquals(200, map.status)
                 listOf(map, node, impact, task).forEach { assertEquals("1", it.headers["x-map-version"]) }
                 assertEquals(200, node.status)
-                assertTrue(node.json().getValue("symbols").jsonArray.isNotEmpty(), node.body)
+                assertTrue(node.json().getValue("members").jsonArray.isNotEmpty(), node.body)
                 assertEquals(200, impact.status)
-                assertEquals(file, impact.json().text("requested"))
+                assertEquals("Lib.kt", impact.json().text("subject"))
                 assertEquals(200, task.status)
-                assertTrue(task.json().getValue("files").jsonArray.isNotEmpty(), task.body)
+                assertTrue(task.json().getValue("groups").jsonArray.isNotEmpty(), task.body)
             }
         }
+    }
 
     @Test
-    fun `a question that names nothing or too much is refused and one that names nothing known is an error value`() =
-        inScannedWorkspace { root ->
-            withTestServer(root, withMap) { server ->
-                val address = MapAddress(checkNotNull(server.mapUrl))
-
-                assertEquals(404, address.get("api/node?id=nothing").status)
-                assertEquals(404, address.get("api/node").status)
-                assertEquals(400, address.get("api/impact").status)
-                assertEquals(400, address.get("api/task").status)
-                assertEquals(400, address.get("api/task?text=${"x".repeat(TOO_LONG)}").status)
-                assertEquals(200, address.get("api/task?text=${"x".repeat(TOO_LONG - 1)}").status)
-                val unknown = address.get("api/impact?symbol=nothing")
-                assertEquals(200, unknown.status)
-                assertTrue(unknown.json().containsKey("error"))
-            }
-        }
-
-    @Test
-    fun `an index that another process rebuilds is announced to a viewer with a new version`() =
+    fun `an index that another process rebuilds is announced to a viewer with a new version`() {
         inScannedWorkspace { root ->
             withTestServer(root, withMap) { server ->
                 val address = MapAddress(checkNotNull(server.mapUrl))
@@ -69,12 +52,9 @@ class ServeIndexedMapTest {
                     KrosScope.open(root).use { it.scan() }
 
                     generateSequence { stream.nextState() }.first { it.version > first }
-                    assertTrue(address.get("api/map").labels().contains("Extra.kt"))
+                    assertTrue(address.get("api/tree").labels().contains("Extra.kt"))
                 }
             }
         }
-
-    private companion object {
-        const val TOO_LONG = 2_001
     }
 }

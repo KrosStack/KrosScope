@@ -23,7 +23,9 @@ internal class SqSource(val artifact: Artifact, val placement: Placement, val te
         artifact.ref.path.value.removePrefix(placement.module.directory.value).removePrefix("/")
 
     companion object {
-        /** Null for a file that is not a `.sq` file, that no module contains or that cannot be read. */
+        fun isMigration(artifact: Artifact): Boolean = artifact.ref.path.value.endsWith(".sqm")
+
+        /** Null for a migration, a file that no module contains or a file that cannot be read. */
         fun read(artifact: Artifact, model: BuildModel, files: WorkspaceFiles): SqSource? {
             val placement = Placement.of(artifact, model)
             val text = try {
@@ -31,8 +33,7 @@ internal class SqSource(val artifact: Artifact, val placement: Placement, val te
             } catch (_: IOException) {
                 null
             }
-            val isMigration = artifact.ref.path.value.endsWith(".sqm")
-            if (isMigration || placement == null || text == null) return null
+            if (isMigration(artifact) || placement == null || text == null) return null
             return SqSource(artifact, placement, text, SqFileReader.read(text))
         }
     }

@@ -50,7 +50,19 @@ class SourceMapReaderTest {
     }
 
     @Test
-    fun `a map cut short still gives the sources that were read`() {
-        assertEquals(listOf("a.ts", "b.t"), SourceMapReader.read("""{"version":3,"sources":["a.ts","b.t""")?.sources)
+    fun `a map cut short gives the sources that were read, but not the last one, which may be cut`() {
+        assertEquals(listOf("a.ts"), SourceMapReader.read("""{"version":3,"sources":["a.ts","b.t""")?.sources)
+    }
+
+    @Test
+    fun `a map cut after a complete sources array keeps every source`() {
+        val text = """{"version":3,"sources":["a.ts"],"mappings":"AAAA"""
+
+        assertEquals(listOf("a.ts"), SourceMapReader.read(text)?.sources)
+    }
+
+    @Test
+    fun `a source cut in the middle that ends in a bracket is not kept`() {
+        assertEquals(listOf("a.ts"), SourceMapReader.read("""{"version":3,"sources":["a.ts","b]""")?.sources)
     }
 }

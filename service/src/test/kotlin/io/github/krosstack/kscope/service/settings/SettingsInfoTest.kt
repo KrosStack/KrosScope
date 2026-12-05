@@ -15,7 +15,7 @@ class SettingsInfoTest {
         SettingsWorkspace().use { workspace ->
             val settings = workspace.open { it.info() }.settings
 
-            val resources = ResourcesReport(SettingValue(null, "default"), SettingValue(2048, "default"))
+            val resources = ResourcesReport(SettingValue(null, "default"), SettingValue(null, "default"))
             assertEquals(defaultReport(null, resources), settings)
         }
     }

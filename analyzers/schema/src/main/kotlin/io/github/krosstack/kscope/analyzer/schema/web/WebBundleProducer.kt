@@ -22,7 +22,7 @@ import io.github.krosstack.kscope.spi.ProducerDescriptor
  */
 internal class WebBundleProducer : FactProducer {
     override val descriptor = ProducerDescriptor(
-        producer = ProducerRef("kscope.web.bundles", "0.1.0"),
+        producer = ProducerRef("kscope.web.bundles", "0.1.6"),
         consumes = WebArtifactTypes.all,
         capabilities = setOf(AnalyzerCapability.DECLARATIONS),
         granularity = OwnershipKind.REPOSITORY,

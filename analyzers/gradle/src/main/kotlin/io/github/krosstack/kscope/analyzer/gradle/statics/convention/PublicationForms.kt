@@ -1,6 +1,5 @@
 package io.github.krosstack.kscope.analyzer.gradle.statics.convention
 
-import io.github.krosstack.kscope.analyzer.gradle.script.unquote
 import io.github.krosstack.kscope.spi.worker.ScriptArgument
 import io.github.krosstack.kscope.spi.worker.ScriptCall
 
@@ -39,7 +38,7 @@ internal object PublicationForms {
     private fun assignmentOf(property: String, value: String, at: ScriptCall) = ScriptCall(
         name = "=",
         receiver = property,
-        arguments = listOf(ScriptArgument(null, unquote(value), value)),
+        arguments = listOf(at.assignedValues[property]?.value ?: ScriptArgument(null, null, value)),
         body = emptyList(),
         assignments = emptyMap(),
         range = at.range,

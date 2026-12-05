@@ -16,7 +16,6 @@ import io.github.krosstack.kscope.cli.freshness.warnBehind
 import io.github.krosstack.kscope.cli.guarded
 import io.github.krosstack.kscope.cli.help.FormatGuide
 import io.github.krosstack.kscope.cli.help.SharedOption
-import io.github.krosstack.kscope.cli.lookup.askedFrom
 import io.github.krosstack.kscope.cli.lookup.fromFolder
 import io.github.krosstack.kscope.cli.lookup.parentIndex
 import io.github.krosstack.kscope.cli.noteChoice
@@ -59,7 +58,7 @@ internal class ImpactCommand : CliktCommand(name = "impact") {
             withProgress(options) { listener ->
                 useService(options, OpenOptions(progress = listener)) { scope ->
                     staleness.read(scope, options)
-                    scope.answerAbout(target, options.askedFrom(), scope::impact)
+                    scope.answerAbout(target, options, scope::impact)
                 }
             }
         }

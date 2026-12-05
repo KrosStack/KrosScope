@@ -39,6 +39,19 @@ class BuildInputsTest {
     }
 
     @Test
+    fun `a change to an applied Groovy script changes the fingerprint`() {
+        ProviderWorkspace().use { workspace ->
+            workspace.givenSimpleBuild()
+            workspace.write("gradle/dependencies.gradle", "ext.version = '1'")
+            val before = fingerprint(workspace)
+
+            workspace.write("gradle/dependencies.gradle", "ext.version = '2'")
+
+            assertNotEquals(before, fingerprint(workspace))
+        }
+    }
+
+    @Test
     fun `the repository is part of the fingerprint`() {
         ProviderWorkspace().use { workspace ->
             workspace.givenSimpleBuild()

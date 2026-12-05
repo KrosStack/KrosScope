@@ -8,27 +8,49 @@ import io.github.krosstack.kscope.analyzer.schema.web.output.ConfigObjectLookup.
 import io.github.krosstack.kscope.analyzer.schema.web.output.ConfigObjectLookup.Unidentified
 
 private const val FUNCTION_HEAD = 2
+private const val ARROW_LENGTH = 2
 
 /**
- * Finds the config object of a bundler config: the object literal that `defineConfig` receives, that `export default`
- * or `module.exports =` holds, or that a function or an arrow of these returns. An arrow with an expression body
- * yields its object; a function with a block body yields the object of its only `return`. A function with several
- * returns, or one that returns anything but an object literal, has no config object that can be told.
+ * Finds the config object held by `export default` or `module.exports =`, passed to `defineConfig` among the
+ * arguments of the call that the export expression is, or returned by a function or an arrow there. An arrow with
+ * an expression body yields its object; a function with a block body yields the object of its only `return`. A
+ * function with several returns, or one that returns anything but an object literal, has no config object that can
+ * be told.
  */
 internal class ConfigObjectLocator(private val tokens: List<SourceToken>) {
     fun lookup(): ConfigObjectLookup {
-        val start = tokens.indices.firstNotNullOfOrNull(::expressionAfterAnchor)
-        return if (start == null) Missing else expressionAt(start)
+        val exportStart = tokens.indices.firstNotNullOfOrNull(::expressionAfterExport)
+        val exported = exportStart?.let(::expressionAt)
+        if (exported is Found) return exported
+        val calls = tokens.indices.filter { index ->
+            tokens[index].isIdentifier("defineConfig") && tokens.hasPunctuationAt(index + 1, "(")
+        }
+        val arguments = exportStart?.let(::callArguments)
+        val call = calls.firstOrNull { arguments != null && it in arguments }
+        return when {
+            call != null -> expressionAt(call + 2)
+            exportStart != null || calls.isNotEmpty() -> Unidentified
+            else -> Missing
+        }
     }
 
-    private fun expressionAfterAnchor(index: Int): Int? {
+    private fun expressionAfterExport(index: Int): Int? {
         val token = tokens[index]
         return when {
-            token.isIdentifier("defineConfig") && tokens.hasPunctuationAt(index + 1, "(") -> index + 2
             token.isIdentifier("default") && tokens.hasIdentifierAt(index - 1, "export") -> index + 1
             token.isIdentifier("exports") && isExportsAssignmentAt(index) -> index + 2
             else -> null
         }
+    }
+
+    private fun callArguments(start: Int): IntRange? {
+        var callee = start
+        while (tokens.hasPunctuationAt(callee, "(")) callee++
+        while (tokens.getOrNull(callee)?.kind == TokenKind.IDENTIFIER && tokens.hasPunctuationAt(callee + 1, ".")) {
+            callee += 2
+        }
+        val isCall = tokens.getOrNull(callee)?.kind == TokenKind.IDENTIFIER && tokens.hasPunctuationAt(callee + 1, "(")
+        return if (isCall) (callee + 2) until tokens.afterBalanced(callee + 1, "(", ")") else null
     }
 
     private fun expressionAt(index: Int): ConfigObjectLookup {
@@ -44,7 +66,7 @@ internal class ConfigObjectLocator(private val tokens: List<SourceToken>) {
 
     private fun parenthesizedAt(open: Int): ConfigObjectLookup {
         val after = tokens.afterBalanced(open, "(", ")")
-        return if (isArrowAt(after)) bodyAt(afterArrow(after)) else expressionAt(open + 1)
+        return if (isArrowAt(after)) bodyAt(after + ARROW_LENGTH) else expressionAt(open + 1)
     }
 
     private fun functionAt(index: Int): ConfigObjectLookup {
@@ -52,7 +74,7 @@ internal class ConfigObjectLocator(private val tokens: List<SourceToken>) {
         return when {
             token.isIdentifier("async") -> expressionAt(index + 1)
             token.isIdentifier("function") -> functionBodyAt(index + 1)
-            token.kind == TokenKind.IDENTIFIER && isArrowAt(index + 1) -> bodyAt(afterArrow(index + 1))
+            token.kind == TokenKind.IDENTIFIER && isArrowAt(index + 1) -> bodyAt(index + 1 + ARROW_LENGTH)
             else -> Unidentified
         }
     }
@@ -74,8 +96,6 @@ internal class ConfigObjectLocator(private val tokens: List<SourceToken>) {
         val isObject = returned != null && tokens.hasPunctuationAt(returned + 1, "{")
         return if (isObject) Found(returned + 1) else Unidentified
     }
-
-    private fun afterArrow(arrow: Int): Int = arrow + 2
 
     private fun isArrowAt(index: Int): Boolean =
         tokens.hasPunctuationAt(index, "=") && tokens.hasPunctuationAt(index + 1, ">")

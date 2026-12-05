@@ -9,7 +9,9 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.time.Duration
 import java.time.Instant
+import java.time.format.DateTimeParseException
 
 @Serializable
 internal data class ServeMetadata(
@@ -34,6 +36,12 @@ internal data class ServeMetadata(
         }
     }
 
+    fun startedBy(process: ProcessHandle): Boolean {
+        val recorded = processStart?.let(::instantOrNull)
+        val actual = process.info().startInstant().orElse(null)
+        return recorded == null || actual == null || Duration.between(recorded, actual).abs() <= START_TOLERANCE
+    }
+
     // Another server can have replaced the file after the index directory was deleted.
     fun deleteFrom(workspace: Path) {
         if (read(workspace)?.token == token) Files.deleteIfExists(file(workspace))
@@ -44,6 +52,14 @@ internal data class ServeMetadata(
 
         fun thisProcessStart(): String? =
             ProcessHandle.current().info().startInstant().map(Instant::toString).orElse(null)
+
+        private val START_TOLERANCE: Duration = Duration.ofSeconds(1)
+
+        private fun instantOrNull(text: String): Instant? = try {
+            Instant.parse(text)
+        } catch (_: DateTimeParseException) {
+            null
+        }
 
         private val lenient = Json(ServeWire.json) { ignoreUnknownKeys = true }
 

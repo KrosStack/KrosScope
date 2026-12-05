@@ -106,6 +106,7 @@ private fun bindAndRun(options: RunOptions, tasks: List<AgentTask>, print: (Stri
         estimator = estimator.id.value,
         promptVersion = PromptTemplate.VERSION,
         dryRun = options.executor.dryRun,
+        repeats = options.settings.repeats,
     )
     val mismatch = store.bind(binding)
     if (mismatch != null) return usage(mismatch, print)

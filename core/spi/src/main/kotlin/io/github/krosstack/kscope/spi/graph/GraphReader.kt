@@ -6,24 +6,20 @@ import io.github.krosstack.kscope.model.Diagnostic
 import io.github.krosstack.kscope.model.NodeRef
 import io.github.krosstack.kscope.model.RelationKind
 import io.github.krosstack.kscope.model.Relationship
-import io.github.krosstack.kscope.model.Symbol
-import io.github.krosstack.kscope.model.SymbolId
 import io.github.krosstack.kscope.model.SymbolicReference
 
 /**
  * Read access to the persisted graph. Lists come back in the canonical order of `core/model`. A symbol id owned by
  * several units yields one symbol, preferring a source origin and then the canonically first.
  */
-public interface GraphReader : NodeMetrics {
+public interface GraphReader :
+    NodeMetrics,
+    SymbolLookup {
     public fun structure(): WorkspaceStructure
 
     public fun artifacts(): List<Artifact>
 
     public fun artifact(ref: ArtifactRef): Artifact?
-
-    public fun symbol(id: SymbolId): Symbol?
-
-    public fun symbols(query: SymbolQuery): List<Symbol>
 
     /** An empty [kinds] set means all kinds. */
     public fun outgoing(node: NodeRef, kinds: Set<RelationKind> = emptySet()): List<Relationship>

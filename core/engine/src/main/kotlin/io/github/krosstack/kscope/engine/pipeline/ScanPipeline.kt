@@ -1,5 +1,6 @@
 package io.github.krosstack.kscope.engine.pipeline
 
+import io.github.krosstack.kscope.engine.FailedUnit
 import io.github.krosstack.kscope.engine.build.ModelIndex
 import io.github.krosstack.kscope.engine.build.SourceSetAssigner
 import io.github.krosstack.kscope.engine.detector.ArtifactClassifier
@@ -15,10 +16,13 @@ import io.github.krosstack.kscope.engine.incremental.DiscoveryUnit
 import io.github.krosstack.kscope.engine.incremental.ScopeDigests
 import io.github.krosstack.kscope.engine.incremental.SyntheticSourceCache
 import io.github.krosstack.kscope.engine.incremental.UnitPlanner
+import io.github.krosstack.kscope.engine.pipeline.batches.FailedUnits
 import io.github.krosstack.kscope.engine.progress.ScanStages
 import io.github.krosstack.kscope.engine.progress.advance
 import io.github.krosstack.kscope.engine.progress.stage
 import io.github.krosstack.kscope.engine.scope.AnalyzerUnit
+import io.github.krosstack.kscope.engine.scope.PatternNotices
+import io.github.krosstack.kscope.engine.scope.ScopeFilter
 import io.github.krosstack.kscope.engine.scope.ScopeUnit
 import io.github.krosstack.kscope.engine.scope.TestFiles
 import io.github.krosstack.kscope.model.Artifact
@@ -34,6 +38,7 @@ internal data class PipelineResult(
     val unitsSkipped: Int,
     val unitsRemoved: Int,
     val stageMillis: Map<String, Long>,
+    val failedUnits: List<FailedUnit>,
 )
 
 /** One fingerprint-driven update of a store: the stages in order, each producing only what changed. */
@@ -51,14 +56,17 @@ internal class ScanPipeline(
             root,
             context.config.indexDirectory,
             repository.git,
-            context.scope,
+            ScopeFilter(context.scope, repository.directory.value),
             buildFiles::isBuildFile,
         )
-        DiscoveryStage(root, lister, context.registry.detectors, context.scope, root == context.config.root)
+        DiscoveryStage(repository, lister, context.registry.detectors, context.scope, root == context.config.root)
     }
 
     fun run(): PipelineResult {
-        val session = UpdateSession(store, context.progress)
+        val registry = context.registry
+        val retryableProducers = registry.producers.map { it.descriptor.producer } +
+            registry.synthesizers.map { it.descriptor.producer }
+        val session = UpdateSession(store, context.progress, retryableProducers.toSet())
         session.notices += context.layout.notices
         val inventories = session.stage(ScanStages.DISCOVERY) { discover(session) }
         val models = session.stage(ScanStages.BUILD_MODEL) { resolveBuildModels(session, inventories) }
@@ -71,13 +79,15 @@ internal class ScanPipeline(
         session.stage(ScanStages.SEARCH_INDEX) {
             store.refreshSearchIndex(WorkspaceSearchContent(files, context.config.maxArtifactBytes))
         }
+        val failedUnits = FailedUnits.read(store)
         return PipelineResult(
             artifacts = artifacts.size,
-            notices = session.notices.toList(),
+            notices = session.notices + FailedUnits.notices(failedUnits),
             unitsProduced = session.ledger.produced,
             unitsSkipped = session.ledger.skipped,
             unitsRemoved = session.ledger.removed,
             stageMillis = session.timer.snapshot(),
+            failedUnits = failedUnits,
         )
     }
 
@@ -108,19 +118,38 @@ internal class ScanPipeline(
         session: UpdateSession,
         models: List<ResolvedBuildModel>,
         inventories: List<Inventory>,
-    ): List<Artifact> = context.repositories.indices.flatMap { index ->
-        commitInventory(session, index, models[index].model, inventories[index])
+    ): List<Artifact> {
+        val completed = context.repositories.indices.map { index ->
+            discoveries[index].withBuildOutputs(
+                context.repositories[index].repository,
+                inventories[index],
+                models[index].model.sourceSets,
+            )
+        }
+        session.notices += completed.flatMapIndexed { index, complete ->
+            complete.notices.drop(inventories[index].notices.size)
+        }
+        session.notices += unmatchedPatternNotices(completed)
+        return context.repositories.indices.flatMap { index ->
+            commitInventory(session, index, models[index].model, completed[index])
+        }
+    }
+
+    private fun unmatchedPatternNotices(completed: List<Inventory>): List<Diagnostic> {
+        val listed = completed.flatMapIndexed { index, inventory -> discoveries[index].listedWorkspacePaths(inventory) }
+        val generated = completed.flatMapIndexed { index, inventory ->
+            discoveries[index].artifactWorkspacePaths(inventory)
+        }
+        return PatternNotices.forListing(context.scope, listed) + PatternNotices.forGenerated(context.scope, generated)
     }
 
     private fun commitInventory(
         session: UpdateSession,
         index: Int,
         model: BuildModel,
-        inventory: Inventory,
+        complete: Inventory,
     ): List<Artifact> {
         val repository = context.repositories[index].repository
-        val complete = discoveries[index].withBuildOutputs(repository, inventory, model.sourceSets)
-        session.notices += complete.notices.drop(inventory.notices.size)
         val assigned = SourceSetAssigner(model.sourceSets).assign(complete.artifacts)
         val inScope = if (context.scope.tests) assigned else TestFiles.without(assigned, model.sourceSets)
         commit(session, DiscoveryUnit.plan(repository, inScope, context.config.maxArtifactBytes))
@@ -167,16 +196,17 @@ internal class CapabilityPipeline(
             runner,
             RepositoryJobs(index),
         )
-        val linking = LinkingStage(registry.linkers, session)
+        val buildModelProducers = registry.buildModelProviders.map { it.producer.id }.toSet()
+        val linking = LinkingStage(registry.linkers, session, buildModelProducers)
         val pendingLinks = session.progress.stage(ScanStages.PRODUCTION) {
             val apiDigests = timer.time(Stages.API_DIGESTS) {
                 ApiDigestStage(apiDigestCache, handedOver, files).run(registry.producers)
             }
             val pendingProduction = timer.time(Stages.PRODUCTION) { production.plan(apiDigests) }
-            val links = timer.time(Stages.LINKING) { linking.plan() }
+            timer.time(Stages.LINKING) { linking.reserve() }
             timer.time(Stages.CLEANUP) { session.ledger.removeUnwanted() }
             timer.time(Stages.PRODUCTION) { production.execute(pendingProduction, synthetic) }
-            links
+            timer.time(Stages.LINKING) { linking.plan() }
         }
         session.stage(ScanStages.LINKING) { linking.execute(pendingLinks) }
         synthesisCache.save(registry.synthesizers.map { it.descriptor.producer })

@@ -50,7 +50,8 @@ internal object McpTools {
         McpTool(
             "scan",
             "Update the index",
-            "Bring the index up to date at level resolved, without ever running the build.",
+            "Bring the index up to date at level resolved, without ever running the build. " +
+                "An incomplete index is an error; the result names failed units that the next scan retries.",
         ),
     )
     val catalogue = JsonArray(tools.map { it.schema() })

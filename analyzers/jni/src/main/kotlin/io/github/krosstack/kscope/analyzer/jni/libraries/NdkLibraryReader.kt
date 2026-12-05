@@ -49,7 +49,7 @@ internal class NdkLibraryReader : LibraryTargetReader {
 
     private fun targetOf(module: PendingModule, lines: LineIndex): LibraryTarget? {
         val name = module.name ?: return null
-        val start = module.line.start + module.line.text.lastIndexOf(name)
+        val start = module.line.fileOffsetOf(module.line.text.lastIndexOf(name))
         return LibraryTarget(
             name = name,
             kind = LibraryKinds.NDK,

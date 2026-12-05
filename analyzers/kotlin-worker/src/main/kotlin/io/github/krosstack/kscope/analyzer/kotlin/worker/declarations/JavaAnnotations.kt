@@ -8,6 +8,8 @@ import com.intellij.psi.PsiJavaFile
 import com.intellij.psi.PsiLiteralExpression
 import com.intellij.psi.PsiModifierListOwner
 import com.intellij.psi.PsiPrefixExpression
+import io.github.krosstack.kscope.analyzer.kotlin.worker.declarations.annotations.AnnotationUse
+import io.github.krosstack.kscope.analyzer.kotlin.worker.declarations.annotations.ImportScope
 
 private const val DEFAULT_PARAMETER = "value"
 

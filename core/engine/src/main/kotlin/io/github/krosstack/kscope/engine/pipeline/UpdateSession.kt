@@ -32,8 +32,12 @@ internal class UnitProgress(
 }
 
 /** Everything the stages of one update share. */
-internal class UpdateSession(val store: GraphStore, val progress: ProgressListener = ProgressListener.NONE) {
-    val ledger = UnitLedger(store)
+internal class UpdateSession(
+    val store: GraphStore,
+    val progress: ProgressListener = ProgressListener.NONE,
+    retryableProducers: Set<ProducerRef> = emptySet(),
+) {
+    val ledger = UnitLedger(store, retryableProducers)
     val timer = StageTimer()
     val notices = mutableListOf<Diagnostic>()
 

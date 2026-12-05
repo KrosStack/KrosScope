@@ -99,7 +99,7 @@ internal class GeneratorWorkspace(private val repositories: List<RepositorySpec>
         val synthesizer = GeneratorInputSynthesizer()
         val batches = mutableListOf<FactBatch>()
         val sources = synthesizer.synthesize(request(synthesizer.descriptor.consumes)) { batches += it }
-        return Synthesis(batches, sources)
+        return Synthesis(batches, sources.sourcesByOwner.values.flatten())
     }
 
     fun produce(producer: FactProducer, artifact: Artifact): List<Fact> {

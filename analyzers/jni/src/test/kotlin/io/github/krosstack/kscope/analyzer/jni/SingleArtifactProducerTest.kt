@@ -42,8 +42,8 @@ class SingleArtifactProducerTest {
         ).forEach { (producer, path) ->
             val note = (notesOf(producer, path).single() as Fact.OfDiagnostic).value
             assertEquals("jni.unreadable", note.code.value, path)
-            assertEquals(DiagnosticSeverity.INFO, note.severity, path)
-            assertEquals("$path: it could not be read: the disk is gone.", note.message)
+            assertEquals(DiagnosticSeverity.ERROR, note.severity, path)
+            assertEquals("$path: it could not be read.", note.message)
         }
     }
 }

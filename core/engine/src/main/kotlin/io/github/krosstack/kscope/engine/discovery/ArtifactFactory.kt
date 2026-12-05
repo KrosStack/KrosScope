@@ -1,6 +1,7 @@
 package io.github.krosstack.kscope.engine.discovery
 
 import io.github.krosstack.kscope.engine.detector.ArtifactClassifier
+import io.github.krosstack.kscope.engine.discovery.ContentScanner.FileContent
 import io.github.krosstack.kscope.model.Artifact
 import io.github.krosstack.kscope.model.ArtifactRef
 import io.github.krosstack.kscope.model.Diagnostic

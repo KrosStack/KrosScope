@@ -96,4 +96,24 @@ class ServiceErrorTest {
     private companion object {
         const val RETRY_SECONDS = 31L
     }
+
+    @Test
+    fun `a server whose serving fails without closing it is closed so that the workspace is served again`() =
+        inWorkspace { root ->
+            inServiceHome { home ->
+                val calls = AtomicInteger()
+                val serving = { server: ServeServer ->
+                    if (calls.incrementAndGet() == 1) error("the watcher cannot start") else server.run()
+                }
+                val settings = ServiceSettings(ServeSettings(watch = quietWatch()), serving = serving)
+                withTestService(home, listOf(root), settings) { service ->
+                    service.awaitState(root) { it is WorkspaceState.NotServed }
+                    assertFalse(Files.exists(ServeMetadata.file(root)))
+
+                    service.retryAfter(RETRY_SECONDS)
+
+                    assertTrue(Files.exists(ServeMetadata.file(service.awaitServed(root).workspace)))
+                }
+            }
+        }
 }

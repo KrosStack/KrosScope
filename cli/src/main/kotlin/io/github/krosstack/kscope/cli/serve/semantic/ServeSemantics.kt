@@ -5,6 +5,7 @@ import io.github.krosstack.kscope.service.KrosScope
 import io.github.krosstack.kscope.service.OpenOptions
 import io.github.krosstack.kscope.service.semantic.SemanticIndexingMode
 import io.github.krosstack.kscope.service.semantic.advanceSemanticIndex
+import io.github.krosstack.kscope.service.semantic.recovery.SemanticRecovery
 import io.github.krosstack.kscope.service.semantic.semanticNotice
 
 internal class ServeSemantics(
@@ -14,8 +15,13 @@ internal class ServeSemantics(
     private val workerMemoryMib: () -> Long?,
 ) {
     private var mode = if (ml == MlMode.ON) SemanticIndexingMode.DEFERRED else SemanticIndexingMode.OFF
+    private val recovery = SemanticRecovery()
 
-    fun openOptions() = OpenOptions(semanticIndexing = mode, workerMemoryMib = workerMemoryMib())
+    fun openOptions() = OpenOptions(
+        semanticIndexing = mode,
+        workerMemoryMib = workerMemoryMib(),
+        semanticRecovery = recovery,
+    )
 
     fun forScan(options: OpenOptions): OpenOptions {
         mode = if (options.semanticIndexing == SemanticIndexingMode.OFF) {
@@ -23,7 +29,7 @@ internal class ServeSemantics(
         } else {
             SemanticIndexingMode.DEFERRED
         }
-        return options.copy(semanticIndexing = mode)
+        return options.copy(semanticIndexing = mode, semanticRecovery = recovery)
     }
 
     fun automaticScanArguments(): List<String> =
@@ -33,5 +39,5 @@ internal class ServeSemantics(
         if (loaded()) current().advanceSemanticIndex()
     }
 
-    fun notice(): String? = if (loaded() && mode != SemanticIndexingMode.OFF) current().semanticNotice() else null
+    fun notice(): String? = current().semanticNotice()
 }

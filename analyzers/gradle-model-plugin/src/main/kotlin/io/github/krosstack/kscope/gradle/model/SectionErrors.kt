@@ -23,7 +23,7 @@ internal class SectionErrors {
 
     fun asMap(): Map<String, List<String>> = messages.mapValues { it.value.toList() }
 
-    private fun record(section: String, detail: String?, failure: Throwable) {
+    fun record(section: String, detail: String?, failure: Throwable) {
         val prefix = detail?.let { "$it: " }.orEmpty()
         messages.getOrPut(section) { mutableListOf() } += "$prefix${failure.javaClass.name}: ${failure.message}"
     }

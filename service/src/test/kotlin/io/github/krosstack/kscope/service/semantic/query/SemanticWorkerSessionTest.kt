@@ -12,6 +12,7 @@ import io.github.krosstack.kscope.service.semantic.SemanticRuntime
 import io.github.krosstack.kscope.service.semantic.SemanticTestWorkspace
 import io.github.krosstack.kscope.service.semantic.WorkerDeadlines
 import io.github.krosstack.kscope.service.semantic.WorkerEmbeddingProvider
+import io.github.krosstack.kscope.service.semantic.recovery.SemanticRecovery
 import io.github.krosstack.kscope.spi.embedding.ModelIdentity
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.io.TempDir
@@ -150,11 +151,16 @@ class SemanticWorkerSessionTest {
     }
 
     @Test
-    fun `idle expiry stops the real child and releases its reservation and generation lease`() =
+    fun `idle expiry stops the real child and releases its reservation and generation lease`() {
+        var alive = true
         SemanticQueryFixture(root).use { f ->
             var clock = 0L
             val budget = OptionalProcessBudget(root.resolve("reservations"), allowanceMebibytes = { 1536L })
-            SemanticWorkerSession({ realOpening(budget) }, { clock }, f.current::invalidate).use { session ->
+            SemanticWorkerSession(
+                { realOpening(budget) },
+                { clock },
+                onInvalidated = f.current::invalidate,
+            ).use { session ->
                 assertIs<CurrentSemanticGeneration.Opening.Ready>(f.current.open(f.provider))
                 val ready = assertIs<SemanticComponents.Opening.Ready>(session.acquire())
                 ready.provider.embed(listOf("document"))
@@ -170,8 +176,10 @@ class SemanticWorkerSessionTest {
             }
             val handle = ProcessHandle.of(Files.readString(root.resolve("pid")).toLong())
             handle.ifPresent { it.onExit().get(5, TimeUnit.SECONDS) }
-            assertFalse(handle.isPresent && handle.get().isAlive)
+            alive = handle.isPresent && handle.get().isAlive
         }
+        assertFalse(alive)
+    }
 
     @Nested
     inner class Lifecycle {
@@ -192,42 +200,54 @@ class SemanticWorkerSessionTest {
         }
 
         @Test
-        fun `OFF maintenance reports idle cleanup failure without throwing`() = SemanticQueryFixture(root).use { f ->
-            val fake = FakeSemanticComponents(root.resolve("scratch"))
-            var clock = 0L
-            SemanticRuntime(f.directory, fake::open, fake::unavailable, f.workspace) { clock }.use { runtime ->
-                assertIs<SemanticQueryOutcome.Applied>(runtime.rank("query"))
-                fake.closeFailure = IOException("Reservation locked")
-                clock = 10 * 60_000L
-                assertFalse(runtime.advance(SemanticIndexingMode.OFF))
-                assertEquals(SemanticState.WORKER_UNAVAILABLE, runtime.status.state)
-                assertEquals(
-                    "Semantic indexing failed: Reservation locked. The previous semantic index stays in use.",
-                    runtime.notice,
-                )
-                assertEquals(1, fake.closed)
-                f.assertNoLeases()
+        fun `OFF maintenance reports idle cleanup failure without throwing`() {
+            var closed = 0
+            SemanticQueryFixture(root).use { f ->
+                val fake = FakeSemanticComponents(root.resolve("scratch"))
+                var clock = 0L
+                SemanticRuntime(
+                    f.directory,
+                    fake::open,
+                    fake::unavailable,
+                    f.workspace,
+                    SemanticRecovery { clock },
+                ).use { runtime ->
+                    assertIs<SemanticQueryOutcome.Applied>(runtime.rank("query"))
+                    fake.closeFailure = IOException("Reservation locked")
+                    clock = 10 * 60_000L
+                    assertFalse(runtime.advance(SemanticIndexingMode.OFF))
+                    assertEquals(SemanticState.WORKER_UNAVAILABLE, runtime.status.state)
+                    assertTrue(runtime.notice.orEmpty().contains("Reservation locked"))
+                    assertTrue(runtime.notice.orEmpty().contains("Retry in 5 minutes"))
+                    assertEquals(1, fake.closed)
+                    f.assertNoLeases()
+                }
+                closed = fake.closed
             }
+            assertEquals(1, closed)
         }
 
         @Test
-        fun `revision maintenance reports cleanup failure without throwing`() = SemanticQueryFixture(root).use { f ->
-            val fake = FakeSemanticComponents(root.resolve("scratch"))
-            SemanticRuntime(f.directory, fake::open, fake::unavailable, f.workspace).use { runtime ->
-                runtime.finish()
-                assertEquals(SemanticState.USED, runtime.status.state)
-                assertIs<SemanticQueryOutcome.Applied>(runtime.rank("query"))
-                fake.closeFailure = IOException("Reservation locked")
-                f.revision++
-                assertFalse(runtime.advance())
-                assertEquals(SemanticState.WORKER_UNAVAILABLE, runtime.status.state)
-                assertEquals(
-                    "Semantic indexing failed: Reservation locked. The previous semantic index stays in use.",
-                    runtime.notice,
-                )
-                assertEquals(1, fake.closed)
-                f.assertNoLeases()
+        fun `revision maintenance reports cleanup failure without throwing`() {
+            var closed = 0
+            SemanticQueryFixture(root).use { f ->
+                val fake = FakeSemanticComponents(root.resolve("scratch"))
+                SemanticRuntime(f.directory, fake::open, fake::unavailable, f.workspace).use { runtime ->
+                    runtime.finish()
+                    assertEquals(SemanticState.USED, runtime.status.state)
+                    assertIs<SemanticQueryOutcome.Applied>(runtime.rank("query"))
+                    fake.closeFailure = IOException("Reservation locked")
+                    f.revision++
+                    assertFalse(runtime.advance())
+                    assertEquals(SemanticState.WORKER_UNAVAILABLE, runtime.status.state)
+                    assertTrue(runtime.notice.orEmpty().contains("Reservation locked"))
+                    assertTrue(runtime.notice.orEmpty().contains("Retry in 5 minutes"))
+                    assertEquals(1, fake.closed)
+                    f.assertNoLeases()
+                }
+                closed = fake.closed
             }
+            assertEquals(1, closed)
         }
 
         @Test
@@ -260,17 +280,28 @@ class SemanticWorkerSessionTest {
         }
 
         @Test
-        fun `runtime expiry releases its retained query snapshot`() = SemanticQueryFixture(root).use { f ->
-            val fake = FakeSemanticComponents(root.resolve("scratch"))
-            var clock = 0L
-            SemanticRuntime(f.directory, fake::open, fake::unavailable, f.workspace) { clock }.use { runtime ->
-                assertIs<SemanticQueryOutcome.Applied>(runtime.rank("query"))
-                clock = 10 * 60_000L
-                runtime.advance(SemanticIndexingMode.OFF)
+        fun `runtime expiry releases its retained query snapshot`() {
+            var closed = 0
+            SemanticQueryFixture(root).use { f ->
+                val fake = FakeSemanticComponents(root.resolve("scratch"))
+                var clock = 0L
+                SemanticRuntime(
+                    f.directory,
+                    fake::open,
+                    fake::unavailable,
+                    f.workspace,
+                    SemanticRecovery { clock },
+                ).use { runtime ->
+                    assertIs<SemanticQueryOutcome.Applied>(runtime.rank("query"))
+                    clock = 10 * 60_000L
+                    runtime.advance(SemanticIndexingMode.OFF)
+                    assertEquals(1, fake.closed)
+                    f.assertNoLeases()
+                }
                 assertEquals(1, fake.closed)
-                f.assertNoLeases()
+                closed = fake.closed
             }
-            assertEquals(1, fake.closed)
+            assertEquals(1, closed)
         }
 
         @Test

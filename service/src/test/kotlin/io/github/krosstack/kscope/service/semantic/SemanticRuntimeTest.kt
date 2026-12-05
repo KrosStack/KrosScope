@@ -5,11 +5,15 @@ import io.github.krosstack.kscope.retrieval.SemanticStatus
 import io.github.krosstack.kscope.service.KrosScope
 import io.github.krosstack.kscope.service.OpenOptions
 import io.github.krosstack.kscope.service.semantic.SemanticTestWorkspace.OTHER
+import io.github.krosstack.kscope.service.semantic.query.SemanticQueryFixture
+import io.github.krosstack.kscope.service.semantic.recovery.SemanticRecovery
 import org.junit.jupiter.api.io.TempDir
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -18,6 +22,101 @@ class SemanticRuntimeTest {
     lateinit var root: Path
 
     private val scratch get() = root.resolveSibling("${root.fileName}-scratch")
+
+    @Test
+    fun `idle expiry with indexing off waits for recovery permission`() {
+        SemanticQueryFixture(root).use { fixture ->
+            val fake = FakeSemanticComponents(root.resolve("components"))
+            var clock = 0L
+            val recovery = SemanticRecovery { clock }
+            SemanticRuntime(fixture.directory, fake::open, fake::unavailable, fixture.workspace, recovery)
+                .use { runtime ->
+                    runtime.rank("working")
+                    assertEquals(1, fake.starts)
+                    fake.closeFailure = IOException("Cleanup unavailable")
+                    recovery.failed("Startup blocked", true, 0)
+                    val notice = recovery.notice
+                    clock = 600_000
+                    assertFalse(runtime.advance(SemanticIndexingMode.OFF))
+                    assertEquals(0, fake.closed)
+                    assertEquals(notice, recovery.notice)
+                    recovery.reset()
+                    fake.closeFailure = null
+                    assertFalse(runtime.advance(SemanticIndexingMode.OFF))
+                    assertEquals(1, fake.closed)
+                }
+        }
+    }
+
+    @Test
+    fun `indexing worker failures retain the five and ten minute waits and finite retry budget`() {
+        SemanticQueryFixture(root).use { fixture ->
+            fixture.store.publish(fixture.generation(emptyList()))
+            val fake = FakeSemanticComponents(root.resolve("components"))
+            fake.provider.failEmbedding = true
+            var clock = 0L
+            val recovery = SemanticRecovery { clock }
+            SemanticRuntime(fixture.directory, fake::open, fake::unavailable, fixture.workspace, recovery)
+                .use { runtime ->
+                    runtime.finish()
+                    assertEquals(1, fake.starts)
+                    assertFalse(recovery.mayStart(299_999))
+                    clock = 300_000
+                    runtime.finish()
+                    assertEquals(2, fake.starts)
+                    assertFalse(recovery.mayStart(899_999))
+                    clock = 900_000
+                    runtime.finish()
+                    assertEquals(3, fake.starts)
+                    assertFalse(recovery.mayStart(Long.MAX_VALUE))
+                }
+        }
+    }
+
+    @Test
+    fun `three consecutive refresh failures leave the worker retry budget untouched`() {
+        val recovery = SemanticRecovery { 0L }
+        var refreshes = 0
+        val unused = { error("No worker or graph should be needed") }
+        val workspace = SemanticWorkspace({ true }, unused, unused, { 0L }, {
+            refreshes++
+            throw IOException("Refresh unreadable")
+        })
+        SemanticRuntime(root, unused, { null }, workspace, recovery).use { runtime ->
+            repeat(3) { assertFalse(runtime.advance()) }
+            assertEquals(3, refreshes)
+            assertTrue(runtime.notice.orEmpty().contains("Refresh unreadable"))
+            assertNull(recovery.reason)
+            assertTrue(recovery.mayStart(0))
+            recovery.failed("First worker failure", false, 0)
+            assertTrue(recovery.mayStart(300_000))
+            recovery.failed("Second worker failure", false, 300_000)
+            assertTrue(recovery.mayStart(900_000))
+        }
+    }
+
+    @Test
+    fun `blocked recovery attempts no refresh and preserves its remaining retries`() {
+        val recovery = SemanticRecovery { 0L }
+        recovery.failed("First worker failure", false, 0)
+        val notice = recovery.notice
+        var refreshes = 0
+        val unused = { error("No worker or graph should be needed") }
+        val workspace = SemanticWorkspace({ true }, unused, unused, { 0L }, {
+            refreshes++
+            throw IOException("Refresh unreadable")
+        })
+        SemanticRuntime(root, unused, { null }, workspace, recovery).use { runtime ->
+            repeat(3) { assertFalse(runtime.advance()) }
+            assertEquals(0, refreshes)
+            assertEquals(notice, recovery.notice)
+            assertFalse(recovery.mayStart(299_999))
+            assertTrue(recovery.mayStart(300_000))
+            recovery.failed("Second worker failure", false, 300_000)
+            assertFalse(recovery.mayStart(899_999))
+            assertTrue(recovery.mayStart(900_000))
+        }
+    }
 
     @Test
     fun `public advance stays active while publishing zero behind chunks and stops after publication`() {

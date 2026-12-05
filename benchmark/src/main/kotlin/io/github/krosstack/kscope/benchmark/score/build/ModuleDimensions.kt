@@ -11,6 +11,7 @@ private const val COMPILE_SDK_ATTRIBUTE = "android.compileSdk"
 internal class ModuleDimensions(private val index: GraphIndex) : DimensionSource {
     private val ownModules: List<Module> = index.structure.modules.filterNot(index::isBuildLogic)
     private val buildLogic: List<Module> = index.structure.modules.filter(index::isBuildLogic)
+    private val rootDirectories = index.structure.buildRoots.associate { it.id to it.directory.value }
 
     override fun dimensions(gold: GoldBuildModel): List<Dimension> = listOf(
         Dimension(
@@ -21,9 +22,12 @@ internal class ModuleDimensions(private val index: GraphIndex) : DimensionSource
         Dimension(
             "included builds",
             gold.includedBuilds.map { Item(it, it) },
-            buildLogic.map { Item(it.directory.value, it.directory.value) },
+            includedBuildRoots().map { Item(it, it) },
         ),
     )
+
+    private fun includedBuildRoots(): List<String> =
+        buildLogic.map { rootDirectories[it.buildRoot].orEmpty().ifEmpty { it.directory.value } }.distinct().sorted()
 }
 
 /** What each module applies and declares about Android: plugins, namespace and compile SDK. */

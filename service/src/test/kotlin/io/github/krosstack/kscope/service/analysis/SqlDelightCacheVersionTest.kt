@@ -9,7 +9,7 @@ import io.github.krosstack.kscope.spi.CapabilityRegistry
 import io.github.krosstack.kscope.spi.FactSink
 import io.github.krosstack.kscope.spi.ProduceRequest
 import io.github.krosstack.kscope.spi.SurfaceSynthesizer
-import io.github.krosstack.kscope.spi.SyntheticSource
+import io.github.krosstack.kscope.spi.SynthesisResult
 import kotlinx.serialization.json.jsonObject
 import java.nio.file.Files
 import kotlin.test.Test
@@ -21,7 +21,7 @@ class SqlDelightCacheVersionTest {
     private val current = SchemaCapabilities.synthesizers().single {
         it.descriptor.producer.id == "kscope.schema.sqldelight-stubs"
     }
-    private val previous = current.descriptor.producer.copy(version = "0.1.0")
+    private val previous = current.descriptor.producer.copy(version = "0.1.11")
     private val obsoleteSource = "obsolete SQLDelight stub"
 
     @Test
@@ -54,9 +54,15 @@ class SqlDelightCacheVersionTest {
     private fun previousSynthesizer() = object : SurfaceSynthesizer {
         override val descriptor = current.descriptor.copy(producer = previous)
 
-        override fun synthesize(request: ProduceRequest, sink: FactSink): List<SyntheticSource> =
+        override fun synthesize(request: ProduceRequest, sink: FactSink): SynthesisResult =
             current.synthesize(request) { sink.accept(it.copy(producer = previous)) }
-                .map { it.copy(text = obsoleteSource) }
+                .let { result ->
+                    result.copy(
+                        sourcesByOwner = result.sourcesByOwner.mapValues { (_, sources) ->
+                            sources.map { it.copy(text = obsoleteSource) }
+                        },
+                    )
+                }
     }
 
     private fun registry(synthesizer: SurfaceSynthesizer) = CapabilityRegistry(

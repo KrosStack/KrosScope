@@ -6,6 +6,7 @@ import io.github.krosstack.kscope.analyzer.gradle.catalog.CatalogSection
 import io.github.krosstack.kscope.analyzer.gradle.script.blocks
 import io.github.krosstack.kscope.analyzer.gradle.script.child
 import io.github.krosstack.kscope.analyzer.gradle.script.setting
+import io.github.krosstack.kscope.analyzer.gradle.script.settingArgument
 import io.github.krosstack.kscope.analyzer.gradle.script.unquote
 import io.github.krosstack.kscope.analyzer.gradle.statics.ScriptOutlines
 import io.github.krosstack.kscope.analyzer.gradle.statics.android.NamedObjects
@@ -14,6 +15,7 @@ import io.github.krosstack.kscope.analyzer.gradle.statics.structure.ProjectPlan
 import io.github.krosstack.kscope.analyzer.gradle.workspace.RepoPaths
 import io.github.krosstack.kscope.analyzer.gradle.workspace.WorkspaceDisk
 import io.github.krosstack.kscope.model.Diagnostic
+import io.github.krosstack.kscope.spi.worker.ScriptArgument
 import io.github.krosstack.kscope.spi.worker.ScriptCall
 import java.io.StringReader
 import java.util.Properties
@@ -52,15 +54,15 @@ internal class PluginRegistrationReader(private val outlines: ScriptOutlines, pr
         call.arguments.firstOrNull()?.literal?.let { it to call }
 
     private fun registrationOf(call: ScriptCall, catalogs: CatalogResolver, directory: String): PluginRegistration? {
-        val id = call.setting("id")?.let { idOf(it, catalogs) }
+        val id = call.settingArgument("id")?.let { idOf(it, catalogs) }
         val implementation = call.setting("implementationClass")?.let(::unquote)
         return if (id != null && implementation != null) PluginRegistration(id, implementation, directory) else null
     }
 
-    private fun idOf(raw: String, catalogs: CatalogResolver): String? {
-        val lookup = catalogs.lookup(raw) as? CatalogLookup.Found
+    private fun idOf(raw: ScriptArgument, catalogs: CatalogResolver): String? {
+        val lookup = catalogs.lookup(raw.structure) as? CatalogLookup.Found
         val entry = lookup?.reference?.entry?.takeIf { it.section == CatalogSection.PLUGINS }
-        return unquote(raw) ?: entry?.value
+        return raw.literal ?: entry?.value
     }
 
     private fun fromDescriptors(project: ProjectPlan): List<PluginRegistration> {

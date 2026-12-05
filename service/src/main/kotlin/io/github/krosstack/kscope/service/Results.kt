@@ -45,7 +45,7 @@ public data class VerificationResult(
 
 /**
  * [indexLevel] is the level the index has after the scan. [stageMillis] is timing information and varies between runs;
- * everything else is deterministic.
+ * semantic worker failure diagnostics describe the current runtime. The indexed counts are deterministic.
  */
 @Serializable
 public data class ScanResult(
@@ -58,6 +58,15 @@ public data class ScanResult(
     public val stageMillis: Map<String, Long>,
     public val indexLocation: String,
     public val indexLevel: String = ScanLevel.RESOLVED.wireName,
+    public val failedUnits: List<FailedUnitEntry> = emptyList(),
+)
+
+@Serializable
+public data class FailedUnitEntry(
+    public val producer: String,
+    public val ownerKind: String,
+    public val ownerKey: String,
+    public val reasons: List<String> = listOf("engine.retry.reason-unavailable"),
 )
 
 @Serializable

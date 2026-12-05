@@ -1,8 +1,10 @@
 package io.github.krosstack.kscope.analyzer.kotlin.planning
 
+import io.github.krosstack.kscope.model.ModuleId
 import io.github.krosstack.kscope.model.Platform
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class AssumedDependencyPlanTest {
@@ -72,5 +74,20 @@ class AssumedDependencyPlanTest {
         assertEquals(listOf(moduleName(":android", "main"), shared), jvm.dependencies)
         assertEquals(listOf(moduleName(":jvm", "main"), shared), android.dependencies)
         assertEquals(listOf(shared), plan.module(moduleName(":native", "main")).dependencies)
+    }
+
+    @Test
+    fun `a module that is wired only by assumption is reached heuristically`() {
+        val plan = structural.planAll()
+
+        assertTrue(plan.reach.reachesOnlyHeuristically(sourceSetId(":app", "main"), ModuleId("repo//:lib")))
+        assertFalse(plan.reach.reachesOnlyHeuristically(sourceSetId(":app", "test"), ModuleId("repo//:app")))
+    }
+
+    @Test
+    fun `the assumption is announced by a requested source set that emits facts`() {
+        val plan = structural.plan(listOf(sourceSetId(":lib", "main")))
+
+        assertEquals(sourceSetId(":lib", "main"), plan.assumptionAnnouncer)
     }
 }

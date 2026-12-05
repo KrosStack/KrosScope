@@ -1,6 +1,7 @@
 package io.github.krosstack.kscope.analyzer.gradle.statics
 
 import io.github.krosstack.kscope.analyzer.gradle.ArtifactTypes
+import io.github.krosstack.kscope.analyzer.gradle.script.ScriptConditions
 import io.github.krosstack.kscope.model.Artifact
 import io.github.krosstack.kscope.model.ArtifactRef
 import io.github.krosstack.kscope.model.SourceLocation
@@ -12,6 +13,7 @@ import io.github.krosstack.kscope.spi.worker.ScriptOutline
 
 /** A script that was outlined, with the plugin it came from when it was expanded as a convention plugin. */
 internal class ScriptSource(val artifact: Artifact, val calls: List<ScriptCall>, val viaConvention: String? = null) {
+    val conditions = ScriptConditions(calls)
     val heuristic: Boolean get() = viaConvention != null
 
     fun location(call: ScriptCall) = SourceLocation(artifact.ref, call.range)

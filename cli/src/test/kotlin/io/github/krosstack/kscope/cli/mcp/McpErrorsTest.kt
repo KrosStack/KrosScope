@@ -1,6 +1,10 @@
 package io.github.krosstack.kscope.cli.mcp
 
+import io.github.krosstack.kscope.cli.command.ScanRunner
 import io.github.krosstack.kscope.cli.inWorkspace
+import io.github.krosstack.kscope.service.DiagnosticSummary
+import io.github.krosstack.kscope.service.FailedUnitEntry
+import io.github.krosstack.kscope.service.ScanResult
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -12,6 +16,33 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class McpErrorsTest {
+    @Test
+    fun `incomplete scans are tool errors with the failed unit summary through both execution paths`() {
+        val scan = ScanResult(
+            artifacts = 0,
+            unitsProduced = 0,
+            unitsSkipped = 0,
+            unitsRemoved = 0,
+            diagnostics = DiagnosticSummary(0, 0, 0, emptyList()),
+            verification = null,
+            stageMillis = emptyMap(),
+            indexLocation = "",
+            failedUnits = listOf(FailedUnitEntry("kotlin", "source-set", ":app@main")),
+        )
+        val runner = ScanRunner { _, _, _, _ -> scan }
+        inWorkspace { root ->
+            for (noServer in listOf(false, true)) {
+                val settings = McpSettings(noServer = noServer, scanRunner = runner)
+                val lines = listOf(initialize(), rpc("tools/call", callParams("scan")))
+                val (replies, _) = mcpTranscript(root, lines, settings)
+                val result = replies.last().getValue("result").jsonObject
+                assertEquals(JsonPrimitive(true), result["isError"])
+                assertTrue(toolText(result).contains("index incomplete"))
+                assertTrue(toolText(result).contains("kotlin source-set :app@main"))
+            }
+        }
+    }
+
     @Test
     fun `legacy versions are echoed and unknown versions fall back`() = inWorkspace { root ->
         for (version in listOf("2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25", "unknown")) {

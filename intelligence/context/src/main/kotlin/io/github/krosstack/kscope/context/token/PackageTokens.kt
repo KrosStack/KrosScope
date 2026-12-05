@@ -5,6 +5,7 @@ import io.github.krosstack.kscope.context.TokenCountStore
 import io.github.krosstack.kscope.model.ContentHash
 import io.github.krosstack.kscope.model.context.TokenCount
 import io.github.krosstack.kscope.spi.context.TokenEstimator
+import java.nio.ByteBuffer
 import java.security.MessageDigest
 import java.util.HexFormat
 
@@ -23,6 +24,16 @@ internal class PackageTokens(val estimator: TokenEstimator, private val store: T
 }
 
 internal object TextDigest {
-    fun of(text: String): String =
-        HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8)))
+    fun of(text: String): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val units = ByteBuffer.allocate(Char.SIZE_BYTES * CHUNK_CHARACTERS)
+        text.chunked(CHUNK_CHARACTERS).forEach { chunk ->
+            units.clear()
+            units.asCharBuffer().put(chunk)
+            digest.update(units.array(), 0, Char.SIZE_BYTES * chunk.length)
+        }
+        return HexFormat.of().formatHex(digest.digest())
+    }
+
+    private const val CHUNK_CHARACTERS = 8_192
 }

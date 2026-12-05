@@ -53,14 +53,16 @@ class HelpTextTest {
     }
 
     @Test
-    fun `update still works and says that it is an alias of scan`() = inWorkspace { root ->
-        val help = runKscope("update", "--help").stdout
-        assertTrue(help.contains("Compatibility alias of `scan`"), help)
-        assertTrue(help.contains("--rebuild") && help.contains("--verify") && help.contains("--trust-build"), help)
+    fun `update still works and says that it is an alias of scan`() {
+        inWorkspace { root ->
+            val help = runKscope("update", "--help").stdout
+            assertTrue(help.contains("Compatibility alias of `scan`"), help)
+            assertTrue(help.contains("--rebuild") && help.contains("--verify") && help.contains("--trust-build"), help)
 
-        val updated = runKscope("update", "--workspace", root.toString(), "--format", "json")
-        assertEquals(0, updated.statusCode, updated.output)
-        assertEquals(4, parseJson(updated.stdout).getValue("artifacts").toString().toInt())
+            val updated = runKscope("update", "--workspace", root.toString(), "--format", "json")
+            assertEquals(0, updated.statusCode, updated.output)
+            assertEquals(4, parseJson(updated.stdout).getValue("artifacts").toString().toInt())
+        }
     }
 
     @Test
@@ -71,6 +73,23 @@ class HelpTextTest {
         assertTrue(help.contains("--rebuild"), help)
         assertTrue(help.contains("Examples:") && help.contains("kscope scan --rebuild"), help)
         assertFalse(help.contains("alias"), help)
+    }
+
+    @Test
+    fun `diagram help explains structural pictures and their options`() {
+        val command = commands.single { it.commandName == "diagram" }
+        val help = command.help(command.currentContext)
+        assertTrue("top to bottom" in help, help)
+        assertTrue("JSON holds every line" in help, help)
+        val options = command.registeredOptions().associate {
+            it.names.first() to it.optionHelp(command.currentContext)
+        }
+        assertTrue("Modules only" in options.getValue("--tests"))
+        assertTrue("Modules only" in options.getValue("--all"))
+        assertTrue("Modules and components only" in options.getValue("--unresolved"))
+        val node = command.registeredArguments().single { it.name == "NODE" }.getArgumentHelp(command.currentContext)
+        assertTrue("group" in node, node)
+        assertTrue("--depth is ignored" in options.getValue("--depth"))
     }
 
     @Test

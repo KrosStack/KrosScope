@@ -13,8 +13,6 @@ import io.github.krosstack.kscope.spi.AnalysisUnit
 import io.github.krosstack.kscope.spi.InputBasis
 import io.github.krosstack.kscope.spi.ProducerDescriptor
 
-internal class PlannedWork(val unit: PlannedUnit, val analysis: AnalysisUnit)
-
 /**
  * Decides which ownership units a capability has and fingerprints each one. A unit exists only where the capability
  * consumes at least one artifact. [artifacts] holds the artifacts that may be handed to capabilities.
@@ -102,6 +100,7 @@ internal class UnitPlanner(
             val fingerprint = FingerprintBuilder()
                 .add(producer.id)
                 .add(producer.version)
+                .addAll(index.moduleDependenciesOf(scope).flatMap { it.fingerprintParts })
                 .addAll(scope.flatMap { moduleParts(it, byModule[it.value].orEmpty()) })
                 .build()
             val analysis = AnalysisUnit(owner, members, null, index.module(module))
@@ -135,8 +134,12 @@ internal class UnitPlanner(
         }
     }
 
-    private fun artifactParts(artifact: Artifact) =
-        listOf(artifact.ref.path.value, artifact.contentHash.value, artifact.sourceSet?.value.orEmpty())
+    private fun artifactParts(artifact: Artifact) = listOf(
+        artifact.ref.repository.value,
+        artifact.ref.path.value,
+        artifact.contentHash.value,
+        artifact.sourceSet?.value.orEmpty(),
+    )
 
     private companion object {
         const val WORKSPACE_KEY = "workspace"

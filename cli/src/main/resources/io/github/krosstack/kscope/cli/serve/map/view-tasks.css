@@ -1,0 +1,9 @@
+.task-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.task-heading .key-host { margin-left: auto; flex: none; }
+.task-query { min-width: 0; margin: 0; font: 600 21px/1.3 var(--code); }
+.task-group { margin-bottom: 16px; }
+.task-rows, .task-declarations { list-style: none; margin: 0; padding: 0; }
+.task-file { margin: 3px 0; }
+.task-declarations { margin-left: 24px; }
+.declaration { border-radius: 5px; }
+button.declaration:hover { background: var(--tile); }

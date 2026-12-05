@@ -2,6 +2,8 @@ package io.github.krosstack.kscope.analyzer.kotlin.process
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class WorkerConcurrencyTest {
     private val gigabyte = 1L shl 30
@@ -47,5 +49,23 @@ class WorkerConcurrencyTest {
         assertEquals(64L shl 10, HeapSize.bytesOf("64k"))
         assertEquals(1000L, HeapSize.bytesOf("1000"))
         assertEquals(2L shl 30, HeapSize.bytesOf("a lot"))
+    }
+
+    @Test
+    fun `the budget includes every heap and its native overhead beyond the client reserve`() {
+        val concurrency = WorkerConcurrency.resolve({ null }, processors = 16, { 11 * gigabyte })
+
+        assertTrue(concurrency.fits(listOf("4g", "2g")))
+        assertFalse(concurrency.fits(listOf("4g", "2g", "2g")))
+        assertFalse(concurrency.fits(listOf("4g", "4g")))
+    }
+
+    @Test
+    fun `an explicit heap near the long limit cannot overflow the memory budget`() {
+        val environment = mapOf(WorkerLocator.HEAP_VARIABLE to Long.MAX_VALUE.toString())
+        val concurrency = WorkerConcurrency.resolve(environment::get, processors = 16, { 64 * gigabyte })
+
+        assertEquals(1, concurrency.workers)
+        assertFalse(concurrency.fits(listOf(Long.MAX_VALUE.toString())))
     }
 }

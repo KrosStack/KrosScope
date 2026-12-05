@@ -46,4 +46,25 @@ class ScriptOutlineSerializationTest {
         val decoded = WorkerProtocol.decodeResponse(WorkerProtocol.encode(response))
         assertEquals(response, assertIs<WorkerResponse.Outline>(decoded))
     }
+
+    @Test
+    fun `old expression text without parser evidence stays unknown`() {
+        val json = """{"name":null,"literal":null,"expression":"libs.versions.sdk.get() + 1"}"""
+        val argument = KscopeJson.decodeFromString(ScriptArgument.serializer(), json)
+
+        assertEquals(ScriptExpression.Unknown, argument.structure)
+    }
+
+    @Test
+    fun `expression structure and unresolved assignments travel in the wire protocol`() {
+        val argument = ScriptArgument(null, null, "sdk() + 1", ScriptExpression.Unknown)
+        val structured = call("android").copy(
+            assignedValues = mapOf("compileSdk" to ScriptAssignment(argument, range)),
+            arguments = listOf(ScriptArgument(null, null, "libs.sdk.get()", ScriptExpression.Call(call("get")))),
+        )
+        val response = WorkerResponse.Outline("o-2", ref, ScriptOutline(listOf(structured)))
+        val decoded = WorkerProtocol.decodeResponse(WorkerProtocol.encode(response))
+
+        assertEquals(response, assertIs<WorkerResponse.Outline>(decoded))
+    }
 }

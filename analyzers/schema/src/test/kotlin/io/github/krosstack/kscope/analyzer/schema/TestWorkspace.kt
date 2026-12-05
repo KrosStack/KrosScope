@@ -84,7 +84,7 @@ internal class TestWorkspace(files: Map<String, String>, modules: List<ModuleSpe
         val units = model.modules.mapNotNull { module -> moduleUnit(module, consumed) }
         val batches = mutableListOf<FactBatch>()
         val sources = synthesizer.synthesize(request(units)) { batches += it }
-        return batches to sources
+        return batches to sources.sourcesByOwner.values.flatten()
     }
 
     private fun artifactUnit(artifact: Artifact): AnalysisUnit {

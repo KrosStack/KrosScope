@@ -24,7 +24,7 @@ internal class RootDirectories(
     private val scope: ScopeFilter,
 ) {
     fun read(repository: Repository, directories: List<String>, known: Set<String>): RootFiles {
-        val candidates = directories.flatMap { filesBelow(it) }.distinct()
+        val candidates = candidatesIn(directories)
         val found = candidates.filter { it !in known && scope.admits(it) { false } }.sorted()
         val outcomes = found.associateWith { ContentScanner.scan(root.resolve(it)) }
         val added = outcomes.mapNotNull { (relative, result) ->
@@ -35,6 +35,8 @@ internal class RootDirectories(
         }
         return RootFiles(candidates, added, unreadable)
     }
+
+    fun candidatesIn(directories: List<String>): List<String> = directories.flatMap { filesBelow(it) }.distinct()
 
     private fun filesBelow(directory: String): List<String> {
         val start = root.resolve(directory)

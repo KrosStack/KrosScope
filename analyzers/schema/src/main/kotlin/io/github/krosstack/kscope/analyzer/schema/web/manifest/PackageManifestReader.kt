@@ -13,7 +13,8 @@ private val commandSeparators = Regex("[\\s;&|()]+")
 /** Reads a `package.json`. Text that is not a JSON object has no value. */
 internal object PackageManifestReader {
     fun read(text: String): PackageManifest? {
-        val root = FlowReader(text.removePrefix(BYTE_ORDER_MARK), 0).read() as? DocMapping ?: return null
+        val start = if (text.startsWith(BYTE_ORDER_MARK)) BYTE_ORDER_MARK.length else 0
+        val root = FlowReader(text, start).read() as? DocMapping ?: return null
         val tools = toolsOf(root)
         return PackageManifest(
             name = (root.entry("name")?.value as? DocScalar)?.takeIf { it.text.isNotBlank() },

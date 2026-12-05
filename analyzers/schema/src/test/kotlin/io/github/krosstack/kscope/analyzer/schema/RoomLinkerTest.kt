@@ -4,6 +4,7 @@ import io.github.krosstack.kscope.analyzer.schema.room.RoomLinker
 import io.github.krosstack.kscope.analyzer.schema.room.RoomSchemaProducer
 import io.github.krosstack.kscope.model.ArtifactRef
 import io.github.krosstack.kscope.model.Certainty
+import io.github.krosstack.kscope.model.DiagnosticSeverity
 import io.github.krosstack.kscope.model.EvidenceClass
 import io.github.krosstack.kscope.model.Fact
 import io.github.krosstack.kscope.model.NodeRef
@@ -230,5 +231,28 @@ class RoomLinkerTest {
         val out = mutableListOf<Fact>()
         RoomLinker().link(FakeGraph(emptyList(), workspace.model)) { out += it.facts }
         assertEquals(emptyList(), out)
+    }
+
+    @Test
+    fun `a truncated query is not bound to a table matching its cut prefix`() {
+        val sql = "SELECT 1 " + " ".repeat(482) + "FROM users"
+        val user = typeSymbol("User", "androidx.room.Entity", mapOf("annotation.Entity.tableName" to "user"))
+        val query = member(
+            dao,
+            "loadUsers",
+            "kotlin.function",
+            mapOf("annotation.Query.value" to sql.take(500), "annotation.Query.value.truncated" to "true"),
+        )
+        val facts = listOf(user, dao, query).map { Fact.OfSymbol(it) }
+        val out = mutableListOf<Fact>()
+
+        RoomLinker().link(FakeGraph(facts, workspace.model, workspace.artifacts)) { out += it.facts }
+
+        assertEquals(emptyList(), out.relationships())
+        val note = out.filterIsInstance<Fact.OfDiagnostic>().single().value
+        assertEquals("room.query-truncated", note.code.value)
+        assertEquals(DiagnosticSeverity.INFO, note.severity)
+        assertEquals("Room query was truncated and was not analysed.", note.message)
+        assertEquals(query.declaration, note.location)
     }
 }

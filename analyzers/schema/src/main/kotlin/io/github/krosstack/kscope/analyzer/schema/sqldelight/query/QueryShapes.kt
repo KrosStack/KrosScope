@@ -53,7 +53,8 @@ internal class QueryAnalyzer(private val schema: SqlSchema) {
     }
 
     private fun QueryResult.isGuess(): Boolean = when (this) {
-        QueryResult.Mutation, is QueryResult.RowOfTable -> false
+        QueryResult.Mutation -> false
+        is QueryResult.RowOfTable -> table.columns.any { it.type.isGuess }
         QueryResult.Unknown -> true
         is QueryResult.Single -> type.isGuess
         is QueryResult.Projection -> columns.any { it.type.isGuess }

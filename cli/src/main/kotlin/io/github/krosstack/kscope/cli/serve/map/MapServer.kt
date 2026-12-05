@@ -69,8 +69,7 @@ internal class MapServer private constructor(
     private fun answer(connection: Socket) {
         try {
             connection.use { client ->
-                client.soTimeout = READ_TIMEOUT_MILLIS
-                val request = StatusPageRequest.read(client.getInputStream())
+                val request = StatusPageRequest.read(client)
                 send(client, router.answer(request))
             }
         } catch (_: IOException) {
@@ -97,7 +96,6 @@ internal class MapServer private constructor(
     companion object {
         const val HANDLERS = 32
         private const val BACKLOG = 16
-        private const val READ_TIMEOUT_MILLIS = 5_000
         private const val GRACE_SECONDS = 5L
 
         fun open(token: String, host: MapHost, assets: MapAssets = MapAssets()): MapServer {

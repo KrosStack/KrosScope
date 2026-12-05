@@ -27,7 +27,7 @@ class WebBundleProducerTest {
         val descriptor = WebBundleProducer().descriptor
 
         assertEquals("kscope.web.bundles", descriptor.producer.id)
-        assertEquals("0.1.0", descriptor.producer.version)
+        assertEquals("0.1.6", descriptor.producer.version)
         assertEquals(
             setOf("bundler.config", "npm.manifest", "typescript.source", "javascript.source", "source-map"),
             descriptor.consumes.map { it.id }.toSet(),

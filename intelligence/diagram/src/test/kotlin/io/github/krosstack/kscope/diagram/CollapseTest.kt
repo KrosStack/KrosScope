@@ -16,10 +16,11 @@ internal class CollapseTest {
             DiagramEdge(
                 "n1",
                 "n2",
-                "depends_on [cycle]; build-model=1,convention=1; exact=1,heuristic=1",
+                "depends_on",
                 DrawnState.HEURISTIC,
                 mapOf(DrawnState.EXACT to 1, DrawnState.HEURISTIC to 1),
                 mapOf("BUILD_MODEL" to 1, "CONVENTION" to 1),
+                isCycle = true,
             ),
             edge,
         )
@@ -32,6 +33,6 @@ internal class CollapseTest {
                 DiagramRequest(DiagramKind.MODULES),
             ) as DiagramResult.Built
             ).diagram
-        assertEquals(2, diagram.edges.count { "[cycle]" in it.label })
+        assertEquals(2, diagram.edges.count { it.isCycle })
     }
 }

@@ -15,27 +15,27 @@ internal class LegacyBudgetIdentityTest {
     private val workspace = IdentityWorkspace()
 
     @Test
-    fun `packages at budgets of eight thousand tokens and above stay byte identical to the committed compiler`() {
+    fun `packages at budgets of eight thousand tokens and above match the committed byte pins`() {
         val expected = resource().lines().filter { it.isNotBlank() }
         val actual = digests()
 
         assertEquals(expected.size, actual.size)
-        assertEquals(expected, actual)
+        assertEquals(expected, actual, "Replacement pins for $RESOURCE:\n${actual.joinToString("\n")}\n")
     }
 
     @Test
     fun `the identity workspace binds the budget at the smallest legacy size`() {
         val estimators = estimators()
 
-        estimators.values.forEach { estimator ->
+        val packages = estimators.values.map { estimator ->
             val bounded = ContextCompiler(workspace.fixture, workspace.fixture, estimator)
                 .compile(workspace.input, ContextLevel.FULL, TokenCount(LEGACY_FLOOR))
             val unbounded = ContextCompiler(workspace.fixture, workspace.fixture, estimator)
                 .compile(workspace.input, ContextLevel.FULL)
 
-            assertTrue(bounded.totalTokens.value <= LEGACY_FLOOR)
-            assertTrue(unbounded.totalTokens.value > LEGACY_FLOOR)
+            bounded.totalTokens.value to unbounded.totalTokens.value
         }
+        assertTrue(packages.all { (bounded, unbounded) -> bounded <= LEGACY_FLOOR && unbounded > LEGACY_FLOOR })
     }
 
     private fun digests(): List<String> = estimators().flatMap { (name, estimator) ->

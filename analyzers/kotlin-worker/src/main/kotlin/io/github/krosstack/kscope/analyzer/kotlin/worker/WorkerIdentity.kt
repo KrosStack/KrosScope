@@ -4,7 +4,7 @@ import io.github.krosstack.kscope.model.ProducerRef
 import io.github.krosstack.kscope.spi.AnalyzerCapability
 
 internal object WorkerIdentity {
-    val producer = ProducerRef("kscope.analyzer.kotlin", "0.1.0")
+    val producer = ProducerRef("kscope.analyzer.kotlin", "0.1.8")
     val capabilities = setOf(
         AnalyzerCapability.DECLARATIONS,
         AnalyzerCapability.RESOLVED_REFERENCES,

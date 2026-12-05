@@ -1,15 +1,21 @@
 package io.github.krosstack.kscope.cli.command
 
+import io.github.krosstack.kscope.cli.ResolvedOptions
+import io.github.krosstack.kscope.cli.lookup.DeclarationValues
+import io.github.krosstack.kscope.cli.lookup.askedFrom
+import io.github.krosstack.kscope.cli.lookup.declarationValue
+import io.github.krosstack.kscope.cli.lookup.fromFolder
 import io.github.krosstack.kscope.cli.text.AnalyzeText
-import io.github.krosstack.kscope.cli.text.UnitCard
 import io.github.krosstack.kscope.cli.text.UnitCardText
-import io.github.krosstack.kscope.cli.text.UnitCards
-import io.github.krosstack.kscope.cli.text.UnitFacts
+import io.github.krosstack.kscope.cli.text.card.UnitCard
+import io.github.krosstack.kscope.cli.text.card.UnitCards
+import io.github.krosstack.kscope.cli.text.card.UnitFacts
 import io.github.krosstack.kscope.cli.text.format.Readings
 import io.github.krosstack.kscope.cli.text.format.TextContext
 import io.github.krosstack.kscope.model.ArtifactRef
 import io.github.krosstack.kscope.model.NodeRef
 import io.github.krosstack.kscope.model.Symbol
+import io.github.krosstack.kscope.model.SymbolId
 import io.github.krosstack.kscope.model.WorkspaceLocations
 import io.github.krosstack.kscope.retrieval.AnalysisResult
 import io.github.krosstack.kscope.retrieval.MlMode
@@ -18,7 +24,6 @@ import io.github.krosstack.kscope.service.ArtifactKind
 import io.github.krosstack.kscope.service.KrosScope
 import io.github.krosstack.kscope.service.NodeResolution
 import io.github.krosstack.kscope.service.artifactKinds
-import io.github.krosstack.kscope.service.declarationsNamed
 import io.github.krosstack.kscope.service.lookup.RepositoryNarrowing
 import io.github.krosstack.kscope.service.lookup.SearchOrigin
 import io.github.krosstack.kscope.service.lookup.narrowingFor
@@ -69,15 +74,15 @@ internal fun KrosScope.analyzeAs(
     routing: Routing,
     ml: MlMode,
     stage: RetrievalStage,
-    askedFrom: String?,
+    options: ResolvedOptions,
 ): AnalyzeOutcome {
-    val narrowing = narrowingFor(askedFrom)
+    val narrowing = narrowingFor(options.askedFrom())
     if (routing.reading == Reading.TASK) {
         if (!routing.requested) rejectPathWithoutDirectory(text)
         return analyzeTask(text, Readings.TASK, ml, stage, narrowing)
     }
-    val resolution = resolveNode(routing.argument, askedFrom)
-    val card = unitCard(routing.argument, resolution)
+    val resolution = resolveNode(routing.argument, options.askedFrom())
+    val card = unitCard(resolution, options)
     return when {
         card != null -> AnalyzeOutcome.Card(card, readingOf(card, text), workspaceLocations(), resolution.chosenIn)
         routing.requested -> AnalyzeOutcome.NoUnit
@@ -106,19 +111,21 @@ private fun KrosScope.analyzeTask(
     return AnalyzeOutcome.Task(result, kinds, reading, workspaceLocations(), origin)
 }
 
-private fun KrosScope.unitCard(argument: String, resolution: NodeResolution): UnitCard? {
+private fun KrosScope.unitCard(resolution: NodeResolution, options: ResolvedOptions): UnitCard? {
     val node = resolution.candidates.first()
     val impact = impact(node)
     val neighbourhood = neighbourhood(node)
     val isUnit = neighbourhood.symbol != null || impact.roots.any { it is NodeRef.OfArtifact }
     if (!isUnit) return null
     val others = resolution.candidates.drop(1)
-    val byId = if (others.isEmpty()) emptyMap() else symbolsById(argument, others)
-    return UnitCards.of(UnitFacts(node, neighbourhood, impact, others.mapNotNull { byId[it] }, workspaceLocations()))
+    val byId = if (others.isEmpty()) emptyMap() else symbolsById(others)
+    val values = DeclarationValues(this, options)
+    val alternatives = others.mapNotNull { byId[it] }.map { it to values.of(it.id.value) }
+    val card = UnitCards.of(UnitFacts(node, neighbourhood, impact, alternatives, workspaceLocations()))
+    val names = if (others.isEmpty()) listOf(card.pick) else emptyList()
+    val pick = declarationValue(node, names, options::fromFolder) { resolveNode(it, options.askedFrom()) }
+    return card.copy(pick = if (pick == node) values.of(node) else pick)
 }
 
-private fun KrosScope.symbolsById(argument: String, others: List<String>): Map<String, Symbol> {
-    val named = declarationsNamed(argument).associateBy { it.id.value }
-    if (others.all { it in named }) return named
-    return symbol(argument).symbols.associate { it.symbol.id.value to it.symbol }
-}
+private fun KrosScope.symbolsById(others: List<String>): Map<String, Symbol> =
+    graph().symbolsById(others.map(::SymbolId)).associateBy { it.id.value }

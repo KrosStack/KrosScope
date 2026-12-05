@@ -1,10 +1,12 @@
 package io.github.krosstack.kscope.benchmark.agent.verification
 
 import org.junit.jupiter.api.io.TempDir
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class TestResultsTest {
     @Test
@@ -20,7 +22,6 @@ class TestResultsTest {
             </testsuite>
             """.trimIndent(),
         )
-        Files.writeString(results.resolve("TEST-broken.xml"), "<testsuite><testcase")
 
         val outcomes = TestResults.read(workspace)
 
@@ -32,6 +33,14 @@ class TestResultsTest {
             ),
             outcomes,
         )
+    }
+
+    @Test
+    fun `unreadable test results cannot become missing task evidence`(@TempDir workspace: Path) {
+        val results = workspace.resolve("m/build/test-results/test").also { Files.createDirectories(it) }
+        Files.writeString(results.resolve("TEST-broken.xml"), "<testsuite><testcase")
+
+        assertFailsWith<IOException> { TestResults.read(workspace) }
     }
 
     @Test

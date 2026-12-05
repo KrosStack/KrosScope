@@ -4,12 +4,14 @@ import io.github.krosstack.kscope.service.semantic.LazyWorkerProvider
 import io.github.krosstack.kscope.service.semantic.SemanticComponents
 import io.github.krosstack.kscope.service.semantic.WorkerEmbeddingProvider.QueryResult
 import io.github.krosstack.kscope.service.semantic.WorkerEmbeddingProvider.Refusal
+import io.github.krosstack.kscope.service.semantic.recovery.SemanticRecovery
 import java.io.IOException
 
 /** Confined to the workspace owner thread; an indexing borrow lasts until [touch] or [invalidate]. */
 internal class SemanticWorkerSession(
     private val open: () -> SemanticComponents.Opening,
     private val now: () -> Long = System::currentTimeMillis,
+    private val recovery: SemanticRecovery = SemanticRecovery(now),
     private val onInvalidated: () -> Unit = {},
 ) : AutoCloseable {
     sealed interface Reply {
@@ -26,6 +28,9 @@ internal class SemanticWorkerSession(
 
     fun fingerprint(): String = ready?.fingerprint?.invoke().orEmpty()
 
+    val startupFailure: String? get() = ready?.provider?.startupFailure
+    val started: Boolean get() = ready?.provider?.hasStarted == true
+
     fun owns(provider: LazyWorkerProvider): Boolean = try {
         ready?.provider === provider && fingerprint() == component
     } catch (_: IOException) {
@@ -34,6 +39,12 @@ internal class SemanticWorkerSession(
 
     fun inspect(deadline: QueryDeadline? = null): SemanticComponents.Opening {
         check(!closed) { "Semantic worker session is closed" }
+        if (!recovery.mayStart(now())) {
+            return SemanticComponents.Opening.Unavailable(
+                io.github.krosstack.kscope.retrieval.SemanticState.WORKER_UNAVAILABLE,
+                recovery.notice.orEmpty(),
+            )
+        }
         if (ready != null && fingerprint() != component) invalidate(deadline)
         return ready ?: open().also {
             if (it is SemanticComponents.Opening.Ready) {
@@ -55,14 +66,30 @@ internal class SemanticWorkerSession(
             val result = opening.lost()?.let { QueryResult.Refused(Refusal.MEMORY_BUSY, it) }
                 ?: provider.embedQuery(text, deadline) {}
             when (result) {
-                is QueryResult.Embedded -> Reply.Embedded(result.vector)
+                is QueryResult.Embedded -> {
+                    recovery.recovered()
+                    Reply.Embedded(result.vector)
+                }
 
-                is QueryResult.Refused -> Reply.Refused(
-                    result.copy(detail = result.detail + releaseQuery(deadline)),
-                )
+                is QueryResult.Refused -> {
+                    recordFailure(result)
+                    Reply.Refused(result.copy(detail = result.detail + releaseQuery(deadline)))
+                }
             }
         } finally {
             completedAt = now()
+        }
+    }
+
+    private fun recordFailure(result: QueryResult.Refused) {
+        val startup = startupFailure != null
+        if (startup || result.reason in setOf(
+                Refusal.STARTUP_FAILED,
+                Refusal.WORKER_FAILED,
+                Refusal.WORKER_TIMED_OUT,
+            )
+        ) {
+            recovery.failed(result.detail.ifBlank { result.reason.name }, startup, now())
         }
     }
 

@@ -1,6 +1,7 @@
 package io.github.krosstack.kscope.retrieval.analysis
 
 import io.github.krosstack.kscope.model.ArtifactRef
+import io.github.krosstack.kscope.model.ModuleId
 import io.github.krosstack.kscope.model.NodeRef
 import io.github.krosstack.kscope.model.RelationKind
 import io.github.krosstack.kscope.model.Relationship
@@ -14,8 +15,8 @@ import io.github.krosstack.kscope.retrieval.nodeKey
 import io.github.krosstack.kscope.retrieval.target
 
 internal class AnalysisFacts(private val graph: RetrievalGraph) {
-    fun scope(files: Set<ArtifactRef>): ChangeScope {
-        val modules = files.mapNotNull(graph::module).distinct().sortedBy { it.value }
+    fun scope(files: Set<ArtifactRef>, reachedModules: Collection<ModuleId> = emptyList()): ChangeScope {
+        val modules = (files.mapNotNull(graph::module) + reachedModules).distinct().sortedBy { it.value }
         val sets = files.mapNotNull { graph.artifacts[it]?.sourceSet }.distinct().sortedBy { it.value }
         val targets = sets.flatMap { graph.sourceSets[it]?.targets.orEmpty() }.toSet()
         val variants = sets.flatMap { graph.sourceSets[it]?.variants.orEmpty() }.toSet()

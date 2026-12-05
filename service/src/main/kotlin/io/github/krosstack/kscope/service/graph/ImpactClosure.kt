@@ -11,13 +11,17 @@ import io.github.krosstack.kscope.spi.search.SearchIndex
  * whole index; it is run on the loaded rows, and run again with the rows of every node it newly reached, until a run
  * reaches nothing that was not loaded. That run saw every row it could have asked for, so its answer is the answer of
  * the whole index. A question that reaches more than [LIMIT] nodes gives up with null, and the caller reads the index.
+ * A question that names a module gives up the same way, because the files a module owns are not rows around it.
  */
 internal class ImpactClosure(
     private val graph: GraphReader,
     private val search: SearchIndex,
     private val limit: Int = LIMIT,
 ) {
-    fun analyze(text: String): ImpactResult? = settle(text, LoadedFacts(graph, limit), roots(text))
+    fun analyze(text: String): ImpactResult? {
+        val roots = roots(text)
+        return if (roots.any { it is NodeRef.OfModule }) null else settle(text, LoadedFacts(graph, limit), roots)
+    }
 
     private tailrec fun settle(text: String, facts: LoadedFacts, pending: Set<NodeRef>): ImpactResult? {
         if (!facts.load(pending)) return null

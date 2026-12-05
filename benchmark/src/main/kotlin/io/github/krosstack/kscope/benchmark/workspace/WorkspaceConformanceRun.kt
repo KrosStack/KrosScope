@@ -25,10 +25,10 @@ internal class WorkspaceConformanceRun(
             val repositories = WorkspacePreparer().prepare(fixture, root)
             val options = measuredOpenOptions(scratch.resolve("index"))
             val classes = KrosScope.open(root, options).use { scope ->
-                scope.scan()
+                check(scope.scan().failedUnits.isEmpty()) { "Source scan left the index incomplete." }
                 val sources = scoreAll(WorkspaceGraph(scope.graph()), gold, ScanPhase.SOURCES)
                 WorkspaceOutputs.write(root, outputs)
-                scope.scan()
+                check(scope.scan().failedUnits.isEmpty()) { "Build output scan left the index incomplete." }
                 sources + scoreAll(WorkspaceGraph(scope.graph()), gold, ScanPhase.BUILD_OUTPUTS)
             }
             return WorkspaceConformanceResult(repositories, classes.sortedBy { it.name })

@@ -18,12 +18,13 @@ internal object StatusLine {
             "kscope: the index in ${report.indexLocation} cannot be read (${index.reason}); " +
                 "run kscope scan --rebuild"
 
-        is IndexStatus.Present -> listOf(
+        is IndexStatus.Present -> listOfNotNull(
             "index ${report.indexLocation}",
             "level ${index.level.wireName}",
             scanned(index),
             FreshnessSummary.of(index.freshness, index.repositories),
             server(report.server),
+            index.semanticNotice,
         ).joinToString("; ", prefix = "kscope: ")
     }
 

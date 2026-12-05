@@ -1,9 +1,9 @@
 package io.github.krosstack.kscope.cli.service
 
 import io.github.krosstack.kscope.cli.service.entry.EntryState
-import io.github.krosstack.kscope.cli.service.entry.Installation
 import io.github.krosstack.kscope.cli.service.entry.Removal
 import io.github.krosstack.kscope.cli.service.entry.SessionEntry
+import io.github.krosstack.kscope.cli.service.entry.result.Installation
 import io.github.krosstack.kscope.cli.service.launch.ServiceLaunch
 
 internal class FakeSessionEntry(

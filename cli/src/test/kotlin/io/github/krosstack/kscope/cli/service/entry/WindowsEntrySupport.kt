@@ -5,6 +5,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 internal const val RUN_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run"
+internal const val RUN_KEY_OUTPUT = "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run"
 
 internal val REG_EXE: String = Path.of("C:\\Windows", "System32", "reg.exe").toString()
 
@@ -19,10 +20,12 @@ internal fun regImport(directory: ServiceDirectory): List<String> =
 
 internal fun regQuery(): List<String> = listOf(REG_EXE, "query", RUN_KEY, "/v", "KrosScope")
 
+internal fun regList(): List<String> = listOf(REG_EXE, "query", RUN_KEY)
+
 internal fun regDelete(): List<String> = listOf(REG_EXE, "delete", RUN_KEY, "/v", "KrosScope", "/f")
 
 internal fun regQueryOutput(java: String, argumentFile: Path): String =
-    "\r\n$RUN_KEY\r\n    KrosScope    REG_SZ    \"$java\" \"@$argumentFile\"\r\n\r\n"
+    "\r\n$RUN_KEY_OUTPUT\r\n    KrosScope    REG_SZ    \"$java\" \"@$argumentFile\"\r\n\r\n"
 
 internal fun runnerReadingImports(contents: MutableList<ByteArray>) = RecordingRunner { command ->
     if (command[1] == "import") contents += Files.readAllBytes(Path.of(command[2]))

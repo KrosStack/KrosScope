@@ -28,7 +28,7 @@ internal class ReferenceScan(private val document: XmlDocument, private val coll
                 val declares = declaresId(token)
                 if (declares) declareId(node, attribute, token)
                 if (!declares || !isIdAttribute(attribute)) {
-                    use(attribute.valueStart, attribute.value, token, owner, subKind ?: subKindOf(node, attribute))
+                    use(attribute::offsetOf, attribute.value, token, owner, subKind ?: subKindOf(node, attribute))
                 }
             }
 
@@ -40,15 +40,21 @@ internal class ReferenceScan(private val document: XmlDocument, private val coll
 
     private fun text(text: XmlText, owner: ResourceKey) {
         when (val token = ReferenceTokens.parse(text.value)) {
-            is ReferenceToken.Resource -> use(text.start, text.value, token, owner, null)
+            is ReferenceToken.Resource -> use(text::offsetOf, text.value, token, owner, null)
             ReferenceToken.External -> collector.external()
             ReferenceToken.None -> Unit
         }
     }
 
-    private fun use(valueStart: Int, value: String, token: ReferenceToken.Resource, owner: ResourceKey, kind: String?) {
-        val begin = valueStart + token.start
-        collector.use(ResourceUse(owner, token.key, kind, document.range(begin, begin + value.trim().length)))
+    private fun use(
+        offsetOf: (Int) -> Int,
+        value: String,
+        token: ReferenceToken.Resource,
+        owner: ResourceKey,
+        kind: String?,
+    ) {
+        val range = document.range(offsetOf(token.start), offsetOf(token.start + value.trim().length))
+        collector.use(ResourceUse(owner, token.key, kind, range))
     }
 
     private fun declaresId(token: ReferenceToken.Resource) = token.declares && token.key.type == "id"
@@ -57,8 +63,10 @@ internal class ReferenceScan(private val document: XmlDocument, private val coll
         attribute.namespace == ANDROID_NAMESPACE && attribute.name == "id"
 
     private fun declareId(node: XmlNode, attribute: XmlAttribute, token: ReferenceToken.Resource) {
-        val nameStart = attribute.valueStart + token.nameStart
-        val nameRange = document.range(nameStart, nameStart + token.key.name.length)
+        val nameRange = document.range(
+            attribute.offsetOf(token.nameStart),
+            attribute.offsetOf(token.nameStart + token.key.name.length),
+        )
         val declaration = document.range(node.startOffset, node.endOffset)
         val isByReference = !isIdAttribute(attribute)
         collector.define(ResourceDefinition(token.key, declaration, nameRange, isByReference = isByReference))

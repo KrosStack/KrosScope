@@ -1,0 +1,26 @@
+digraph diagram {
+  graph [label="ui: 19 modules, 0 dependencies", labelloc=t];
+  rankdir=TB;
+  subgraph cluster_g1 {
+    label="ui";
+    n1 [label=":ui:m01"];
+    n2 [label=":ui:m02"];
+    n3 [label=":ui:m03"];
+    n4 [label=":ui:m04"];
+    n5 [label=":ui:m05"];
+    n6 [label=":ui:m06"];
+    n7 [label=":ui:m07"];
+    n8 [label=":ui:m08"];
+    n9 [label=":ui:m09"];
+    n10 [label=":ui:m10"];
+    n11 [label=":ui:m11"];
+    n12 [label=":ui:m12"];
+    n13 [label=":ui:m13"];
+    n14 [label=":ui:m14"];
+    n15 [label=":ui:m15"];
+    n16 [label=":ui:m16"];
+    n17 [label=":ui:m17"];
+    n18 [label=":ui:m18"];
+    n19 [label=":ui:m19"];
+  }
+}

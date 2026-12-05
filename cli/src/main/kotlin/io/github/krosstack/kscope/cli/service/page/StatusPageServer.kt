@@ -6,6 +6,7 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
@@ -24,6 +25,7 @@ internal class StatusPageServer private constructor(
         ArrayBlockingQueue(WAITING),
         { task -> Thread(task, "kscope-service-page").apply { isDaemon = true } },
     )
+    private val connections = ConcurrentHashMap.newKeySet<Socket>()
     private val acceptor = Thread(::accept, "kscope-service-page-accept").apply { isDaemon = true }
     val url = "http://127.0.0.1:${socket.localPort}/$token/"
     val boundAddress: InetAddress get() = socket.inetAddress
@@ -34,6 +36,7 @@ internal class StatusPageServer private constructor(
         socket.close()
         if (acceptor.isAlive) acceptor.join()
         handlers.shutdownNow()
+        connections.forEach(::closeQuietly)
         handlers.awaitTermination(GRACE_SECONDS, TimeUnit.SECONDS)
     }
 
@@ -46,24 +49,39 @@ internal class StatusPageServer private constructor(
     }
 
     private fun hand(connection: Socket) {
+        connections += connection
         try {
             handlers.execute { answer(connection) }
         } catch (_: RejectedExecutionException) {
+            release(connection)
+        }
+    }
+
+    private fun release(connection: Socket) {
+        connections -= connection
+        closeQuietly(connection)
+    }
+
+    private fun closeQuietly(connection: Socket) {
+        try {
             connection.close()
+        } catch (_: IOException) {
+            return
         }
     }
 
     private fun answer(connection: Socket) {
         connection.use { client ->
             try {
-                client.soTimeout = READ_TIMEOUT_MILLIS
-                val request = StatusPageRequest.read(client.getInputStream())
+                val request = StatusPageRequest.read(client)
                 client.getOutputStream().apply {
                     write(router.answer(request).toBytes())
                     flush()
                 }
             } catch (_: IOException) {
                 return
+            } finally {
+                connections -= client
             }
         }
     }
@@ -71,7 +89,6 @@ internal class StatusPageServer private constructor(
     companion object {
         private const val HANDLERS = 4
         private const val WAITING = 8
-        private const val READ_TIMEOUT_MILLIS = 5_000
         private const val GRACE_SECONDS = 5L
 
         fun open(token: String, render: () -> String): StatusPageServer {

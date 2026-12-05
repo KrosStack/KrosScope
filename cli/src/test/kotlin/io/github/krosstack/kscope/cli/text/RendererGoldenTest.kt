@@ -11,6 +11,7 @@ import io.github.krosstack.kscope.service.DiagnosticSummary
 import io.github.krosstack.kscope.service.DifferenceEntry
 import io.github.krosstack.kscope.service.DoctorCheck
 import io.github.krosstack.kscope.service.DoctorResult
+import io.github.krosstack.kscope.service.FailedUnitEntry
 import io.github.krosstack.kscope.service.ScanResult
 import io.github.krosstack.kscope.service.Severity
 import io.github.krosstack.kscope.service.VerificationResult
@@ -18,6 +19,7 @@ import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class RendererGoldenTest {
     private val workspace: Path = Path.of("workspace").toAbsolutePath()
@@ -34,6 +36,16 @@ class RendererGoldenTest {
     ) = ScanResult(154, produced, skipped, 0, diagnostics, verification, stageMillis, indexLocation)
 
     private fun render(result: ScanResult): String = ScanText.render(result, context)
+
+    @Test
+    fun `the text names at most ten failed units and counts the rest`() {
+        val units = (1..12).map { FailedUnitEntry("kotlin", "source-set", ":app@unit$it") }
+        val text = render(scan(0, 0, clean).copy(failedUnits = units))
+        assertTrue(text.contains("12 units failed"), text)
+        assertTrue(text.contains(":app@unit10"), text)
+        assertFalse(text.contains(":app@unit11"), text)
+        assertTrue(text.contains("2 more"), text)
+    }
 
     @Test
     fun `a first scan names its files its work and where the time went`() {

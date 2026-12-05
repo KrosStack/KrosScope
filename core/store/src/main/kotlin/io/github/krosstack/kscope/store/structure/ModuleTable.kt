@@ -29,6 +29,7 @@ internal object ModuleTable : FactTable<Module> {
             "evidence_class TEXT NOT NULL",
             "certainty TEXT NOT NULL",
             "attributes TEXT NOT NULL",
+            "unresolved_settings TEXT NOT NULL",
         ),
         indexes = listOf(indexOn("id")),
     )
@@ -44,6 +45,7 @@ internal object ModuleTable : FactTable<Module> {
         enum(Wires.evidenceClass, value.evidenceClass)
         enum(Wires.certainty, value.certainty)
         attributes(value.attributes)
+        attributes(value.unresolvedSettings)
     }
 
     override fun read(cursor: Cursor): Module = with(cursor) {
@@ -58,6 +60,7 @@ internal object ModuleTable : FactTable<Module> {
             evidenceClass = enum(Wires.evidenceClass),
             certainty = enum(Wires.certainty),
             attributes = attributes(),
+            unresolvedSettings = attributes(),
         )
     }
 

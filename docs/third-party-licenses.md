@@ -2,7 +2,8 @@
 
 KrosScope is licensed under the [Apache License 2.0](https://github.com/KrosStack/KrosScope/blob/main/LICENSE). This page lists what its distribution bundles and
 what its build uses, with the licence of each component. It follows the licence policy of
-[ADR 0001](decisions/0001-platform-and-licensing.md): Apache-2.0, MIT and BSD for what is distributed, EPL-2.0 in test
+[ADR 0001](https://github.com/KrosStack/KrosScope/blob/main/docs/decisions/0001-platform-and-licensing.md):
+Apache-2.0, MIT and BSD for what is distributed, EPL-2.0 in test
 scope only, and anything else needs an ADR. **Every component below is within that policy.**
 
 The release archive carries this page as `THIRD-PARTY-LICENSES.md`, next to `LICENSE`, `NOTICE` and a `licenses`
@@ -19,8 +20,7 @@ licence, or that publish no POM, are marked, and the licence file of the jar is 
 
 | Component | Version | Licence | Where it is used |
 |---|---|---|---|
-| KrosScope modules (`model`, `spi`, `store`, `engine`, `service`, `cli`, `benchmark`, `retrieval`, `context`, `android`, `compose`, `gradle`, `history`, `jni`, `kotlin`, `schema`; `gradle` carries the Gradle model plugin as a resource) | 0.1.0 | Apache-2.0 | This project. |
-| Circle packing of the browser map, adapted from d3-hierarchy | 3 | ISC (`licenses/d3-hierarchy-ISC.txt`), a permissive licence equal in effect to MIT; see [ADR 0021](decisions/0021-browser-map.md) | `kscope serve --map`. |
+| KrosScope modules (`model`, `spi`, `store`, `engine`, `service`, `cli`, `benchmark`, `retrieval`, `context`, `diagram`, `semantic`, `android`, `compose`, `gradle`, `history`, `jni`, `kotlin`, `schema`; `gradle` carries the Gradle model plugin as a resource) | 0.2.0 | Apache-2.0 | This project. |
 | Kotlin standard library | 2.4.20 | Apache-2.0 | Everywhere. |
 | Kotlin reflection | 2.3.20 | Apache-2.0 | Transitive dependency of the Kotlin libraries. |
 | JetBrains annotations | 13.0 | Apache-2.0 | Transitive dependency of the Kotlin and Gradle libraries. |
@@ -28,7 +28,7 @@ licence, or that publish no POM, are marked, and the licence file of the jar is 
 | Clikt (core, with Mordant terminal support) | 5.1.0 | Apache-2.0 | Command line of `kscope`. |
 | Mordant (core, JNA, FFM and Graal bindings, omnibus) | 3.0.2 | Apache-2.0 | Terminal detection and colour output through Clikt. |
 | colormath | 3.6.0 | MIT (`licenses/colormath-MIT.txt`) | Colour handling of Mordant. |
-| Java Native Access (JNA) | 5.14.0 | Apache-2.0 or LGPL-2.1-or-later; used under Apache-2.0 | Asks the operating system whether standard error is a console; also loaded by Mordant. |
+| Java Native Access (JNA) | 5.14.0 | Apache-2.0 or LGPL-2.1-or-later; used under Apache-2.0 | Asks the operating system whether standard error is a console; also loaded by Mordant. The semantic worker uses it to inspect the loaded Windows C++ runtime file version. |
 | sqlite-jdbc | 3.53.4.0 | Apache-2.0; bundles code under BSD-2-Clause (`licenses/sqlite-jdbc-zentus-BSD-2-Clause.txt`) | The SQLite index of `core/store`. |
 | Gradle Tooling API | 9.8.0 | Apache-2.0 | Reading the exact build model for `scan --trust-build`. |
 | Apache Groovy | 5.1.3 | Apache-2.0; bundles ANTLR 4 runtime and ASM under BSD-3-Clause (`licenses/groovy-antlr4-BSD-3-Clause.txt`, `licenses/groovy-asm-BSD-3-Clause.txt`) and picocli under Apache-2.0 | Reading Groovy build scripts. |
@@ -88,9 +88,9 @@ are those that the upstream projects publish, and none is outside the policy of 
 | `org.jdom`, `org.picocontainer`, `javax.inject`, `org.apache.log4j` | JDOM, PicoContainer API, JSR-330, Log4j 1 API | Permissive (JDOM, PicoContainer), Apache-2.0 |
 
 This table is read from the package names of the jar and the upstream projects' published licences, not from files in
-the jar. The texts that the BSD licences of JLine, the Stax2 API, the ANTLR 4 runtime and ASM and the JDOM licence require
-in a binary distribution are in `licenses/` and named in `NOTICE`. [ADR 0001](decisions/0001-platform-and-licensing.md) left the licence of the Analysis API artifacts open until
-published POM metadata could be read; the POMs of all `-for-ide` artifacts and of the compiler now state Apache-2.0.
+the jar. The texts that the BSD licences of JLine, the Stax2 API, PicoContainer, the ANTLR 4 runtime and ASM and the JDOM licence require
+in a binary distribution are in `licenses/` and named in `NOTICE`.
+The published POMs of all `-for-ide` artifacts and of the compiler state Apache-2.0.
 The Analysis API jars themselves contain only `org.jetbrains.kotlin` code.
 
 ## Build plugins and tools (not distributed)
@@ -121,9 +121,9 @@ v2.0).
 
 ## Optional semantic component
 
-The separate semantic archive contains the KrosScope semantic worker, model and SPI jars, Kotlin standard library, kotlinx.serialization, and ONNX Runtime. The main runtime does not link ONNX Runtime. Model weights are a separate download.
+The separate semantic archive contains the KrosScope semantic worker, model and SPI jars, Kotlin standard library, kotlinx.serialization, JNA (used under Apache-2.0), and ONNX Runtime. The main runtime does not link ONNX Runtime. Model weights are a separate download.
 
 | Component | Version | Licence | Where it is used |
 |---|---|---|---|
 | ONNX Runtime Java and bundled CPU natives | 1.31.1 | MIT (licenses/onnxruntime-MIT.txt) | Inference in the semantic child JVM. |
-| CodeRankEmbed | 3c4b60807d71f79b43f3c4363786d9493691f8b1 | MIT | Separate model download; see its model card and LICENSE. |
+| CodeRankEmbed | 3c4b60807d71f79b43f3c4363786d9493691f8b1 | MIT (`licenses/CodeRankEmbed-MIT.txt`) | Separate model download; see its model card and LICENSE. A copy of its tokenizer is a test resource of the semantic worker, in the source tree only. |

@@ -23,7 +23,7 @@ class KotlinApiDigesterProcessTest {
         assertEquals(3, digests.size)
         assertEquals(digests.getValue(first.ref), digests.getValue(body.ref))
         assertNotEquals(digests.getValue(first.ref), digests.getValue(signature.ref))
-        assertEquals("1", digester.version)
+        assertEquals("2", digester.version)
         assertEquals(setOf(ArtifactType("kotlin.source", ArtifactCategory.SOURCE)), digester.consumes)
         assertNotNull(KotlinAnalyzerProducer().apiDigester)
     }

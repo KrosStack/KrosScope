@@ -49,7 +49,7 @@ private fun sharedPackage(
     val unit = AnalysisUnit(OwnershipUnit(OwnershipKind.MODULE, module.id.value), artifacts, null, module)
     val batches = mutableListOf<FactBatch>()
     val stubs = synthesizer.synthesize(workspace.request(listOf(unit))) { batches += it }
-    return batches to stubs
+    return batches to stubs.sourcesByOwner.values.flatten()
 }
 
 private fun assertDistinctSymbolIds(symbols: List<Symbol>) {
@@ -207,7 +207,8 @@ class SqlDelightSynthesizerTest {
         val (batches, sources) = run(ModuleSpec(":data:db", sourceSets = listOf("commonMain")))
         assertTrue(sources.none { it.virtualPath == "sqldelight/TaskDatabase.kt" })
         assertTrue(sources.isNotEmpty())
-        val note = batches.facts().filterIsInstance<io.github.krosstack.kscope.model.Fact.OfDiagnostic>().single().value
+        val note = batches.facts().filterIsInstance<io.github.krosstack.kscope.model.Fact.OfDiagnostic>()
+            .single { it.value.code.value == "sqldelight.database-unknown" }.value
         assertEquals("sqldelight.database-unknown", note.code.value)
     }
 

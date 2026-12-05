@@ -5,7 +5,7 @@ import io.github.krosstack.kscope.service.wiring.DefaultCapabilities
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** The linkers run again after any change, so they are part of every count of units. */
+/** Every registered linker runs on a clean scan; declared inputs can skip linkers on an update. */
 internal val linkerCount: Int = DefaultCapabilities.registry(Path.of("index")).linkers.size
 
 /** The history producer has one unit, which is produced by a scan from scratch and by a new commit or file path. */

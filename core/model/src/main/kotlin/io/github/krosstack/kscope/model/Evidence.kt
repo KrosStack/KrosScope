@@ -73,5 +73,9 @@ public sealed interface Resolution {
 public data class Scope(
     public val sourceSet: SourceSetId? = null,
     public val target: TargetId? = null,
+    /**
+     * Inferred only for source sets with exactly one variant; shared or unassigned sets keep null,
+     * and explicit values are preserved.
+     */
     public val variant: VariantId? = null,
 )

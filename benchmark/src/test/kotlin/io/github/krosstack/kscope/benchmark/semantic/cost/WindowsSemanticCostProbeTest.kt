@@ -39,9 +39,10 @@ class WindowsSemanticCostProbeTest {
         val process = RecordedProcess(exit, finished)
         var launches = 0
         var outputFile: Path? = null
-        val reader = WindowsResidentMemory { builder ->
+        val executable = Path.of(System.getProperty("java.home"), "bin", "tasklist.exe").toAbsolutePath()
+        val reader = WindowsResidentMemory(executable) { builder ->
             launches++
-            assertEquals(listOf("tasklist.exe", "/FO", "CSV", "/NH"), builder.command())
+            assertEquals(listOf(executable.toString(), "/FO", "CSV", "/NH"), builder.command())
             assertEquals(ProcessBuilder.Redirect.DISCARD, builder.redirectError())
             val file = assertNotNull(builder.redirectOutput().file()).toPath()
             outputFile = file

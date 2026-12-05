@@ -63,14 +63,16 @@ class FailedUnitRetryTest {
     }
 
     @Test
-    fun `a unit with an error and other facts stays current`() {
+    fun `an info note does not hide a failed unit or its reason`() {
         val producer = FlakyProducer(alsoNotes = true)
         scanningSample(coreRegistry(producer)) { _, engine ->
-            engine.update()
+            val failed = engine.update().failedUnits
+            assertTrue(failed.isNotEmpty())
+            assertTrue(failed.all { it.reasons == listOf(ReasonCode("fake.failed")) })
             val units = producer.produced
             assertTrue(units > 0)
             engine.update()
-            assertEquals(units, producer.produced)
+            assertEquals(2 * units, producer.produced)
         }
     }
 }

@@ -5,8 +5,9 @@ import io.github.krosstack.kscope.analyzer.android.xml.XmlDocument
 import io.github.krosstack.kscope.analyzer.android.xml.XmlNode
 
 private const val STYLE_PARENT = "style-parent"
+private const val STYLE_ITEM = "style-item"
 
-internal fun XmlDocument.nameRange(name: XmlAttribute) = range(name.valueStart, name.valueStart + name.value.length)
+internal fun XmlDocument.nameRange(name: XmlAttribute) = range(name.offsetOf(0), name.offsetOf(name.value.length))
 
 /** Reads a `style` element: its parent, explicit or implied by its dotted name, and the references in its items. */
 internal class StyleReader(
@@ -21,6 +22,15 @@ internal class StyleReader(
             parent.value.isNotBlank() -> explicitParent(node, parent, key)
         }
         scan.scan(node, key, except = "parent")
+        node.children.filter { it.name == "item" }.forEach { item ->
+            item.attribute("name")?.let { itemAttribute(key, it) }
+        }
+    }
+
+    private fun itemAttribute(key: ResourceKey, name: XmlAttribute) {
+        val attribute = name.value.trim()
+        if (attribute.isEmpty() || ':' in attribute) return
+        collector.use(ResourceUse(key, ResourceKey("attr", attribute), STYLE_ITEM, document.nameRange(name)))
     }
 
     // `TaskTitle.Done` extends `TaskTitle` unless it says otherwise.

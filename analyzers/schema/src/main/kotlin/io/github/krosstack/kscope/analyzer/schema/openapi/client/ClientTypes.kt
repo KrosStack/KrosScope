@@ -12,11 +12,15 @@ private const val ANY = "kotlin.Any"
  * by its format, and a boolean a `Boolean`. A list is a `List`, a reference to a schema with a model class is that
  * class, and anything else is `Any`. [models] are the symbols of the schemas that have a class.
  */
-internal class ClientTypes(private val models: Map<String, SymbolId>, private val modelPackage: String) {
+internal class ClientTypes(
+    private val models: Map<String, SymbolId>,
+    private val modelPackage: String,
+    private val nullableModels: Set<String> = emptySet(),
+) {
     fun of(type: OpenApiType): String = when (type) {
-        is OpenApiType.Scalar -> scalarOf(type)
-        is OpenApiType.ListOf -> "kotlin.collections.List<${of(type.items)}>"
-        is OpenApiType.Reference -> modelOf(type.schema)
+        is OpenApiType.Scalar -> scalarOf(type).orNull(type.isNullable)
+        is OpenApiType.ListOf -> "kotlin.collections.List<${of(type.items)}>".orNull(type.isNullable)
+        is OpenApiType.Reference -> modelOf(type.schema).orNull(type.schema in nullableModels)
         OpenApiType.Unknown -> ANY
     }
 
@@ -30,11 +34,13 @@ internal class ClientTypes(private val models: Map<String, SymbolId>, private va
     /** A required parameter is not null; any other is nullable and null unless given. */
     fun parameter(name: String, type: OpenApiType, required: Boolean, isProperty: Boolean = false) = StubParameter(
         name = name,
-        type = if (required) of(type) else "${of(type)}?",
+        type = of(type).orNull(!required),
         default = if (required) null else "null",
         isProperty = isProperty,
         typeSource = sourceOf(type),
     )
+
+    private fun String.orNull(isNullable: Boolean): String = if (isNullable && !endsWith("?")) "$this?" else this
 
     private fun modelOf(schema: String): String =
         if (schema in models) "$modelPackage.${ClientNames.upperCamel(schema)}" else ANY

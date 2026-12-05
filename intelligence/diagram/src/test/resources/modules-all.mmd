@@ -1,0 +1,47 @@
+---
+title: "2 repositories: 11 modules, 11 dependencies"
+config:
+  theme: neutral
+---
+flowchart TB
+  subgraph g1["alpha"]
+    n1[":module0"]
+    n2[":module1"]
+    n3[":module2"]
+    n4[":module3"]
+    n5[":module4"]
+  end
+  subgraph g2["beta"]
+    n6[":module5"]
+    n7[":module6"]
+    n8[":module7"]
+    n9[":module8"]
+    n10[":module9"]
+  end
+  subgraph none["not connected"]
+    n11[":unused"]
+  end
+  r1["could not be resolved: artifact.missing (3)"]:::reason
+  r2["could not be resolved: artifact.not-analysed (2)"]:::reason
+  n1 ==> n2
+  n1 --> n4
+  n1 -.-> n5
+  n1 --> n6
+  n2 ==> n1
+  n2 --> n3
+  n2 --> n7
+  n3 --> n4
+  n3 --> n8
+  n4 --> n9
+  n4 -.-> r1
+  n5 --> n10
+  n5 -.-> r2
+  n6 -.-> r1
+  n7 -.-> r2
+  n8 -.-> r1
+  n9 ~~~ n11
+  classDef reason stroke-dasharray:2 3
+%% Heavy arrow: part of a dependency cycle.
+%% Dashed arrow: only tests need it.
+%% Dotted box: dependencies that could not be resolved, with the reason and how many.
+%% 5 dependencies are likely, not certain; --format json says which.

@@ -51,7 +51,21 @@ class SymbolLookupTest {
         }
     }
 
+    @Test
+    fun `a batch preserves requested order and selects the same declarations as individual reads`() {
+        val symbols = List(BATCH_SYMBOL_COUNT) { Builders.symbol("id $it", name = "n$it") }
+        val alternative = symbols.first().copy(name = "alternative")
+        SqliteGraphStore.inMemory().use { store ->
+            store.replace(Builders.symbolBatch("unit", symbols))
+            store.replace(Builders.symbols("other-unit", alternative))
+            val ids = symbols.reversed().map { it.id } + symbols.first().id + SymbolId("missing")
+            assertEquals(ids.distinct().mapNotNull(store::symbol), store.symbolsById(ids))
+            assertEquals(emptyList(), store.symbolsById(emptyList()))
+        }
+    }
+
     private companion object {
         const val SYMBOL_COUNT = 25
+        const val BATCH_SYMBOL_COUNT = 1_001
     }
 }

@@ -2,7 +2,9 @@ package io.github.krosstack.kscope.analyzer.kotlin
 
 import io.github.krosstack.kscope.analyzer.kotlin.planning.AnalysisModulePlanner
 import io.github.krosstack.kscope.analyzer.kotlin.planning.AnalysisPlan
+import io.github.krosstack.kscope.analyzer.kotlin.planning.AnalysisShard
 import io.github.krosstack.kscope.analyzer.kotlin.planning.AnalysisSharding
+import io.github.krosstack.kscope.analyzer.kotlin.planning.AnalysisWorkerPlanner
 import io.github.krosstack.kscope.analyzer.kotlin.process.KotlinWorkerProcess
 import io.github.krosstack.kscope.analyzer.kotlin.process.WorkerConcurrency
 import io.github.krosstack.kscope.analyzer.kotlin.process.WorkerLauncher
@@ -26,7 +28,9 @@ import io.github.krosstack.kscope.spi.ProduceRequest
 import io.github.krosstack.kscope.spi.ProducerDescriptor
 import io.github.krosstack.kscope.spi.worker.WorkerModule
 import java.util.concurrent.ExecutionException
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * Produces the facts of Kotlin and Java source sets by running the analyzer worker in a child JVM with one analysis
@@ -66,17 +70,17 @@ public class KotlinAnalyzerProducer private constructor(
         val sources = ConsumedSources(request, DESCRIPTOR.consumes.map { it.id }.toSet())
         val plan = AnalysisModulePlanner().plan(sources.planInput())
         val sharding = AnalysisSharding()
-        val shards = sharding.split(plan, sources.weigher(), concurrency().workers)
+        val shards = AnalysisWorkerPlanner(concurrency(), sharding).plan(plan, sources.weigher())
         val serialized = SerializedSink(sink)
         if (shards.size == 1) {
             analyseShard(shards.single(), plan, units, serialized)
         } else {
-            analyseConcurrently(shards, plan, sharding.unitsPerShard(shards, units), serialized)
+            analyseConcurrently(shards, plan, sharding.unitsPerShard(shards.map { it.modules }, units), serialized)
         }
     }
 
     private fun analyseConcurrently(
-        shards: List<List<WorkerModule>>,
+        shards: List<AnalysisShard>,
         plan: AnalysisPlan,
         units: List<List<AnalysisUnit>>,
         sink: FactSink,
@@ -97,21 +101,25 @@ public class KotlinAnalyzerProducer private constructor(
             }
         } finally {
             pool.shutdownNow()
+            awaitEnd(pool)
         }
     }
 
-    private fun analyseShard(
-        modules: List<WorkerModule>,
-        plan: AnalysisPlan,
-        units: List<AnalysisUnit>,
-        sink: FactSink,
-    ) {
-        when (val start = launcher.start(workerOutput)) {
+    private fun awaitEnd(pool: ExecutorService) {
+        try {
+            pool.awaitTermination(SHARD_END_SECONDS, TimeUnit.SECONDS)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
+    }
+
+    private fun analyseShard(shard: AnalysisShard, plan: AnalysisPlan, units: List<AnalysisUnit>, sink: FactSink) {
+        when (val start = launcher.start(shard.heap, workerOutput)) {
             is WorkerStart.Unavailable -> units.forEach {
                 sink.accept(failureOf(it, plan, WorkerDiagnostics.UNAVAILABLE, unavailableMessage(start.reason)))
             }
 
-            is WorkerStart.Started -> start.process.use { analyse(it, modules, plan, units, sink) }
+            is WorkerStart.Started -> start.process.use { analyse(it, shard.modules, plan, units, sink) }
         }
     }
 
@@ -155,7 +163,8 @@ public class KotlinAnalyzerProducer private constructor(
 
     private companion object {
         const val PRODUCER_ID = "kscope.analyzer.kotlin"
-        const val PRODUCER_VERSION = "0.1.1"
+        const val PRODUCER_VERSION = "0.1.8"
+        const val SHARD_END_SECONDS = 30L
         val MEMORY_SIGNS = listOf("out-of-memory", "did not answer")
 
         val DESCRIPTOR = ProducerDescriptor(

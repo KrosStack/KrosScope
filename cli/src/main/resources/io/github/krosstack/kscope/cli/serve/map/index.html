@@ -4,35 +4,52 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>kscope map</title>
+  <title>kscope explorer</title>
   <link rel="stylesheet" href="app/style.css">
-  <link rel="stylesheet" href="app/diagram.css">
+  <link rel="stylesheet" href="app/shapes.css">
+  <link rel="stylesheet" href="app/view-affects.css">
+  <link rel="stylesheet" href="app/view-tasks.css">
+  <link rel="stylesheet" href="app/view-uses.css">
+  <link rel="stylesheet" href="app/view-hierarchy.css">
+  <link rel="stylesheet" href="app/view-inside.css">
+  <link rel="stylesheet" href="app/view-flow.css">
+  <link rel="stylesheet" href="app/view-sequence.css">
   <link rel="icon" href="app/icon.svg" type="image/svg+xml">
 </head>
 <body>
   <header class="top">
-    <a class="brand" id="home" href="#" title="Back to the whole workspace">kscope map</a>
-    <nav class="trail" id="trail" aria-label="Where you are"></nav>
-    <div class="command" role="search">
-      <input id="command" type="search" autocomplete="off" spellcheck="false"
-             aria-label="Find a file or module, or describe a change"
-             placeholder="Find a file, or describe a change">
-      <ul id="results" class="results" hidden></ul>
+    <a class="brand" id="home" href="#" aria-label="Go to the whole workspace">kscope</a>
+    <span class="workspace" id="workspace"></span>
+    <div class="index-state">
+      <time id="read-at"></time>
+      <span id="live" role="status"></span>
     </div>
-    <button class="plain" id="theme" type="button" title="Switch between bright field and fluorescence">Fluorescence</button>
+    <div class="search" role="search">
+      <input id="search" type="search" autocomplete="off" spellcheck="false" disabled
+             aria-label="Find a class, function, file or module, or describe a task"
+             aria-controls="results" aria-expanded="false"
+             placeholder="Find a class, function, file or module">
+      <div id="results" class="results" hidden></div>
+    </div>
   </header>
-
-  <main class="stage">
-    <div class="field" id="field">
-      <canvas id="map" tabindex="0" aria-label="Map of the workspace. Use the list on the side to move with the keyboard."></canvas>
-      <div class="tip" id="tip" hidden></div>
-      <div class="notice" id="notice" hidden></div>
-      <div class="changes" id="changes" hidden></div>
-      <footer class="controls" id="controls"></footer>
-    </div>
-    <aside class="panel" id="panel" aria-label="Details"></aside>
-  </main>
-
+  <div class="shell">
+    <aside class="side">
+      <section class="pane tree-pane" aria-label="Project">
+        <h2>Project</h2>
+        <div class="scroll" id="tree"></div>
+      </section>
+      <section class="pane members-pane" aria-label="Members">
+        <h2>Members</h2>
+        <div class="scroll" id="members"></div>
+      </section>
+    </aside>
+    <main class="stage" id="stage">
+      <nav class="trail" id="trail" aria-label="Where you are"></nav>
+      <header class="subject" id="subject"></header>
+      <div class="tabs" id="tabs"></div>
+      <section class="view" id="view" aria-label="Selection picture"></section>
+    </main>
+  </div>
   <script type="module" src="app/main.js"></script>
 </body>
 </html>

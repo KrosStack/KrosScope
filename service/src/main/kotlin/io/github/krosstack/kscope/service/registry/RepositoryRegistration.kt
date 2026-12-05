@@ -5,6 +5,7 @@ import io.github.krosstack.kscope.engine.RegisteredRepository
 import io.github.krosstack.kscope.service.registry.RegistrationOutcome.Reason
 import java.nio.file.Files
 import java.nio.file.Path
+import io.github.krosstack.kscope.service.registry.RegistrationRefusals as Refusals
 
 /**
  * Registers repositories with the workspace at [workspace] and unregisters them. A repository is a committed Git work
@@ -25,14 +26,14 @@ public class RepositoryRegistration(
         ref: String? = null,
         directory: Path? = null,
     ): RegistrationOutcome = when {
-        !registry.isReadable() -> unreadable()
+        !registry.isReadable() -> Refusals.unreadable()
         !isUrl(location) -> register(Path.of(location), name, cloned = false)
         else -> cloneAndRegister(location, name, ref, directory)
     }
 
     /** Unregisters the repository named [name]; its checkout stays on disk. */
     public fun remove(name: String): RegistrationOutcome {
-        if (!registry.isReadable()) return unreadable()
+        if (!registry.isReadable()) return Refusals.unreadable()
         val removed = registry.change(root) { current ->
             val match = current.firstOrNull { it.name == name }
             (current - listOfNotNull(match).toSet()) to match
@@ -47,38 +48,52 @@ public class RepositoryRegistration(
     private fun cloneAndRegister(location: String, name: String?, ref: String?, directory: Path?): RegistrationOutcome {
         val names = names()
         val chosen = name ?: names.unique(RepositoryNames.ofLocation(location))
-        if (!names.isValid(chosen)) return invalidName(chosen)
+        if (!RepositoryNames.isValid(chosen)) return Refusals.invalidName(chosen)
         val target = (directory ?: root.resolveSibling(chosen)).toAbsolutePath().normalize()
-        return when (val clone = RepositoryClone(git).clone(location, ref, target)) {
-            is RepositoryClone.Result.Cloned -> register(target, chosen, cloned = true)
+        return refusalBeforeClone(target, chosen, names) ?: cloned(location, ref, chosen, target)
+    }
+
+    private fun cloned(location: String, ref: String?, name: String, target: Path): RegistrationOutcome =
+        when (val clone = RepositoryClone(git).clone(location, ref, target)) {
+            is RepositoryClone.Result.Cloned -> ClonedRegistration(target).use { checkout ->
+                checkout.register { register(target, name, cloned = true) }
+            }
+
             is RepositoryClone.Result.Failed -> clone.outcome
         }
+
+    private fun refusalBeforeClone(target: Path, name: String, names: RepositoryNames): RegistrationOutcome? = when {
+        overlapsWorkspace(target) -> Refusals.insideWorkspace(target, root)
+        names.isTaken(name) && Files.notExists(target) -> Refusals.nameTaken(name)
+        else -> null
     }
+
+    private fun overlapsWorkspace(checkout: Path): Boolean = checkout.startsWith(root) || root.startsWith(checkout)
 
     private fun register(location: Path, name: String?, cloned: Boolean): RegistrationOutcome =
         when (val inspection = CheckoutInspection.of(location, git)) {
             is CheckoutInspection.Committed -> registerCheckout(real(inspection.root), name, cloned)
 
             is CheckoutInspection.WithoutCommit ->
-                refused(Reason.WITHOUT_COMMIT, "${inspection.root} has no commit yet.")
+                Refusals.refused(Reason.WITHOUT_COMMIT, "${inspection.root} has no commit yet.")
 
-            CheckoutInspection.NotARepository -> refused(Reason.NOT_A_REPOSITORY, "$location is not a Git work tree.")
+            CheckoutInspection.NotARepository ->
+                Refusals.refused(Reason.NOT_A_REPOSITORY, "$location is not a Git work tree.")
 
-            is CheckoutInspection.GitUnavailable -> refused(Reason.GIT_UNAVAILABLE, inspection.reason)
+            is CheckoutInspection.GitUnavailable -> Refusals.refused(Reason.GIT_UNAVAILABLE, inspection.reason)
         }
 
     private fun registerCheckout(checkout: Path, name: String?, cloned: Boolean): RegistrationOutcome {
         val names = names()
         val chosen = name ?: names.unique(checkout.fileName.toString())
         return when {
-            checkout.startsWith(root) || root.startsWith(checkout) ->
-                refused(Reason.INSIDE_WORKSPACE, "$checkout is already part of the workspace at $root.")
+            overlapsWorkspace(checkout) -> Refusals.insideWorkspace(checkout, root)
 
-            !names.isValid(chosen) -> invalidName(chosen)
+            !RepositoryNames.isValid(chosen) -> Refusals.invalidName(chosen)
 
             else -> {
                 val repository = RegisteredRepository(chosen, checkout)
-                registry.change(root) { current -> added(current, repository, cloned) } ?: unreadable()
+                registry.change(root) { current -> added(current, repository, cloned) } ?: Refusals.unreadable()
             }
         }
     }
@@ -92,25 +107,12 @@ public class RepositoryRegistration(
         val taken = current.any { it.name == repository.name } || Files.exists(root.resolve(repository.name))
         return when {
             same != null -> current to RegistrationOutcome.AlreadyRegistered(same.checkout())
-            taken -> current to refused(Reason.NAME_TAKEN, "${repository.name} is already a name in the workspace.")
+            taken -> current to Refusals.nameTaken(repository.name)
             else -> (current + repository) to RegistrationOutcome.Registered(repository.checkout(), cloned)
         }
     }
 
     private fun names() = RepositoryNames(root, registry.registered(root).map { it.name }.toSet())
-
-    private fun invalidName(name: String) = refused(
-        Reason.INVALID_NAME,
-        "$name is not a valid name: use letters, digits, dots, hyphens and underscores, not starting with a dot.",
-    )
-
-    private fun unreadable() = refused(
-        Reason.UNREADABLE_REGISTRY,
-        "The list of registered repositories is not valid; fix or delete " +
-            "${RepositoryRegistry.FILE_NAME}, then try again.",
-    )
-
-    private fun refused(reason: Reason, message: String) = RegistrationOutcome.Refused(reason, message)
 
     private companion object {
         private val URL = Regex("^[A-Za-z][A-Za-z0-9+.-]*://.+|^[^/\\\\\\s]+@[^:/\\s]+:.+")

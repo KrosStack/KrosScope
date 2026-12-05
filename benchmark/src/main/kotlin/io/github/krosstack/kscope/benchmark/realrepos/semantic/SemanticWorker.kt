@@ -1,5 +1,6 @@
 package io.github.krosstack.kscope.benchmark.realrepos.semantic
 
+import io.github.krosstack.kscope.benchmark.agent.launch.isWindows
 import io.github.krosstack.kscope.model.KscopeJson
 import io.github.krosstack.kscope.service.components.ComponentPlatform
 import io.github.krosstack.kscope.spi.embedding.EmbeddingProtocol
@@ -8,6 +9,10 @@ import io.github.krosstack.kscope.spi.embedding.EmbeddingRequest
 import io.github.krosstack.kscope.spi.embedding.EmbeddingResponse
 import io.github.krosstack.kscope.spi.embedding.ModelIdentity
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonObject
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -39,10 +44,11 @@ internal class SemanticWorker(options: SemanticOptions) :
         Runtime.getRuntime().addShutdownHook(cleanup)
         identity = runCatching {
             val ready = exchange(EmbeddingRequest.Handshake(EmbeddingProtocol.VERSION))
-            require(ready is EmbeddingResponse.Ready && ready.protocolVersion == EmbeddingProtocol.VERSION)
-            val descriptor = DESCRIPTOR_JSON.decodeFromString<ModelIdentity>(
-                Files.readString(Path.of(options.flags.getValue("--model"), "model.json")),
-            )
+            require(ready is EmbeddingResponse.Ready) { rejection(ready) }
+            require(ready.protocolVersion == EmbeddingProtocol.VERSION) {
+                "Worker speaks protocol ${ready.protocolVersion}, not ${EmbeddingProtocol.VERSION}"
+            }
+            val descriptor = descriptor(Path.of(options.flags.getValue("--model"), "model.json"))
             val device = options.flags.getValue("--device")
             val revision = ready.identity.revision
             val pipeline = "${descriptor.revision};pipeline-v1:$device:${descriptor.quantization}:"
@@ -54,7 +60,7 @@ internal class SemanticWorker(options: SemanticOptions) :
         }.getOrElse { failure ->
             close()
             if (failure is Error || failure is InterruptedException) throw failure
-            throw IOException("Semantic worker handshake failed", failure)
+            throw IOException("Semantic worker handshake failed: ${failure.message}", failure)
         }
     }
 
@@ -106,14 +112,33 @@ internal class SemanticWorker(options: SemanticOptions) :
 
     private companion object {
         const val EXCHANGE_SECONDS = 120L
+        const val DEFAULT_CHUNK_BUILDER_VERSION = 1
+        const val CHUNK_BUILDER_KEY = "chunkBuilderVersion"
         val DESCRIPTOR_JSON = Json { ignoreUnknownKeys = true }
+
+        fun rejection(response: EmbeddingResponse): String = if (response is EmbeddingResponse.Failed) {
+            "Worker rejected startup: ${response.reason}"
+        } else {
+            "Worker answered the handshake with ${response::class.simpleName}"
+        }
+
+        fun descriptor(file: Path): ModelIdentity {
+            val fields = DESCRIPTOR_JSON.parseToJsonElement(Files.readString(file)).jsonObject
+            val complete = if (CHUNK_BUILDER_KEY in fields) {
+                fields
+            } else {
+                JsonObject(fields + (CHUNK_BUILDER_KEY to JsonPrimitive(DEFAULT_CHUNK_BUILDER_VERSION)))
+            }
+            return DESCRIPTOR_JSON.decodeFromJsonElement<ModelIdentity>(complete)
+        }
 
         fun command(options: SemanticOptions): List<String> {
             val worker = Path.of(options.flags.getValue("--worker")).toAbsolutePath()
             val platform = ComponentPlatform.current(System.getProperty("os.name"), System.getProperty("os.arch"))
             val device = options.flags.getValue("--device")
             return listOf(
-                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                Path.of(System.getProperty("java.home"), "bin", if (isWindows()) "java.exe" else "java")
+                    .toAbsolutePath().normalize().toString(),
                 "-Donnxruntime.native.path=${worker.resolve("native/$platform")}",
                 "-cp",
                 "${worker.resolve("lib")}/*",

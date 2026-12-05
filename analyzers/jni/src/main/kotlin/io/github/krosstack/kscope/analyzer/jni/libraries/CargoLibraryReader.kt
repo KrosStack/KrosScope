@@ -1,17 +1,11 @@
 package io.github.krosstack.kscope.analyzer.jni.libraries
 
 import io.github.krosstack.kscope.model.Certainty
-import io.github.krosstack.kscope.model.TextRange
 import org.tomlj.Toml
 import org.tomlj.TomlArray
 import org.tomlj.TomlParseResult
 
 private val dynamicCrateTypes = listOf("cdylib", "dylib")
-
-/** A library name as a manifest states it, and where in the manifest it stands. */
-private class DeclaredName(val written: String, val path: List<String>) {
-    val library: String get() = if (path.first() == "lib") written else written.replace('-', '_')
-}
 
 /**
  * The library of a `Cargo.toml`, when its `crate-type` asks for a dynamic one: the `name` of the `[lib]` table, or the
@@ -24,6 +18,8 @@ internal class CargoLibraryReader : LibraryTargetReader {
         val toml = Toml.parse(text)
         return if (toml.hasErrors()) emptyList() else listOfNotNull(targetOf(toml, text))
     }
+
+    override fun problemWith(text: String): String? = Toml.parse(text).errors().firstOrNull()?.message
 
     private fun targetOf(toml: TomlParseResult, text: String): LibraryTarget? {
         val crateType = dynamicCrateType(toml)
@@ -41,7 +37,8 @@ internal class CargoLibraryReader : LibraryTargetReader {
             ?: (toml.get("package.name") as? String)?.let { DeclaredName(it, listOf("package", "name")) }
 
     private fun libraryOf(name: DeclaredName, crateType: String, toml: TomlParseResult, text: String): LibraryTarget {
-        val range = rangeOf(name, toml, text)
+        val entry = checkNotNull(toml.entry(name.path))
+        val range = CargoNameRange.of(text, checkNotNull(entry.value().position()))
         return LibraryTarget(
             name = name.library,
             kind = LibraryKinds.CARGO,
@@ -51,13 +48,5 @@ internal class CargoLibraryReader : LibraryTargetReader {
             nameRange = range,
             declaration = range,
         )
-    }
-
-    private fun rangeOf(name: DeclaredName, toml: TomlParseResult, text: String): TextRange {
-        val position = toml.inputPositionOf(name.path)
-        val line = position?.line() ?: 1
-        val lineText = text.lines().getOrElse(line - 1) { "" }
-        val column = lineText.indexOf(name.written).takeIf { it >= 0 }?.plus(1) ?: position?.column() ?: 1
-        return TextRange(line, column, line, column + name.written.length)
     }
 }

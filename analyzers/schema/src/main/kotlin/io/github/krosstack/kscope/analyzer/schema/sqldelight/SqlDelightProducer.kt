@@ -25,7 +25,7 @@ import io.github.krosstack.kscope.spi.ProducerDescriptor
  */
 internal class SqlDelightProducer : FactProducer {
     override val descriptor = ProducerDescriptor(
-        producer = ProducerRef("kscope.schema.sqldelight", "0.1.1"),
+        producer = ProducerRef("kscope.schema.sqldelight", "0.1.5"),
         consumes = setOf(SchemaArtifactTypes.sqldelight),
         capabilities = setOf(AnalyzerCapability.DECLARATIONS),
         granularity = OwnershipKind.ARTIFACT,
@@ -47,9 +47,14 @@ internal class SqlDelightProducer : FactProducer {
             Placement.of(artifact, request.model) == null ->
                 listOf(fileNote(artifact, DiagnosticSeverity.INFO, "sqldelight.module-unknown", "no module owns it"))
 
-            else -> emptyList()
+            SqSource.isMigration(artifact) -> emptyList()
+
+            else -> listOf(unreadableNote(artifact))
         }
     }
+
+    private fun unreadableNote(artifact: Artifact): Fact =
+        fileNote(artifact, DiagnosticSeverity.WARNING, "sqldelight.unreadable", "it could not be read")
 
     private fun factsOf(source: SqSource): List<Fact> {
         val site = SymbolSite(source.artifact.ref, source.placement.scope, TextIndex(source.text))

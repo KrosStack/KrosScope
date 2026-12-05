@@ -1,9 +1,13 @@
 package io.github.krosstack.kscope.cli.service.page
 
 import java.net.Socket
+import java.net.SocketTimeoutException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class StatusPageServerTest {
@@ -75,5 +79,31 @@ class StatusPageServerTest {
         val refused = runCatching { Socket("127.0.0.1", port).close() }
 
         assertTrue(refused.isFailure)
+    }
+
+    @Test
+    fun `closing the page closes the connections that still wait for a handler`() {
+        val server = StatusPageServer.open("secret") { "page" }
+        server.start()
+        val port = port(server)
+        val busy = List(BUSY_HANDLERS) { Socket("127.0.0.1", port) }
+        val queued = Socket("127.0.0.1", port).apply { soTimeout = QUEUED_READ_MILLIS }
+        try {
+            CountDownLatch(1).await(SETTLE_MILLIS, TimeUnit.MILLISECONDS)
+
+            server.close()
+
+            val outcome = runCatching { queued.getInputStream().read() }
+            assertFalse(outcome.exceptionOrNull() is SocketTimeoutException, "the queued connection stayed open")
+        } finally {
+            queued.close()
+            busy.forEach(Socket::close)
+        }
+    }
+
+    private companion object {
+        const val BUSY_HANDLERS = 4
+        const val QUEUED_READ_MILLIS = 3_000
+        const val SETTLE_MILLIS = 300L
     }
 }

@@ -14,8 +14,12 @@ internal class ModelCache(gradleModelDirectory: Path) {
     fun write(key: String, json: String) {
         Files.createDirectories(directory)
         val temporary = Files.createTempFile(directory, "model", ".tmp")
-        Files.writeString(temporary, json)
-        Files.move(temporary, fileFor(key), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        try {
+            Files.writeString(temporary, json)
+            Files.move(temporary, fileFor(key), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        } finally {
+            Files.deleteIfExists(temporary)
+        }
         Files.list(directory).use { files ->
             files.filter { it != fileFor(key) }.forEach(Files::deleteIfExists)
         }

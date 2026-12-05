@@ -1,25 +1,25 @@
 {
   "context": {
-    "source": "docs/benchmarks/real-repositories.md: pooled test half, freeze realrepos-v2 at 2,000 and 4,000 tokens, realrepos-v1 at 8,000 and 16,000",
+    "source": "docs/benchmarks/real-repositories.md: pooled test half, release 0.2.0, freeze realrepos-v2 key",
     "tasks": "60 tasks of the pooled test half",
     "budgets": [2000, 4000, 8000, 16000],
     "recall": {
-      "kscope": [0.3893, 0.4002, 0.5297, 0.6758],
+      "kscope": [0.324, 0.3988, 0.5297, 0.6758],
       "bm25en": [0.1474, 0.2432, 0.3599, 0.4043],
       "bm25raw": [0.1377, 0.2432, 0.321, 0.3752]
     },
     "precision": {
-      "kscope": [0.1642, 0.1017, 0.0434, 0.0362],
+      "kscope": [0.1355, 0.0998, 0.0409, 0.0372],
       "bm25en": [0.0945, 0.0834, 0.0722, 0.0452],
       "bm25raw": [0.0849, 0.0724, 0.07, 0.0431]
     }
   },
   "localization": {
-    "source": "docs/benchmarks/real-repositories.md: pooled test half, freeze realrepos-v1",
+    "source": "docs/benchmarks/real-repositories.md: pooled test half, release 0.2.0",
     "tasks": "60 tasks of the pooled test half",
-    "recall5": {"kscope": 0.3744, "lexical": 0.3802, "bm25en": 0.3377, "bm25raw": 0.3043},
+    "recall5": {"kscope": 0.3717, "lexical": 0.3774, "bm25en": 0.3377, "bm25raw": 0.3043},
     "recall10": {"kscope": 0.465, "lexical": 0.4627, "bm25en": 0.4335, "bm25raw": 0.3918},
-    "ndcg10": {"kscope": 0.3476, "lexical": 0.3553, "bm25en": 0.2785, "bm25raw": 0.2567}
+    "ndcg10": {"kscope": 0.3464, "lexical": 0.3529, "bm25en": 0.2785, "bm25raw": 0.2567}
   },
   "levels": {
     "source": "docs/benchmarks/task-levels.md: all 120 tasks, development and test halves pooled",
@@ -29,14 +29,14 @@
         "reach": "one module",
         "tasks": "93 tasks",
         "recall10": {"kscope": 0.6109, "bm25en": 0.5356, "bm25raw": 0.4684},
-        "recall4000": {"kscope": 0.4758, "bm25en": 0.3358, "bm25raw": 0.3008}
+        "recall4000": {"kscope": 0.4104, "bm25en": 0.3358, "bm25raw": 0.3008}
       },
       {
         "name": "Level 2",
         "reach": "several modules",
         "tasks": "21 tasks",
         "recall10": {"kscope": 0.3582, "bm25en": 0.3831, "bm25raw": 0.3644},
-        "recall4000": {"kscope": 0.3842, "bm25en": 0.2255, "bm25raw": 0.179}
+        "recall4000": {"kscope": 0.3604, "bm25en": 0.2255, "bm25raw": 0.179}
       },
       {
         "name": "Level 3",
@@ -50,26 +50,26 @@
     ]
   },
   "speed": {
-    "source": "docs/benchmarks/performance.md: single runs on one shared machine",
+    "source": "docs/benchmarks/performance.md: release 0.2.0, one process at a time on a quiet machine",
     "workspaces": [
       {
         "name": "Clone of Now in Android, 715 files",
         "top": 24,
         "operations": [
-          {"name": "Fresh scan", "now": 21.6},
+          {"name": "Fresh scan", "now": 21.3},
           {"name": "Update after an edit inside a function body", "before": 15.3, "now": 8.6},
-          {"name": "analyze", "before": 2.8, "now": 1.6},
-          {"name": "context at 8,000 tokens", "before": 2.7, "now": 1.2}
+          {"name": "analyze", "before": 2.12, "now": 0.78},
+          {"name": "context at 8,000 tokens", "before": 2.32, "now": 0.75}
         ]
       },
       {
         "name": "Private codebase, about twelve times larger",
         "top": 240,
         "operations": [
-          {"name": "Fresh scan", "now": 137},
-          {"name": "Update after an edit inside a function body", "before": 212, "now": 20},
-          {"name": "analyze", "before": 21.1, "now": 5.3},
-          {"name": "context at 8,000 tokens", "before": 15.2, "now": 8.3}
+          {"name": "Fresh scan", "now": 142.1},
+          {"name": "Update after one changed file", "now": 73.5},
+          {"name": "analyze", "before": 11.13, "now": 5.08},
+          {"name": "context at 8,000 tokens", "before": 10.58, "now": 4.55}
         ]
       }
     ]
@@ -97,12 +97,12 @@
       "recallTop": 0.6,
       "precisionTop": 0.16,
       "recall": {
-        "kscope": [0.1456, 0.2198, 0.3485, 0.4125],
+        "kscope": [0.1175, 0.2026, 0.3485, 0.4125],
         "bm25en": [0.0, 0.0, 0.0, 0.0482],
         "bm25raw": [0.0, 0.0, 0.0, 0.0351]
       },
       "precision": {
-        "kscope": [0.0812, 0.1097, 0.0438, 0.041],
+        "kscope": [0.0536, 0.1135, 0.0534, 0.0446],
         "bm25en": [0.0, 0.0, 0.0, 0.008],
         "bm25raw": [0.0, 0.0, 0.0, 0.0036]
       }

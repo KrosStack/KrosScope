@@ -11,6 +11,7 @@ object FakeEmbeddingMain {
     @JvmStatic
     fun main(args: Array<String>) {
         Path.of(args[0]).writeText(ProcessHandle.current().pid().toString())
+        runtimeCheck(args[1])
         if (args[1] in setOf("child", "exit", "long-startup", "many-causes")) {
             when (args[1]) {
                 "exit" -> System.err.println("Native runtime could not initialize")
@@ -47,6 +48,28 @@ object FakeEmbeddingMain {
             }
         } finally {
             child?.destroyForcibly()
+        }
+    }
+
+    private fun runtimeCheck(mode: String) {
+        if (mode == "runtime-unresolved") {
+            System.err.println(
+                "C++ runtime version unresolved for JVM home ${System.getProperty("java.home")}; proceeding.",
+            )
+        }
+        if (mode == "runtime-refused") {
+            println(
+                EmbeddingProtocol.encode(
+                    EmbeddingResponse.Failed(
+                        null,
+                        "JVM home ${System.getProperty("java.home")} uses msvcp140.dll 14.39.0.0; " +
+                            "requires 14.40.0.0. " +
+                            "Use a current JDK or install the current Visual C++ redistributable " +
+                            "and remove old DLL precedence.",
+                    ),
+                ),
+            )
+            kotlin.system.exitProcess(78)
         }
     }
 

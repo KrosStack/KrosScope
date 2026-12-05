@@ -1,6 +1,6 @@
 {
     "kind": "COMPONENTS",
-    "title": "Components: 4 of 4 nodes, 12 of 12 links",
+    "title": "2 repositories, 6 connections",
     "nodes": [
         {
             "id": "n1",
@@ -19,176 +19,92 @@
     "edges": [
         {
             "from": "n1",
-            "to": "r1",
-            "label": "depends_on; build-model=1; unresolved=1",
-            "weakest": "UNRESOLVED",
-            "byState": {
-                "UNRESOLVED": 1
-            },
-            "byEvidence": {
-                "BUILD_MODEL": 1
-            }
-        },
-        {
-            "from": "n1",
-            "to": "r2",
-            "label": "depends_on; build-model=1; not-analysed=1",
-            "weakest": "NOT_ANALYSED",
-            "byState": {
-                "NOT_ANALYSED": 1
-            },
-            "byEvidence": {
-                "BUILD_MODEL": 1
-            }
-        },
-        {
-            "from": "n1",
             "to": "n2",
-            "label": "depends_on:generator-input; build-model=1; exact=1",
+            "label": "depends_on:generator-input",
             "weakest": "EXACT",
             "byState": {
                 "EXACT": 1
             },
             "byEvidence": {
                 "BUILD_MODEL": 1
-            }
+            },
+            "words": "generates code from"
         },
         {
             "from": "n1",
             "to": "n2",
-            "label": "depends_on:jvm-library; content=1; exact=1",
+            "label": "depends_on:jvm-library",
             "weakest": "EXACT",
             "byState": {
                 "EXACT": 1
             },
             "byEvidence": {
                 "CONTENT": 1
-            }
-        },
-        {
-            "from": "n1",
-            "to": "n2",
-            "label": "depends_on:maven-coordinates; build-model=1; exact=1",
-            "weakest": "EXACT",
-            "byState": {
-                "EXACT": 1
             },
-            "byEvidence": {
-                "BUILD_MODEL": 1
-            }
+            "words": "depends on, through a JAR file"
         },
         {
             "from": "n1",
             "to": "n2",
-            "label": "depends_on:native-library; build-model=1; probable=1",
+            "label": "depends_on:maven-coordinates",
             "weakest": "PROBABLE",
             "byState": {
+                "EXACT": 1,
                 "PROBABLE": 1
             },
             "byEvidence": {
-                "BUILD_MODEL": 1
-            }
+                "BUILD_MODEL": 2
+            },
+            "words": "depends on, by Maven coordinates"
         },
         {
             "from": "n1",
             "to": "n2",
-            "label": "depends_on:web-bundle; build-model=1; heuristic=1",
+            "label": "depends_on:web-bundle",
             "weakest": "HEURISTIC",
             "byState": {
                 "HEURISTIC": 1
             },
             "byEvidence": {
                 "BUILD_MODEL": 1
-            }
+            },
+            "words": "bundles the web build of"
         },
         {
             "from": "n2",
             "to": "n1",
-            "label": "binds:native-library; build-model=1; heuristic=1",
+            "label": "binds:native-library",
             "weakest": "HEURISTIC",
             "byState": {
                 "HEURISTIC": 1
             },
             "byEvidence": {
                 "BUILD_MODEL": 1
-            }
+            },
+            "words": "loads native code from"
         },
         {
             "from": "n2",
             "to": "n1",
-            "label": "binds:openapi-route; build-model=1; probable=1",
+            "label": "binds:openapi-route",
             "weakest": "PROBABLE",
             "byState": {
                 "PROBABLE": 1
             },
             "byEvidence": {
                 "BUILD_MODEL": 1
-            }
-        },
-        {
-            "from": "n2",
-            "to": "r1",
-            "label": "depends_on:jvm-library; build-model=1; unresolved=1",
-            "weakest": "UNRESOLVED",
-            "byState": {
-                "UNRESOLVED": 1
             },
-            "byEvidence": {
-                "BUILD_MODEL": 1
-            }
-        },
-        {
-            "from": "n2",
-            "to": "r2",
-            "label": "depends_on:native-library; build-model=1; not-analysed=1",
-            "weakest": "NOT_ANALYSED",
-            "byState": {
-                "NOT_ANALYSED": 1
-            },
-            "byEvidence": {
-                "BUILD_MODEL": 1
-            }
-        },
-        {
-            "from": "n2",
-            "to": "r1",
-            "label": "depends_on:web-bundle; build-model=1; unresolved=1",
-            "weakest": "UNRESOLVED",
-            "byState": {
-                "UNRESOLVED": 1
-            },
-            "byEvidence": {
-                "BUILD_MODEL": 1
-            }
+            "words": "is served by"
         }
     ],
-    "reasons": [
-        {
-            "id": "r1",
-            "reason": "artifact.missing",
-            "count": 3
-        },
-        {
-            "id": "r2",
-            "reason": "artifact.not-analysed",
-            "count": 2
-        }
-    ],
+    "reasons": [],
     "omitted": {
         "nodes": 0,
-        "linksByState": {
-            "EXACT": 0,
-            "PROBABLE": 0,
-            "HEURISTIC": 0,
-            "UNRESOLVED": 0,
-            "NOT_ANALYSED": 0
-        }
+        "linksByState": {},
+        "withinNode": 7,
+        "unresolved": 5
     },
     "legend": [
-        "solid: exact",
-        "dashed: probable, heuristic",
-        "dotted ?: unresolved, not-analysed",
-        "labels: relation; evidence counts; state counts",
-        "cycle: dependency cycle"
+        "Dashed arrow: likely, not certain."
     ]
 }

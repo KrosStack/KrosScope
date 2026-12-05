@@ -62,6 +62,6 @@ class SettingsIdentityTest {
     }
 
     private companion object {
-        const val PINNED_SHA256 = "3de48bae3cad23172bdcda7d347a7b8b4881c5e2e77c582fb838cc9cf4990afa"
+        const val PINNED_SHA256 = "020caf0531bdf0baac37dbb48cda77e62bc415d31f820ae87ed0d5c86ffb1f4e"
     }
 }

@@ -22,8 +22,8 @@ import java.nio.file.Path
 internal class WorkerService(
     private val writer: ResponseWriter,
     private val maxFactsPerMessage: Int = BatchParts.MAX_FACTS_PER_MESSAGE,
+    private val nanoTime: () -> Long = System::nanoTime,
 ) {
-    private val facts = FactPass(WorkerIdentity.producer)
     private val parser = ScriptParser()
     private val outliner = ScriptOutliner()
     private val syntax = SyntaxFactPass(WorkerIdentity.producer, parser)
@@ -32,14 +32,17 @@ internal class WorkerService(
         WorkerResponse.Ready(WorkerProtocol.PROTOCOL_VERSION, WorkerIdentity.producer, WorkerIdentity.capabilities)
 
     fun analyze(request: WorkerRequest.Analyze) {
-        facts.batchSequence(request.modules).forEach { batch ->
+        val progress = FileProgress(request.requestId, writer, nanoTime)
+        val facts = FactPass(WorkerIdentity.producer, progress)
+        facts.forEachBatch(request.modules) { batch ->
             BatchParts.split(request.requestId, batch, maxFactsPerMessage).forEach(writer::send)
         }
         writer.send(WorkerResponse.Completed(request.requestId))
     }
 
     fun declare(request: WorkerRequest.Declare) {
-        syntax.batchSequence(request.modules).forEach { batch ->
+        val progress = FileProgress(request.requestId, writer, nanoTime)
+        syntax.batchSequence(request.modules, progress).forEach { batch ->
             BatchParts.split(request.requestId, batch, maxFactsPerMessage).forEach(writer::send)
         }
         writer.send(WorkerResponse.Completed(request.requestId))
@@ -61,7 +64,9 @@ internal class WorkerService(
     fun digestApi(request: WorkerRequest.DigestApi) = ApiDigestRequest(writer).answer(request)
 
     private fun readText(script: WorkerFile): String? = try {
-        String(Files.readAllBytes(Path.of(script.absolutePath)), Charsets.UTF_8)
+        Files.readAllBytes(Path.of(script.absolutePath))
+            .takeIf { Sha256.hex(it) == script.contentHash.value }
+            ?.toString(Charsets.UTF_8)
     } catch (_: IOException) {
         null
     }

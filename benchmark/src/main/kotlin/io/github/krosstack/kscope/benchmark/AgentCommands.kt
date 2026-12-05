@@ -2,7 +2,6 @@ package io.github.krosstack.kscope.benchmark
 
 import io.github.krosstack.kscope.benchmark.agent.AgentTask
 import io.github.krosstack.kscope.benchmark.agent.AgentTaskStore
-import io.github.krosstack.kscope.benchmark.agent.Arm
 import io.github.krosstack.kscope.benchmark.agent.RunStore
 import io.github.krosstack.kscope.benchmark.agent.TaskLoad
 import io.github.krosstack.kscope.benchmark.agent.agentJson
@@ -13,14 +12,11 @@ import io.github.krosstack.kscope.benchmark.agent.verification.GradleVerifier
 import io.github.krosstack.kscope.benchmark.agent.verification.TaskValidator
 import io.github.krosstack.kscope.benchmark.agent.verification.ValidationReport
 import io.github.krosstack.kscope.benchmark.agent.workspace.FileTrees
-import io.github.krosstack.kscope.benchmark.agent.workspace.GitCli
 import kotlinx.serialization.encodeToString
 import java.nio.file.Files
-import java.nio.file.Path
 
 internal const val AGENT_USAGE_ERROR = 2
 internal const val AGENT_FAILED = 1
-private const val VALIDATION_REPEATS = 3
 
 private const val VALIDATE_USAGE = "usage: agent-tasks-validate --out <directory> [--tasks <directory>] " +
     "[--workspace <directory>] [--only T01,T02] [--repeats 3] [--android-sdk <directory>]"
@@ -48,34 +44,6 @@ internal fun loadTasks(flags: AgentFlags, print: (String) -> Unit): List<AgentTa
             null
         }
     }
-
-internal object TempWorkspaces {
-    fun create(source: Path): Path {
-        val temp = Files.createTempDirectory("kscope-agent-bench").toRealPath()
-        val top = Path.of(GitCli().output(source, "rev-parse", "--show-toplevel").trim()).toRealPath()
-        if (temp.startsWith(top)) {
-            FileTrees.deleteQuietly(temp)
-            error("The temporary directory must lie outside the repository tree.")
-        }
-        return temp
-    }
-}
-
-private class ValidateOptions(val flags: AgentFlags, val repeats: Int) {
-    companion object {
-        private val VALUED = setOf("--out", "--tasks", "--workspace", "--only", "--repeats", "--android-sdk")
-
-        fun parse(args: List<String>): ValidateOptions? {
-            val flags = AgentFlags.parse(args, VALUED, emptySet())
-            val repeats = flags?.int("--repeats", VALIDATION_REPEATS)
-            return if (flags == null || flags.value("--out") == null || repeats == null) {
-                null
-            } else {
-                ValidateOptions(flags, repeats)
-            }
-        }
-    }
-}
 
 private fun validateTasks(args: List<String>, print: (String) -> Unit): Int {
     val options = ValidateOptions.parse(args)
@@ -106,19 +74,6 @@ private fun performValidation(options: ValidateOptions, tasks: List<AgentTask>, 
     }
 }
 
-private class ReportOptions(val flags: AgentFlags, val arms: List<Arm>) {
-    companion object {
-        private val VALUED = setOf("--input", "--out", "--tasks", "--arms", "--repeats", "--only")
-
-        fun parse(args: List<String>): ReportOptions? {
-            val flags = AgentFlags.parse(args, VALUED, emptySet())
-            val arms = AgentOptionParsing.arms(flags?.value("--arms"))
-            val complete = flags?.takeIf { it.value("--input") != null && it.value("--out") != null }
-            return complete?.let { arms?.let { selected -> ReportOptions(complete, selected) } }
-        }
-    }
-}
-
 private fun reportAgents(args: List<String>, print: (String) -> Unit): Int {
     val options = ReportOptions.parse(args)
     val tasks = options?.let { loadTasks(it.flags, print) }
@@ -134,7 +89,8 @@ private fun writeReport(options: ReportOptions, tasks: List<AgentTask>, print: (
     val store = RunStore(flags.path("--input", "."))
     val binding = store.binding()
     val records = store.records()
-    val repeats = flags.int("--repeats", records.maxOfOrNull { it.repeat } ?: 1)
+    val scheduled = maxOf(binding?.repeats ?: 0, records.maxOfOrNull { it.repeat } ?: 0).coerceAtLeast(1)
+    val repeats = flags.int("--repeats", scheduled)
     if (binding == null || repeats == null) {
         print("The input holds no benchmark run, or the repetition count is not valid.")
         return AGENT_FAILED

@@ -95,8 +95,8 @@ class WorkerProtocolTest {
     )
 
     @Test
-    fun `protocol is at version four`() {
-        assertEquals(4, WorkerProtocol.PROTOCOL_VERSION)
+    fun `protocol is at version six`() {
+        assertEquals(6, WorkerProtocol.PROTOCOL_VERSION)
     }
 
     @Test
@@ -118,6 +118,19 @@ class WorkerProtocolTest {
     }
 
     @Test
+    fun `progress survives encoding and decoding with its source set and phase`() {
+        val progress = WorkerResponse.Progress("a-1", sourceSet, WorkerAnalysisPhase.RELATIONSHIPS, 1234, 3756)
+        val encoded = WorkerProtocol.encode(progress)
+
+        assertEquals(progress, WorkerProtocol.decodeResponse(encoded))
+        assertEquals(
+            "{\"type\":\"progress\",\"requestId\":\"a-1\",\"sourceSet\":\"r//:app@main\"," +
+                "\"phase\":\"relationships\",\"filesDone\":1234,\"filesTotal\":3756}",
+            encoded,
+        )
+    }
+
+    @Test
     fun `every message fits on a single line even when it contains line breaks`() {
         val lines = requests.map(WorkerProtocol::encode) + responses.map(WorkerProtocol::encode)
         lines.forEach { assertFalse(it.contains('\n') || it.contains('\r'), it) }
@@ -125,7 +138,7 @@ class WorkerProtocolTest {
 
     @Test
     fun `messages use stable lowercase discriminators`() {
-        assertEquals("{\"type\":\"handshake\",\"protocolVersion\":4}", WorkerProtocol.encode(requests[0]))
+        assertEquals("{\"type\":\"handshake\",\"protocolVersion\":6}", WorkerProtocol.encode(requests[0]))
         assertEquals("{\"type\":\"shutdown\"}", WorkerProtocol.encode(WorkerRequest.Shutdown))
         assertEquals("{\"type\":\"completed\",\"requestId\":\"a-1\"}", WorkerProtocol.encode(responses[3]))
     }

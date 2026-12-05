@@ -20,8 +20,9 @@ import io.github.krosstack.kscope.model.Symbol
 /**
  * The facts of a source map that a build left among its outputs: the symbol of the file it maps, and a dependency from
  * that symbol on the symbol of each hand-written file the map names as a source. The file it maps is the `file` of the
- * map, else the map without its suffix. A source that is not a hand-written script of the repository leaves no
- * fact, and neither does a map whose file is not an artifact. A map that cannot be read, or is none, leaves a note.
+ * map, else the map without its suffix; a `file` that names no file of the repository maps nothing. A source that is
+ * not a hand-written script of the repository, or that cannot be read, leaves no fact, and neither does a map whose
+ * file is not an artifact. A map that cannot be read, or is none, leaves a note.
  */
 internal class BundleFacts(private val view: RepositoryView) {
     fun of(map: Artifact): List<Fact> {
@@ -30,14 +31,14 @@ internal class BundleFacts(private val view: RepositoryView) {
         return when {
             text == null -> listOf(WebNotes.unreadableSourceMap(map))
             parsed == null -> listOf(WebNotes.invalidSourceMap(map))
-            else -> view.artifacts[bundlePathOf(map, parsed)]?.let { factsOf(map, parsed, it) }.orEmpty()
+            else -> bundlePathOf(map, parsed)?.let(view.artifacts::get)?.let { factsOf(map, parsed, it) }.orEmpty()
         }
     }
 
-    private fun bundlePathOf(map: Artifact, parsed: SourceMap): String {
+    private fun bundlePathOf(map: Artifact, parsed: SourceMap): String? {
         val path = map.ref.path.value
         return parsed.file?.let { RepoPaths.resolve(RepoPaths.directoryOf(path), it) }
-            ?: path.removeSuffix(SourceMapDetector.SUFFIX)
+            ?: path.removeSuffix(SourceMapDetector.SUFFIX).takeIf { parsed.file == null }
     }
 
     private fun factsOf(map: Artifact, parsed: SourceMap, bundle: Artifact): List<Fact> {
@@ -66,7 +67,8 @@ internal class BundleFacts(private val view: RepositoryView) {
         val path = map.ref.path.value
         val resolver = SourceResolver(RepoPaths.directoryOf(path), view.packages.owning(path))
         return parsed.sources.mapNotNull { source ->
-            resolver.resolve(parsed.sourceRoot, source)?.let(view.scripts::get)?.let(::nodeOf)
+            resolver.resolve(parsed.sourceRoot, source)?.let(view.scripts::get)
+                ?.takeIf { view.textOf(it) != null }?.let(::nodeOf)
         }
     }
 

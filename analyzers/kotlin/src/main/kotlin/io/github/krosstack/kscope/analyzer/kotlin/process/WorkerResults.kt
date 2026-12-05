@@ -5,8 +5,8 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * [handshake] bounds the wait for the first answer, [response] the silence between two answers of a running request,
- * and [shutdown] the wait for a clean exit before the process is destroyed.
+ * [handshake] bounds the wait for the first answer, [response] the silence since the last answer or advancing file
+ * progress of a running request, and [shutdown] the wait for a clean exit before the process is destroyed.
  */
 internal class WorkerTimeouts(val handshake: Duration, val response: Duration, val shutdown: Duration) {
     companion object {

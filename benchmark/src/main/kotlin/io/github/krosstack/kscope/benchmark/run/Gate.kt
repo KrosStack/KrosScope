@@ -48,6 +48,7 @@ private fun ConformanceResult.measurementChecks(declarations: Score, edges: Scor
     "no declaration was measured".takeIf { declarations.expected == 0 },
     "no closed-world edge was measured".takeIf { edges.expected == 0 },
     "the scan reported ${scan.errors} errors".takeIf { scan.errors != 0 },
+    "the index is incomplete: ${scan.failedUnits.size} failed units".takeIf { scan.failedUnits.isNotEmpty() },
     "the gold data holds ${goldProblems.size} problems".takeIf { goldProblems.isNotEmpty() },
 )
 

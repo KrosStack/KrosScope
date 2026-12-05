@@ -112,6 +112,7 @@ private fun measureContextBenchmark(arguments: ContextBenchmarkArguments): Conte
     return KrosScope.open(paths.workspace, openOptions).use { scope ->
         val scan = scope.scan()
         check(scan.diagnostics.errors == 0) { "Scan failed: ${scan.diagnostics.errors} errors" }
+        check(scan.failedUnits.isEmpty()) { "Scan left the index incomplete." }
         val pipeline = if (semantic) ContextPipelineIdentityFactory.read(scope, index) else null
         check(
             !semantic || ContextPipelineIdentityFactory.recipe() == recipe,

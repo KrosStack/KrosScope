@@ -31,7 +31,8 @@
                 "startColumn": 1,
                 "endLine": 3,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "kotlin",
@@ -113,7 +114,28 @@
                                         {
                                             "name": null,
                                             "literal": null,
-                                            "expression": "commonMain.get()"
+                                            "expression": "commonMain.get()",
+                                            "structure": {
+                                                "type": "call",
+                                                "call": {
+                                                    "name": "get",
+                                                    "receiver": null,
+                                                    "arguments": [],
+                                                    "body": [],
+                                                    "assignments": {},
+                                                    "range": {
+                                                        "startLine": 13,
+                                                        "startColumn": 34,
+                                                        "endLine": 13,
+                                                        "endColumn": 39
+                                                    }
+                                                },
+                                                "receiver": {
+                                                    "type": "access",
+                                                    "name": "commonMain",
+                                                    "receiver": null
+                                                }
+                                            }
                                         }
                                     ],
                                     "body": [],
@@ -132,7 +154,8 @@
                                 "startColumn": 9,
                                 "endLine": 14,
                                 "endColumn": 10
-                            }
+                            },
+                            "hasLambda": true
                         },
                         {
                             "name": "configure",
@@ -141,7 +164,45 @@
                                 {
                                     "name": null,
                                     "literal": null,
-                                    "expression": "listOf(iosMain, jvmMain)"
+                                    "expression": "listOf(iosMain, jvmMain)",
+                                    "structure": {
+                                        "type": "call",
+                                        "call": {
+                                            "name": "listOf",
+                                            "receiver": null,
+                                            "arguments": [
+                                                {
+                                                    "name": null,
+                                                    "literal": null,
+                                                    "expression": "iosMain",
+                                                    "structure": {
+                                                        "type": "access",
+                                                        "name": "iosMain",
+                                                        "receiver": null
+                                                    }
+                                                },
+                                                {
+                                                    "name": null,
+                                                    "literal": null,
+                                                    "expression": "jvmMain",
+                                                    "structure": {
+                                                        "type": "access",
+                                                        "name": "jvmMain",
+                                                        "receiver": null
+                                                    }
+                                                }
+                                            ],
+                                            "body": [],
+                                            "assignments": {},
+                                            "range": {
+                                                "startLine": 15,
+                                                "startColumn": 19,
+                                                "endLine": 15,
+                                                "endColumn": 43
+                                            }
+                                        },
+                                        "receiver": null
+                                    }
                                 }
                             ],
                             "body": [
@@ -152,7 +213,12 @@
                                         {
                                             "name": null,
                                             "literal": null,
-                                            "expression": "nonWebMain"
+                                            "expression": "nonWebMain",
+                                            "structure": {
+                                                "type": "access",
+                                                "name": "nonWebMain",
+                                                "receiver": null
+                                            }
                                         }
                                     ],
                                     "body": [],
@@ -171,7 +237,8 @@
                                 "startColumn": 9,
                                 "endLine": 17,
                                 "endColumn": 10
-                            }
+                            },
+                            "hasLambda": true
                         }
                     ],
                     "assignments": {},
@@ -180,7 +247,8 @@
                         "startColumn": 5,
                         "endLine": 18,
                         "endColumn": 6
-                    }
+                    },
+                    "hasLambda": true
                 }
             ],
             "assignments": {},
@@ -189,7 +257,8 @@
                 "startColumn": 1,
                 "endLine": 19,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         }
     ]
 }

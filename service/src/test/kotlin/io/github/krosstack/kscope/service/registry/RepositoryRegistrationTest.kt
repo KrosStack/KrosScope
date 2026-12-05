@@ -96,6 +96,19 @@ class RepositoryRegistrationTest {
     }
 
     @Test
+    fun `a clone that registration would refuse is not made`() = Machine().use { machine ->
+        val url = machine.repository("origin-kit").toUri().toString()
+        Files.createDirectories(machine.workspace.resolve("docs"))
+        val inside = machine.workspace.resolve("vendored").resolve("kit")
+        val elsewhere = machine.base.resolve("docs-clone")
+
+        assertEquals(Reason.INSIDE_WORKSPACE, machine.reason(machine.registration.add(url, "kit", directory = inside)))
+        assertEquals(Reason.NAME_TAKEN, machine.reason(machine.registration.add(url, "docs", directory = elsewhere)))
+        assertTrue(Files.notExists(machine.workspace.resolve("vendored")))
+        assertTrue(Files.notExists(elsewhere))
+    }
+
+    @Test
     fun `an unreadable list of registered repositories refuses every change`() = Machine().use { machine ->
         val kit = machine.repository("kit")
         Files.createDirectories(machine.base.resolve("home"))
@@ -103,5 +116,48 @@ class RepositoryRegistrationTest {
 
         assertEquals(Reason.UNREADABLE_REGISTRY, machine.reason(machine.registration.add(kit.toString())))
         assertEquals(Reason.UNREADABLE_REGISTRY, machine.reason(machine.registration.remove("kit")))
+    }
+
+    @Test
+    fun `a refused clone is removed without following links out of it`() = Machine().use { machine ->
+        val outside = Files.createDirectories(machine.base.resolve("outside"))
+        val precious = Files.writeString(outside.resolve("precious.txt"), "keep")
+        val target = machine.base.resolve("docs-clone")
+        val git = machine.gitThatLinksAndClaimsName(target, outside, machine.workspace.resolve("docs"))
+        val registration = RepositoryRegistration(machine.workspace, machine.registry, git)
+        val url = machine.repository("origin-kit").toUri().toString()
+
+        val outcome = registration.add(url, "docs", directory = target)
+
+        assertEquals(Reason.NAME_TAKEN, machine.reason(outcome), "$outcome")
+        assertTrue(Files.exists(precious), "the file behind the link was deleted")
+        assertTrue(Files.notExists(target))
+    }
+
+    private fun Machine.gitThatLinksAndClaimsName(target: Path, outside: Path, claimed: Path): String {
+        val windows = System.getProperty("os.name").startsWith("Windows")
+        val script = base.resolve(if (windows) "linking-git.cmd" else "linking-git.sh")
+        val link = target.resolve("escape")
+        val lines = if (windows) {
+            listOf(
+                "@echo off",
+                "git %*",
+                "if errorlevel 1 exit /b %errorlevel%",
+                "if not \"%1\"==\"clone\" exit /b 0",
+                "mklink /J \"$link\" \"$outside\" >nul",
+                "mkdir \"$claimed\"",
+            )
+        } else {
+            listOf(
+                "#!/bin/sh",
+                "git \"\$@\" || exit \$?",
+                "[ \"\$1\" = clone ] || exit 0",
+                "ln -s '$outside' '$link'",
+                "mkdir '$claimed'",
+            )
+        }
+        Files.write(script, lines)
+        script.toFile().setExecutable(true)
+        return script.toString()
     }
 }

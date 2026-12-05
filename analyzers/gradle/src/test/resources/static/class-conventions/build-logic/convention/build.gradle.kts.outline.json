@@ -25,7 +25,8 @@
                 "startColumn": 1,
                 "endLine": 3,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "gradlePlugin",
@@ -57,7 +58,93 @@
                                 "startColumn": 9,
                                 "endLine": 10,
                                 "endColumn": 10
-                            }
+                            },
+                            "assignedValues": {
+                                "id": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": null,
+                                        "expression": "libs.plugins.acme.android.library.asProvider().get().pluginId",
+                                        "structure": {
+                                            "type": "access",
+                                            "name": "pluginId",
+                                            "receiver": {
+                                                "type": "call",
+                                                "call": {
+                                                    "name": "get",
+                                                    "receiver": null,
+                                                    "arguments": [],
+                                                    "body": [],
+                                                    "assignments": {},
+                                                    "range": {
+                                                        "startLine": 8,
+                                                        "startColumn": 65,
+                                                        "endLine": 8,
+                                                        "endColumn": 70
+                                                    }
+                                                },
+                                                "receiver": {
+                                                    "type": "call",
+                                                    "call": {
+                                                        "name": "asProvider",
+                                                        "receiver": null,
+                                                        "arguments": [],
+                                                        "body": [],
+                                                        "assignments": {},
+                                                        "range": {
+                                                            "startLine": 8,
+                                                            "startColumn": 52,
+                                                            "endLine": 8,
+                                                            "endColumn": 64
+                                                        }
+                                                    },
+                                                    "receiver": {
+                                                        "type": "access",
+                                                        "name": "library",
+                                                        "receiver": {
+                                                            "type": "access",
+                                                            "name": "android",
+                                                            "receiver": {
+                                                                "type": "access",
+                                                                "name": "acme",
+                                                                "receiver": {
+                                                                    "type": "access",
+                                                                    "name": "plugins",
+                                                                    "receiver": {
+                                                                        "type": "access",
+                                                                        "name": "libs",
+                                                                        "receiver": null
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "range": {
+                                        "startLine": 8,
+                                        "startColumn": 13,
+                                        "endLine": 8,
+                                        "endColumn": 79
+                                    }
+                                },
+                                "implementationClass": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": "AndroidLibraryPlugin",
+                                        "expression": "\"AndroidLibraryPlugin\""
+                                    },
+                                    "range": {
+                                        "startLine": 9,
+                                        "startColumn": 13,
+                                        "endLine": 9,
+                                        "endColumn": 57
+                                    }
+                                }
+                            },
+                            "hasLambda": true
                         },
                         {
                             "name": "register",
@@ -79,7 +166,81 @@
                                 "startColumn": 9,
                                 "endLine": 14,
                                 "endColumn": 10
-                            }
+                            },
+                            "assignedValues": {
+                                "id": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": null,
+                                        "expression": "libs.plugins.acme.android.library.compose.get().pluginId",
+                                        "structure": {
+                                            "type": "access",
+                                            "name": "pluginId",
+                                            "receiver": {
+                                                "type": "call",
+                                                "call": {
+                                                    "name": "get",
+                                                    "receiver": null,
+                                                    "arguments": [],
+                                                    "body": [],
+                                                    "assignments": {},
+                                                    "range": {
+                                                        "startLine": 12,
+                                                        "startColumn": 60,
+                                                        "endLine": 12,
+                                                        "endColumn": 65
+                                                    }
+                                                },
+                                                "receiver": {
+                                                    "type": "access",
+                                                    "name": "compose",
+                                                    "receiver": {
+                                                        "type": "access",
+                                                        "name": "library",
+                                                        "receiver": {
+                                                            "type": "access",
+                                                            "name": "android",
+                                                            "receiver": {
+                                                                "type": "access",
+                                                                "name": "acme",
+                                                                "receiver": {
+                                                                    "type": "access",
+                                                                    "name": "plugins",
+                                                                    "receiver": {
+                                                                        "type": "access",
+                                                                        "name": "libs",
+                                                                        "receiver": null
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "range": {
+                                        "startLine": 12,
+                                        "startColumn": 13,
+                                        "endLine": 12,
+                                        "endColumn": 74
+                                    }
+                                },
+                                "implementationClass": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": "AndroidLibraryComposePlugin",
+                                        "expression": "\"AndroidLibraryComposePlugin\""
+                                    },
+                                    "range": {
+                                        "startLine": 13,
+                                        "startColumn": 13,
+                                        "endLine": 13,
+                                        "endColumn": 64
+                                    }
+                                }
+                            },
+                            "hasLambda": true
                         },
                         {
                             "name": "register",
@@ -101,7 +262,36 @@
                                 "startColumn": 9,
                                 "endLine": 18,
                                 "endColumn": 10
-                            }
+                            },
+                            "assignedValues": {
+                                "id": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": "acme.android.app",
+                                        "expression": "\"acme.android.app\""
+                                    },
+                                    "range": {
+                                        "startLine": 16,
+                                        "startColumn": 13,
+                                        "endLine": 16,
+                                        "endColumn": 36
+                                    }
+                                },
+                                "implementationClass": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": "AppPlugin",
+                                        "expression": "\"AppPlugin\""
+                                    },
+                                    "range": {
+                                        "startLine": 17,
+                                        "startColumn": 13,
+                                        "endLine": 17,
+                                        "endColumn": 46
+                                    }
+                                }
+                            },
+                            "hasLambda": true
                         },
                         {
                             "name": "create",
@@ -123,7 +313,36 @@
                                 "startColumn": 9,
                                 "endLine": 22,
                                 "endColumn": 10
-                            }
+                            },
+                            "assignedValues": {
+                                "id": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": "acme.feature",
+                                        "expression": "\"acme.feature\""
+                                    },
+                                    "range": {
+                                        "startLine": 20,
+                                        "startColumn": 13,
+                                        "endLine": 20,
+                                        "endColumn": 32
+                                    }
+                                },
+                                "implementationClass": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": "com.acme.logic.FeaturePlugin",
+                                        "expression": "\"com.acme.logic.FeaturePlugin\""
+                                    },
+                                    "range": {
+                                        "startLine": 21,
+                                        "startColumn": 13,
+                                        "endLine": 21,
+                                        "endColumn": 65
+                                    }
+                                }
+                            },
+                            "hasLambda": true
                         },
                         {
                             "name": "register",
@@ -145,7 +364,36 @@
                                 "startColumn": 9,
                                 "endLine": 26,
                                 "endColumn": 10
-                            }
+                            },
+                            "assignedValues": {
+                                "id": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": "acme.lint",
+                                        "expression": "\"acme.lint\""
+                                    },
+                                    "range": {
+                                        "startLine": 24,
+                                        "startColumn": 13,
+                                        "endLine": 24,
+                                        "endColumn": 29
+                                    }
+                                },
+                                "implementationClass": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": "LintPlugin",
+                                        "expression": "\"LintPlugin\""
+                                    },
+                                    "range": {
+                                        "startLine": 25,
+                                        "startColumn": 13,
+                                        "endLine": 25,
+                                        "endColumn": 47
+                                    }
+                                }
+                            },
+                            "hasLambda": true
                         },
                         {
                             "name": "register",
@@ -167,7 +415,36 @@
                                 "startColumn": 9,
                                 "endLine": 30,
                                 "endColumn": 10
-                            }
+                            },
+                            "assignedValues": {
+                                "id": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": "acme.kmp.library",
+                                        "expression": "\"acme.kmp.library\""
+                                    },
+                                    "range": {
+                                        "startLine": 28,
+                                        "startColumn": 13,
+                                        "endLine": 28,
+                                        "endColumn": 36
+                                    }
+                                },
+                                "implementationClass": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": "KmpLibraryPlugin",
+                                        "expression": "\"KmpLibraryPlugin\""
+                                    },
+                                    "range": {
+                                        "startLine": 29,
+                                        "startColumn": 13,
+                                        "endLine": 29,
+                                        "endColumn": 53
+                                    }
+                                }
+                            },
+                            "hasLambda": true
                         },
                         {
                             "name": "register",
@@ -189,7 +466,36 @@
                                 "startColumn": 9,
                                 "endLine": 34,
                                 "endColumn": 10
-                            }
+                            },
+                            "assignedValues": {
+                                "id": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": "acme.flavors",
+                                        "expression": "\"acme.flavors\""
+                                    },
+                                    "range": {
+                                        "startLine": 32,
+                                        "startColumn": 13,
+                                        "endLine": 32,
+                                        "endColumn": 32
+                                    }
+                                },
+                                "implementationClass": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": "FlavorsPlugin",
+                                        "expression": "\"FlavorsPlugin\""
+                                    },
+                                    "range": {
+                                        "startLine": 33,
+                                        "startColumn": 13,
+                                        "endLine": 33,
+                                        "endColumn": 50
+                                    }
+                                }
+                            },
+                            "hasLambda": true
                         },
                         {
                             "name": "register",
@@ -211,7 +517,36 @@
                                 "startColumn": 9,
                                 "endLine": 38,
                                 "endColumn": 10
-                            }
+                            },
+                            "assignedValues": {
+                                "id": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": "acme.dynamic",
+                                        "expression": "\"acme.dynamic\""
+                                    },
+                                    "range": {
+                                        "startLine": 36,
+                                        "startColumn": 13,
+                                        "endLine": 36,
+                                        "endColumn": 32
+                                    }
+                                },
+                                "implementationClass": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": "DynamicPlugin",
+                                        "expression": "\"DynamicPlugin\""
+                                    },
+                                    "range": {
+                                        "startLine": 37,
+                                        "startColumn": 13,
+                                        "endLine": 37,
+                                        "endColumn": 50
+                                    }
+                                }
+                            },
+                            "hasLambda": true
                         },
                         {
                             "name": "register",
@@ -233,7 +568,36 @@
                                 "startColumn": 9,
                                 "endLine": 42,
                                 "endColumn": 10
-                            }
+                            },
+                            "assignedValues": {
+                                "id": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": "acme.aggregate",
+                                        "expression": "\"acme.aggregate\""
+                                    },
+                                    "range": {
+                                        "startLine": 40,
+                                        "startColumn": 13,
+                                        "endLine": 40,
+                                        "endColumn": 34
+                                    }
+                                },
+                                "implementationClass": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": "AggregatePlugin",
+                                        "expression": "\"AggregatePlugin\""
+                                    },
+                                    "range": {
+                                        "startLine": 41,
+                                        "startColumn": 13,
+                                        "endLine": 41,
+                                        "endColumn": 52
+                                    }
+                                }
+                            },
+                            "hasLambda": true
                         },
                         {
                             "name": "register",
@@ -255,7 +619,36 @@
                                 "startColumn": 9,
                                 "endLine": 46,
                                 "endColumn": 10
-                            }
+                            },
+                            "assignedValues": {
+                                "id": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": "acme.broken",
+                                        "expression": "\"acme.broken\""
+                                    },
+                                    "range": {
+                                        "startLine": 44,
+                                        "startColumn": 13,
+                                        "endLine": 44,
+                                        "endColumn": 31
+                                    }
+                                },
+                                "implementationClass": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": "MissingPlugin",
+                                        "expression": "\"MissingPlugin\""
+                                    },
+                                    "range": {
+                                        "startLine": 45,
+                                        "startColumn": 13,
+                                        "endLine": 45,
+                                        "endColumn": 50
+                                    }
+                                }
+                            },
+                            "hasLambda": true
                         }
                     ],
                     "assignments": {},
@@ -264,7 +657,8 @@
                         "startColumn": 5,
                         "endLine": 47,
                         "endColumn": 6
-                    }
+                    },
+                    "hasLambda": true
                 }
             ],
             "assignments": {},
@@ -273,7 +667,8 @@
                 "startColumn": 1,
                 "endLine": 48,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         }
     ]
 }

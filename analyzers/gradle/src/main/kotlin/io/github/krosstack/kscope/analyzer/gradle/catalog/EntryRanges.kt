@@ -58,10 +58,16 @@ internal class EntryRanges(private val text: String, private val lines: LineInde
         var index = from
         while (index < text.length && !endsValue(index, depth)) {
             depth += bracketDelta(text[index])
-            index = if (text[index] == '"' || text[index] == '\'') strings.after(index) else index + 1
+            index = when (text[index]) {
+                '"', '\'' -> strings.after(index)
+                '#' -> commentEnd(index)
+                else -> index + 1
+            }
         }
         return index
     }
+
+    private fun commentEnd(from: Int): Int = text.indexOf('\n', from).takeIf { it >= 0 } ?: text.length
 
     private fun endsValue(index: Int, depth: Int): Boolean = depth <= 0 && (text[index] == '\n' || text[index] == '#')
 

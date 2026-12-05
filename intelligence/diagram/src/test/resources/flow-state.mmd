@@ -1,0 +1,22 @@
+---
+title: "Flow of ForYouViewModel.updateTopicSelection"
+---
+flowchart TB
+  subgraph band_0[":app"]
+    b5("ForYouScreen")
+    b0{{"ForYouViewModel<br/>updateTopicSelection"}}:::selected
+    s0[/"ForYouViewModel<br/>topics"/]:::state
+  end
+  b5 --> b0
+  b5 -. reads .-> s0
+classDef selected stroke-width:3px
+classDef state stroke:blue
+%% key: rounded box = UI function
+%% key: hexagon = view model
+%% key: slanted box = property
+%% key: solid arrow = calls
+%% key: dotted arrow = reads
+%% key: heavy border = selection
+%% key: blue border = state
+%% 1 property of the state not drawn
+%% 1 property of the state not searched

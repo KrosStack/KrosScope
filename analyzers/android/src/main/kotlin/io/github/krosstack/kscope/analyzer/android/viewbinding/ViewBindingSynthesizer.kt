@@ -11,6 +11,7 @@ import io.github.krosstack.kscope.model.FactBatch
 import io.github.krosstack.kscope.model.Fingerprint
 import io.github.krosstack.kscope.model.Module
 import io.github.krosstack.kscope.model.OwnershipKind
+import io.github.krosstack.kscope.model.OwnershipUnit
 import io.github.krosstack.kscope.model.ProducerRef
 import io.github.krosstack.kscope.model.SourceSet
 import io.github.krosstack.kscope.model.SourceSetId
@@ -21,12 +22,11 @@ import io.github.krosstack.kscope.spi.FactSink
 import io.github.krosstack.kscope.spi.ProduceRequest
 import io.github.krosstack.kscope.spi.ProducerDescriptor
 import io.github.krosstack.kscope.spi.SurfaceSynthesizer
+import io.github.krosstack.kscope.spi.SynthesisResult
 import io.github.krosstack.kscope.spi.SyntheticSource
 import java.io.IOException
 
 internal const val VIEW_BINDING_FEATURE = "android.buildFeatures.viewBinding"
-
-private class ReadFile(val sourceSet: SourceSet, val name: String, val layout: ReadLayout, val qualifiers: String?)
 
 /**
  * Makes the Java stub of the binding class of each layout of the modules that turn view binding on, from the naming
@@ -36,7 +36,7 @@ private class ReadFile(val sourceSet: SourceSet, val name: String, val layout: R
  */
 internal class ViewBindingSynthesizer : SurfaceSynthesizer {
     override val descriptor = ProducerDescriptor(
-        producer = ProducerRef("kscope.android.view-binding", "0.1.1"),
+        producer = ProducerRef("kscope.android.view-binding", "0.1.6"),
         consumes = setOf(AndroidArtifactTypes.layout),
         capabilities = setOf(AnalyzerCapability.DECLARATIONS),
         granularity = OwnershipKind.MODULE,
@@ -44,24 +44,29 @@ internal class ViewBindingSynthesizer : SurfaceSynthesizer {
 
     private val reader = LayoutViewReader()
 
-    override fun synthesize(request: ProduceRequest, sink: FactSink): List<SyntheticSource> =
-        request.units.flatMap { unit ->
+    override fun synthesize(request: ProduceRequest, sink: FactSink): SynthesisResult {
+        val incomplete = mutableSetOf<OwnershipUnit>()
+        val sources = request.units.associate { unit ->
             val module = unit.module
             if (module == null || module.attributes[VIEW_BINDING_FEATURE] != "true") {
-                emptyList()
+                unit.owner to emptyList()
             } else {
                 val outcome = outcomeOf(module, unit, request)
                 sink.accept(FactBatch(descriptor.producer, unit.owner, Fingerprint(""), outcome.facts))
-                outcome.sources
+                if (outcome.incomplete) incomplete += unit.owner
+                unit.owner to outcome.sources
             }
         }
+        return SynthesisResult(sources, incomplete)
+    }
 
-    private class Outcome(val facts: List<Fact>, val sources: List<SyntheticSource>)
+    private class Outcome(val facts: List<Fact>, val sources: List<SyntheticSource>, val incomplete: Boolean = false)
 
     private fun outcomeOf(module: Module, unit: AnalysisUnit, request: ProduceRequest): Outcome {
         val namespace = module.androidNamespace?.takeIf(JavaNames::isPackage)
         if (namespace == null) return Outcome(listOf(unusable(module)), emptyList())
-        val files = unit.artifacts.mapNotNull { readFile(it, request) }
+        val failures = mutableListOf<Fact>()
+        val files = unit.artifacts.mapNotNull { readFile(it, request) { failures += unreadable(module, it) } }
         val bindable = files.mapNotNull { file ->
             (file.layout as? ReadLayout.Bindable)?.let {
                 LayoutFile(file.sourceSet, file.name, it.views, file.qualifiers)
@@ -76,21 +81,26 @@ internal class ViewBindingSynthesizer : SurfaceSynthesizer {
         val classes = plans.flatMap { it.classes }
         val skipped = files.map { it.sourceSet.id to it.name }.distinct().size - classes.size
         val facts = plans.flatMap { plan -> plan.classes.flatMap { BindingFacts(plan, it).facts() } } +
-            notes(module, classes, skipped)
+            notes(module, classes, skipped) + failures.distinct()
         val sources = plans.flatMap { plan -> plan.classes.map { sourceOf(plan, it) } }
-        return Outcome(facts, sources.sortedWith(compareBy({ it.virtualPath }, { it.sourceSet.value })))
+        return Outcome(
+            facts,
+            sources.sortedWith(compareBy({ it.virtualPath }, { it.sourceSet.value })),
+            incomplete = failures.isNotEmpty(),
+        )
     }
 
-    private fun readFile(artifact: Artifact, request: ProduceRequest): ReadFile? {
+    private fun readFile(artifact: Artifact, request: ProduceRequest, onUnreadable: () -> Unit): ReadLayoutFile? {
         val sourceSet = artifact.sourceSet?.let { sourceSetOf(it, request) }?.takeIf { it.role == SourceSetRole.MAIN }
         val location = ResourceLocations.of(artifact.ref.path.value)?.takeIf { it.isXml }
         if (sourceSet == null || location == null) return null
-        val layout = try {
-            reader.read(request.files.read(artifact.ref))
+        return try {
+            val layout = reader.read(request.files.read(artifact.ref))
+            ReadLayoutFile(sourceSet, location.baseName, layout, location.qualifiers)
         } catch (_: IOException) {
-            ReadLayout.Empty
+            onUnreadable()
+            null
         }
-        return ReadFile(sourceSet, location.baseName, layout, location.qualifiers)
     }
 
     private fun sourceSetOf(id: SourceSetId, request: ProduceRequest): SourceSet? =
@@ -108,6 +118,12 @@ internal class ViewBindingSynthesizer : SurfaceSynthesizer {
         DiagnosticSeverity.INFO,
         "android.viewbinding.namespace-unknown",
         "view binding is on but the module has no usable Android namespace; no binding classes are made",
+    )
+
+    private fun unreadable(module: Module, artifact: Artifact) = module.note(
+        DiagnosticSeverity.ERROR,
+        "android.viewbinding.unreadable",
+        "${artifact.ref.path.value} could not be read; binding synthesis is incomplete",
     )
 
     private fun notes(module: Module, classes: List<BindingClass>, skippedLayouts: Int): List<Fact> {

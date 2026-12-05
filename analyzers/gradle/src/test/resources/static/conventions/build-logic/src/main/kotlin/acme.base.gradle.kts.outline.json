@@ -31,7 +31,8 @@
                 "startColumn": 1,
                 "endLine": 3,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "dependencies",
@@ -64,7 +65,8 @@
                 "startColumn": 1,
                 "endLine": 7,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         }
     ]
 }

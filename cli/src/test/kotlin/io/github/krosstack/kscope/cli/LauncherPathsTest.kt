@@ -26,12 +26,20 @@ class LauncherPathsTest {
 
     private fun run(launcher: Path, vararg arguments: String): Pair<Int, String> {
         val command = listOf(launcher.toString()) + arguments
-        val builder = ProcessBuilder(command).redirectErrorStream(true)
+        val log = Files.createTempFile("kscope-launcher", ".log")
+        val builder = ProcessBuilder(command).redirectErrorStream(true).redirectOutput(log.toFile())
         builder.environment()["JAVA_HOME"] = System.getProperty("java.home")
         val process = builder.start()
-        val output = process.inputStream.readAllBytes().decodeToString()
-        check(process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)) { "The launcher did not finish: $output" }
-        return process.exitValue() to output
+        try {
+            val finished = process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            val output = Files.readAllBytes(log).decodeToString()
+            check(finished) { "The launcher did not finish: $output" }
+            return process.exitValue() to output
+        } finally {
+            process.descendants().forEach { it.destroyForcibly() }
+            process.destroyForcibly()
+            Files.deleteIfExists(log)
+        }
     }
 
     @Test

@@ -75,6 +75,32 @@
             ],
             "additionalProperties": false
         },
+        "io_github_krosstack_kscope_service_FailedUnitEntry": {
+            "type": "object",
+            "properties": {
+                "ownerKey": {
+                    "type": "string"
+                },
+                "ownerKind": {
+                    "type": "string"
+                },
+                "producer": {
+                    "type": "string"
+                },
+                "reasons": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            },
+            "required": [
+                "producer",
+                "ownerKind",
+                "ownerKey"
+            ],
+            "additionalProperties": false
+        },
         "io_github_krosstack_kscope_service_ScanResult": {
             "type": "object",
             "properties": {
@@ -83,6 +109,12 @@
                 },
                 "diagnostics": {
                     "$ref": "#/$defs/io_github_krosstack_kscope_service_DiagnosticSummary"
+                },
+                "failedUnits": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/io_github_krosstack_kscope_service_FailedUnitEntry"
+                    }
                 },
                 "indexLocation": {
                     "type": "string"

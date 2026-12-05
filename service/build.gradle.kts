@@ -27,6 +27,7 @@ dependencies {
     implementation(project(":intelligence:semantic"))
     implementation(project(":core:model"))
     implementation(project(":core:spi"))
+    testImplementation(testFixtures(project(":core:model")))
     implementation(project(":core:engine"))
     implementation(project(":analyzers:android"))
     implementation(project(":analyzers:compose"))
@@ -52,7 +53,11 @@ tasks.processResources {
 val integration = providers.gradleProperty("kscope.integration").orNull == "true"
 
 tasks.withType<Test>().configureEach {
-    inputs.files(fileTree(rootProject.layout.projectDirectory.dir("fixtures/reference-workspace")) { exclude("**/build/**", "**/.gradle/**", "**/.kscope/**", "**/.kotlin/**") })
+    inputs.files(
+        fileTree(
+            rootProject.layout.projectDirectory.dir("fixtures/reference-workspace"),
+        ) { exclude("**/build/**", "**/.gradle/**", "**/.kscope/**", "**/.kotlin/**") },
+    )
         .withPropertyName("referenceWorkspace").withPathSensitivity(PathSensitivity.RELATIVE)
     val workspaceFixture = rootProject.layout.projectDirectory.dir("fixtures/workspace-of-repositories")
     val workspaceOutputs = rootProject.layout.projectDirectory.file("benchmark/workspace/outputs.json")
@@ -65,14 +70,22 @@ tasks.withType<Test>().configureEach {
 tasks.test {
     environment("KSCOPE_COMPONENTS_HOME", layout.buildDirectory.dir("kscope-components-home").get().asFile.path)
     val semanticTestClasspath = sourceSets.test.get().runtimeClasspath
-    inputs.property("semanticComponent", providers.environmentVariable("KSCOPE_SEMANTIC_COMPONENT").orElse("absent"))
+    val semanticComponent = providers.environmentVariable("KSCOPE_SEMANTIC_COMPONENT")
+    inputs.property("semanticComponent", semanticComponent.orElse("absent"))
+    inputs.files(
+        semanticComponent.map { listOf(it) }.orElse(emptyList()),
+    ).withPropertyName("semanticComponentContents")
+        .withPathSensitivity(PathSensitivity.RELATIVE).optional(true)
     doFirst { systemProperty("kscope.semantic.test.classpath", semanticTestClasspath.asPath) }
     val workerClasspath = files(kotlinWorkerRuntime)
     inputs.files(workerClasspath).withPropertyName("kotlinWorkerClasspath").withNormalizer(ClasspathNormalizer::class)
     useJUnitPlatform {
         if (!integration) excludeTags("gradle-integration")
     }
-    systemProperty("kscope.fixture", rootProject.layout.projectDirectory.dir("fixtures/reference-workspace").asFile.path)
+    systemProperty(
+        "kscope.fixture",
+        rootProject.layout.projectDirectory.dir("fixtures/reference-workspace").asFile.path,
+    )
     doFirst { systemProperty("kscope.worker.kotlin.classpath", workerClasspath.asPath) }
 }
 

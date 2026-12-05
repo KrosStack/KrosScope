@@ -7,6 +7,8 @@ import io.github.krosstack.kscope.service.components.ComponentManifest
 import io.github.krosstack.kscope.service.components.ComponentPlatform
 import io.github.krosstack.kscope.service.components.ComponentState
 import io.github.krosstack.kscope.service.components.listing
+import io.github.krosstack.kscope.service.semantic.process.WorkerDeadlineExpired
+import io.github.krosstack.kscope.service.semantic.process.WorkerStartupFailure
 import io.github.krosstack.kscope.service.semantic.query.QueryDeadline
 import io.github.krosstack.kscope.service.settings.WorkspaceSettings
 import java.io.IOException
@@ -87,7 +89,6 @@ internal open class SemanticComponents(
         val admitted = if (deadline == null) budget.reserve() else budget.tryReserve()
         val reservation = when (val granted = admitted) {
             is OptionalProcessBudget.Reservation.Refused -> {
-                if (deadline == null) throw IOException(granted.reason)
                 return LazyWorkerProvider.Start.Refused(
                     WorkerEmbeddingProvider.QueryResult.Refused(
                         WorkerEmbeddingProvider.Refusal.MEMORY_BUSY,
@@ -102,12 +103,7 @@ internal open class SemanticComponents(
         try {
             deadline?.requireRemaining()
             val deadlines = WorkerDeadlines(startup = startup, absoluteQuery = deadline)
-            val provider = WorkerEmbeddingProvider(
-                layout.identity,
-                layout.command(),
-                deadlines,
-                diagnostics = diagnostics ?: System.err::println,
-            )
+            val provider = launch(layout, deadlines, diagnostics)
             started = true
             return LazyWorkerProvider.Started(provider, reservation::lost, provider::embedQuery) { closingDeadline ->
                 closeBoth(provider, reservation, closingDeadline)
@@ -115,6 +111,23 @@ internal open class SemanticComponents(
         } finally {
             if (!started) reservation.close()
         }
+    }
+
+    private fun launch(
+        layout: ComponentLayout,
+        deadlines: WorkerDeadlines,
+        diagnostics: ((String) -> Unit)?,
+    ): WorkerEmbeddingProvider = try {
+        WorkerEmbeddingProvider(
+            layout.identity,
+            layout.command(),
+            deadlines,
+            diagnostics = diagnostics ?: System.err::println,
+        )
+    } catch (failure: WorkerDeadlineExpired) {
+        throw failure
+    } catch (failure: IOException) {
+        throw WorkerStartupFailure(failure.message.orEmpty(), failure)
     }
 
     private fun closeBoth(

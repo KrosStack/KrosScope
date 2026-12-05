@@ -25,6 +25,7 @@ class DoctorSelfTestCommandTest {
         fixture.install(fixture.model.name)
         val result = DoctorCommand(fixture.directory).test(listOf("--workspace", root.toString()))
         assertEquals(0, result.statusCode)
+        assertEquals(true, fixture.stopped())
     }
 
     @Test
@@ -130,7 +131,7 @@ class DoctorSelfTestCommandTest {
 
     private companion object {
         const val REASON = "Native runtime could not initialize"
-        const val JDK_REQUIREMENT = "a JDK 17 whose bundled Microsoft Visual C++ runtime is 14.40 or newer, " +
-            "for example Temurin 17.0.21 or newer"
+        const val JDK_REQUIREMENT = "a JDK with a current Microsoft Visual C++ runtime, " +
+            "or install the current Visual C++ redistributable and remove old DLL copies from loader precedence"
     }
 }

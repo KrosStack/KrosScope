@@ -1,13 +1,6 @@
 package io.github.krosstack.kscope.diagram.emit
 
-private const val LABEL_LIMIT = 60
-
-public fun String.middleCut(): String = if (length <= LABEL_LIMIT) {
-    this
-} else {
-    take(LABEL_LIMIT / 2) + "…" + takeLast(LABEL_LIMIT / 2 - 1)
-}
-
+/** Escapes punctuation and control characters inside Mermaid labels. */
 public fun String.mermaidEscape(): String = map { character ->
     when {
         character.isISOControl() -> " "
@@ -16,6 +9,7 @@ public fun String.mermaidEscape(): String = map { character ->
     }
 }.joinToString("")
 
+/** Escapes quotes, backslashes and control characters inside DOT labels. */
 public fun String.dotEscape(): String = map { character ->
     when (character) {
         '\\' -> "\\\\"

@@ -8,6 +8,7 @@ internal class TelemetryAccumulator(private val context: ParseContext) {
     private var firstGoldRead: Milestone? = null
     private var firstGoldEdit: Milestone? = null
     private val root = context.workspaceRoot?.let(::slashed)?.trimEnd('/')
+    private val knownPaths = KnownPaths(context.knownFiles, root)
 
     var toolErrors = 0
         private set
@@ -62,14 +63,14 @@ internal class TelemetryAccumulator(private val context: ParseContext) {
 
     fun relativePath(rawPath: String): String {
         val path = slashed(rawPath)
-        val inside = root?.takeIf { path.startsWith("$it/", ignoreCase = true) }?.let { path.substring(it.length + 1) }
-        return inside ?: knownSuffix(path) ?: if (isAbsolute(path)) OUTSIDE else path.removePrefix("./")
+        val inside = root?.takeIf {
+            path.startsWith("$it/", ignoreCase = it.getOrNull(1) == ':' || it.startsWith("//"))
+        }
+            ?.let { path.substring(it.length + 1) }
+        return inside ?: knownPaths.aliasOf(path) ?: if (isAbsolute(path)) OUTSIDE else path.removePrefix("./")
     }
 
     private fun isAbsolute(path: String): Boolean = path.startsWith("/") || path.contains(":/")
-
-    private fun knownSuffix(path: String): String? =
-        context.knownFiles.filter { path.endsWith("/$it") }.maxByOrNull { it.length }
 
     companion object {
         const val OUTSIDE = "<outside-workspace>"

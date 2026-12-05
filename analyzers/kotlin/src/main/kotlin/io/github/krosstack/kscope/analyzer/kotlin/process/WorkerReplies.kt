@@ -42,6 +42,7 @@ internal object WorkerReplies {
     private fun requestIdOf(response: WorkerResponse): String? = when (response) {
         is WorkerResponse.Ready -> null
         is WorkerResponse.Batch -> response.requestId
+        is WorkerResponse.Progress -> response.requestId
         is WorkerResponse.Outline -> response.requestId
         is WorkerResponse.ApiDigest -> response.requestId
         is WorkerResponse.Completed -> response.requestId

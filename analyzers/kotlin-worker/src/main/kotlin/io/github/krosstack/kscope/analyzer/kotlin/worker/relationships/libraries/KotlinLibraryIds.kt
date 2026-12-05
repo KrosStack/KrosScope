@@ -1,5 +1,6 @@
 package io.github.krosstack.kscope.analyzer.kotlin.worker.relationships.libraries
 
+import com.intellij.psi.PsiMember
 import io.github.krosstack.kscope.model.DeclaredParameterType
 import io.github.krosstack.kscope.model.MethodDisambiguator
 import io.github.krosstack.kscope.model.SymbolDescriptor
@@ -29,6 +30,8 @@ private const val UNKNOWN_TYPE = "?"
  */
 internal class KotlinLibraryIds(private val session: KaSession) {
     fun idOf(symbol: KaDeclarationSymbol): SymbolId? = with(session) {
+        val javaDeclaration = symbol.psi as? PsiMember
+        if (javaDeclaration != null) return JavaLibraryIds.idOf(javaDeclaration)
         val descriptor = descriptorOf(symbol) ?: return null
         val origin = LibraryOrigins.of(symbol.containingModule)
         SymbolIdentity.library(origin.ecosystem, origin.coordinate, descriptor).toSymbolId()

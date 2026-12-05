@@ -17,6 +17,7 @@ class DeclarationAddressTest {
     private val service = Graphs.symbol(file, "p.Service", "kotlin.class", 3, Graphs.type("Service"))
     private val runString = Graphs.symbol(file, "p.Service.run", kotlin, 5, Graphs.method("Service", "run", "String"))
     private val runInt = Graphs.symbol(file, "p.Service.run", kotlin, 7, Graphs.method("Service", "run", "Int"))
+    private val solo = Graphs.symbol(file, "p.Service.solo", kotlin, 11, Graphs.method("Service", "solo", "Int"))
     private val javaMethod = "java.method"
     private val padString = Graphs.symbol(java, "p.Legacy.pad", javaMethod, 4, Graphs.method("Legacy", "pad", "String"))
     private val padLong = Graphs.symbol(java, "p.Legacy.pad", javaMethod, 4, Graphs.method("Legacy", "pad", "Long"))
@@ -25,7 +26,7 @@ class DeclarationAddressTest {
     private val plain = Graphs.symbol(java, "p.Legacy", "java.class", 3, Graphs.type("Legacy"))
 
     private val graph = FakeGraph(
-        symbols = listOf(service, runString, runInt, padString, padLong, constructor, plain),
+        symbols = listOf(service, runString, runInt, solo, padString, padLong, constructor, plain),
         artifacts = listOf(Graphs.artifact(file), Graphs.artifact(java, "java.source")),
     )
     private val resolver = GoldAddressResolver(graph)
@@ -55,6 +56,15 @@ class DeclarationAddressTest {
     fun `an overload that stays ambiguous is reported and not guessed`() {
         val unmapped = assertIs<AddressResolution.Unmapped>(resolver.resolve(address("p.Legacy.pad", 4, path = java)))
         assertEquals(UnmappedReason.AMBIGUOUS, unmapped.reason)
+    }
+
+    @Test
+    fun `a single candidate that contradicts the signature of the address is not the declaration`() {
+        val wrong = address("p.Service.solo", 11).copy(signature = "(String)")
+        val unmapped = assertIs<AddressResolution.Unmapped>(resolver.resolve(wrong))
+
+        assertEquals(UnmappedReason.NO_MATCHING_SYMBOL, unmapped.reason)
+        assertEquals(solo, resolved(address("p.Service.solo", 11).copy(signature = "(Int)")))
     }
 
     @Test

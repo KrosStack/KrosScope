@@ -66,6 +66,7 @@ private fun runLocalization(options: LocalizationOptions, print: (String) -> Uni
     val result = KrosScope.open(paths.workspace, measuredOpenOptions(index)).use { scope ->
         val scan = scope.scan()
         check(scan.diagnostics.errors == 0) { "Scan failed: ${scan.diagnostics.errors} errors" }
+        check(scan.failedUnits.isEmpty()) { "Scan left the index incomplete." }
         LocalizationBenchmark.run(scope, paths.workspace, tasks, heldOut)
     }
     val report = LocalizationReport.markdown(result)

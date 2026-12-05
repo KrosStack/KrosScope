@@ -30,10 +30,23 @@ to accompany a binary distribution are:
 - JLine (BSD 3-Clause): licenses/kotlin-compiler-jline-BSD-3-Clause.txt
 - Stax2 API (BSD 2-Clause): licenses/kotlin-compiler-stax2-api-BSD-2-Clause.txt
 - JDOM: licenses/kotlin-compiler-jdom.txt
+- PicoContainer API (BSD 3-Clause): licenses/kotlin-compiler-picocontainer-BSD-3-Clause.txt
 - the ANTLR 4 runtime and ASM (BSD 3-Clause): the same texts as for Groovy, licenses/groovy-antlr4-BSD-3-Clause.txt
   and licenses/groovy-asm-BSD-3-Clause.txt
 
 This product includes software developed by the JDOM Project (http://www.jdom.org/).
+
+--------------------------------------------------------------------------------
+Gradle wrapper (Apache License 2.0), in the reference workspace fixture
+
+The gradlew and gradlew.bat scripts and gradle/wrapper/gradle-wrapper.jar of fixtures/reference-workspace are the
+Gradle wrapper, Copyright 2015 the original authors of Gradle, and are not part of the fixture's original work.
+
+--------------------------------------------------------------------------------
+Material icons (Apache License 2.0), in the reference workspace fixture
+
+The flag path of ic_priority.xml in fixtures/reference-workspace and the check mark of its launcher icon follow
+the Material icons of Google LLC, which are licensed under the Apache License 2.0.
 
 --------------------------------------------------------------------------------
 SLF4J 2.0.17 (MIT)
@@ -77,3 +90,13 @@ THIRD-PARTY-LICENSES.md.
 ONNX Runtime 1.31.1 (MIT), in the optional semantic component
 
 Copyright (c) Microsoft Corporation. See licenses/onnxruntime-MIT.txt.
+
+--------------------------------------------------------------------------------
+CodeRankEmbed tokenizer (MIT), in the test resources of the semantic worker
+
+The file components/semantic-worker/src/test/resources/tokenizer.json is a copy of the tokenizer of the
+CodeRankEmbed model (revision 3c4b60807d71f79b43f3c4363786d9493691f8b1), which its authors license under the MIT
+licence. It is in the source tree only, not in the binary distribution. Its licence declaration and MIT permission
+text accompany this copy in licenses/CodeRankEmbed-MIT.txt, the same text supplied as LICENSE with the model download.
+The model repository at that revision declares the licence in its model card only: it holds no licence file and
+names no copyright holder, so there is no upstream copyright line to reproduce.

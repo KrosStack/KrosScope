@@ -1,5 +1,6 @@
 package io.github.krosstack.kscope.cli.serve.watch
 
+import io.github.krosstack.kscope.model.Fingerprint
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -53,6 +54,26 @@ class WatchFailureTest {
         assertFalse(clock.state.beginUpdate())
         clock.at(34)
         assertTrue(clock.state.beginUpdate())
+    }
+
+    @Test
+    fun `isolated observation failures between successful polls never stop the watcher`() {
+        var failing = false
+        var nanos = 0L
+        val state = WatchState(WatchSettings(), { nanos }, {
+            check(!failing) { "cannot list" }
+            Fingerprint("steady")
+        }, { false })
+        repeat(SEPARATE_FAILURES) {
+            failing = true
+            nanos += java.util.concurrent.TimeUnit.SECONDS.toNanos(LONG_PAUSE_SECONDS)
+            state.poll()
+            failing = false
+            nanos += java.util.concurrent.TimeUnit.SECONDS.toNanos(LONG_PAUSE_SECONDS)
+            state.poll()
+        }
+
+        assertFalse(state.stopped)
     }
 
     @Test
@@ -126,5 +147,56 @@ class WatchFailureTest {
         }
         assertTrue(state.stopped)
         assertEquals(WatchReason.STOPPED, state.reason())
+    }
+
+    @Test
+    fun `successful polls reset observation failures after a scan failure`() {
+        var failing = false
+        var nanos = 0L
+        val state = WatchState(WatchSettings(), { nanos }, {
+            check(!failing) { "cannot list" }
+            Fingerprint("changed")
+        }, { false })
+        state.updateCompleted(1, false)
+        repeat(4) {
+            failing = true
+            nanos += java.util.concurrent.TimeUnit.SECONDS.toNanos(LONG_PAUSE_SECONDS)
+            state.poll()
+            failing = false
+            nanos += java.util.concurrent.TimeUnit.SECONDS.toNanos(LONG_PAUSE_SECONDS)
+            state.poll()
+        }
+
+        assertFalse(state.stopped)
+        assertEquals(WatchReason.RETRY, state.reason())
+        repeat(4) { state.updateCompleted(1, false) }
+        assertTrue(state.stopped)
+    }
+
+    @Test
+    fun `observation recovery preserves the independent scan backoff`() {
+        var failing = false
+        var nanos = 0L
+        val state = WatchState(WatchSettings(), { nanos }, {
+            check(!failing) { "cannot list" }
+            Fingerprint("changed")
+        }, { false })
+        state.poll()
+        state.updateCompleted(1, false)
+        failing = true
+        nanos = java.util.concurrent.TimeUnit.SECONDS.toNanos(1)
+        state.poll()
+        failing = false
+        nanos = java.util.concurrent.TimeUnit.SECONDS.toNanos(11)
+        state.poll()
+        nanos = java.util.concurrent.TimeUnit.SECONDS.toNanos(14)
+        state.poll()
+
+        assertTrue(state.beginUpdate())
+    }
+
+    private companion object {
+        const val SEPARATE_FAILURES = 6
+        const val LONG_PAUSE_SECONDS = 1_000L
     }
 }

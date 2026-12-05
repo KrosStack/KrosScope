@@ -1,42 +1,12 @@
 package io.github.krosstack.kscope.analyzer.jni.loads
 
 import io.github.krosstack.kscope.analyzer.jni.lexing.SourceToken
-import io.github.krosstack.kscope.analyzer.jni.lexing.TokenKind
 import io.github.krosstack.kscope.analyzer.jni.lexing.afterBalanced
 import io.github.krosstack.kscope.model.TextRange
 
-private const val WINDOW = 6
-private const val ARGUMENT = 4
-private const val AFTER_ARGUMENT = 5
 private const val TRIPLE_QUOTE = "\"\"\""
 private val hint = Regex("\\bload(Library)?\\b")
-private val templateReference = Regex("[$][A-Za-z_{]")
-private val escapedCharacter = Regex("\\\\([\\\\\"'])")
-
-/**
- * One way to load a library: `System.loadLibrary("name")`, and what may follow its string argument. Kotlin also allows
- * a trailing comma before the closing parenthesis.
- */
-private class LoadForm(
-    val owner: String,
-    val method: String,
-    val terminators: Set<String>,
-    val isPath: Boolean = false,
-) {
-    val call = "$owner.$method"
-
-    fun matches(window: List<SourceToken>, dialect: JvmDialect): Boolean {
-        if (window.size < WINDOW) return false
-        val isCall = window[0].isIdentifier(owner) && window[1].isPunctuation(".") && window[2].isIdentifier(method)
-        val isArgument = window[3].isPunctuation("(") && window[ARGUMENT].kind == TokenKind.STRING
-        val isEnd = terminators.any(window[AFTER_ARGUMENT]::isPunctuation) || hasTrailingComma(window, dialect)
-        return isCall && isArgument && isEnd
-    }
-
-    private fun hasTrailingComma(window: List<SourceToken>, dialect: JvmDialect): Boolean =
-        dialect == JvmDialect.KOTLIN && window.size > WINDOW && window[AFTER_ARGUMENT].isPunctuation(",") &&
-            window[WINDOW].isPunctuation(")")
-}
+private val templateReference = Regex("[$][\\p{L}_{]")
 
 private val forms = listOf(
     LoadForm("System", "loadLibrary", setOf(")")),
@@ -60,9 +30,9 @@ internal class LoadCallScanner(private val text: String, private val dialect: Jv
     }
 
     private fun callAt(tokens: List<SourceToken>, index: Int): LoadCall? {
-        val window = tokens.subList(index, minOf(index + WINDOW + 1, tokens.size))
+        val window = tokens.subList(index, minOf(index + LOAD_CALL_WINDOW + 1, tokens.size))
         val form = forms.firstOrNull { it.matches(window, dialect) }
-        val argument = form?.let { valueOf(window[ARGUMENT].text) }
+        val argument = form?.let { valueOf(window[LOAD_ARGUMENT_INDEX].text) }
         if (form == null || argument.isNullOrBlank()) return null
         val close = tokens[tokens.afterBalanced(index + 3, "(", ")") - 1].range
         val start = window.first().range
@@ -70,21 +40,24 @@ internal class LoadCallScanner(private val text: String, private val dialect: Jv
             library = if (form.isPath) libraryOfFile(argument) else argument,
             argument = argument,
             call = form.call,
-            argumentRange = window[ARGUMENT].range,
+            argumentRange = window[LOAD_ARGUMENT_INDEX].range,
             declaration = TextRange(start.startLine, start.startColumn, close.endLine, close.endColumn),
         )
     }
 
     private fun valueOf(literal: String): String? {
         val quotes = if (literal.startsWith(TRIPLE_QUOTE)) TRIPLE_QUOTE.length else 1
-        val isClosed = literal.startsWith("\"") && literal.length >= 2 * quotes && literal.endsWith("\"".repeat(quotes))
+        val isClosed = isClosed(literal, quotes)
         val body = literal.substring(quotes, maxOf(quotes, literal.length - quotes))
-        val isBuilt = dialect.hasTemplates && templateReference.containsMatchIn(body)
         val isRaw = quotes > 1 && !dialect.escapesInTextBlocks
         return when {
-            !isClosed || isBuilt -> null
-            isRaw -> body
-            else -> body.replace(escapedCharacter, "$1")
+            !isClosed -> null
+            isRaw -> body.takeUnless { dialect.hasTemplates && templateReference.containsMatchIn(it) }
+            quotes > 1 -> JavaTextBlock.valueOf(body)?.let { LiteralDecoder.decode(it, dialect.hasTemplates) }
+            else -> LiteralDecoder.decode(body, dialect.hasTemplates)
         }
     }
+
+    private fun isClosed(literal: String, quotes: Int): Boolean =
+        literal.startsWith("\"") && literal.length >= 2 * quotes && literal.endsWith("\"".repeat(quotes))
 }

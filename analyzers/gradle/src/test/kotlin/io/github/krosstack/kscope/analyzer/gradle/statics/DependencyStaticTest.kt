@@ -38,6 +38,36 @@ class DependencyStaticTest {
             .map { Triple(it.attributes["configuration"], it.target(), it.attributes["version"]) }
 
     @Test
+    fun `static processor project edges retain their build dependency and identify their role`() {
+        StaticWorkspace("dependencies-groovy").use { tree ->
+            tree.write(
+                "app/build.gradle",
+                """
+                plugins { id 'java-library' }
+                dependencies {
+                    kapt project(':core')
+                    ksp project(':core')
+                    annotationProcessor project(':core')
+                    implementation project(':core')
+                }
+                """.trimIndent(),
+            )
+            val edges = tree.provided().edgesOf(":app")
+
+            assertEquals(
+                mapOf(
+                    "kapt" to "processor",
+                    "ksp" to "processor",
+                    "annotationProcessor" to "processor",
+                    "implementation" to null,
+                ),
+                edges.associate { it.attributes.getValue("configuration") to it.attributes["gradle.dependency.role"] },
+            )
+            assertEquals(List(4) { "tasktide//:core" }, edges.map { it.target() })
+        }
+    }
+
+    @Test
     fun `every dependency form of a module becomes an edge with its configuration and version`() {
         assertEquals(
             listOf(
@@ -51,6 +81,7 @@ class DependencyStaticTest {
                 Triple("compileOnly", "maven:javax.inject:javax.inject", "1"),
                 Triple("annotationProcessor", "maven:com.google.dagger:dagger-compiler", "2.51"),
                 Triple("implementation", "file:app/libs/local.jar", null),
+                Triple("implementation", "unresolved:compose.desktop.currentOs", null),
                 Triple("implementation", "unresolved::missing", null),
                 Triple("testImplementation", "maven:junit:junit", "4.13.2"),
                 Triple("testImplementation", "maven:org.jetbrains.kotlin:kotlin-test", "2.4.20"),

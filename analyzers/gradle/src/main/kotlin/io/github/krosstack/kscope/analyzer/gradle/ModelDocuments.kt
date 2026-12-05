@@ -30,8 +30,8 @@ internal data class KotlinTargetDocument(
 @Serializable
 internal data class KotlinSourceSetDocument(
     val name: String,
-    val kotlinDirs: List<String> = emptyList(),
-    val resourceDirs: List<String> = emptyList(),
+    val kotlinDirs: List<String>? = null,
+    val resourceDirs: List<String>? = null,
     val dependsOn: List<String> = emptyList(),
 )
 
@@ -80,8 +80,8 @@ internal data class AndroidDocument(
 @Serializable
 internal data class JavaSourceSetDocument(
     val name: String,
-    val javaDirs: List<String> = emptyList(),
-    val resourceDirs: List<String> = emptyList(),
+    val javaDirs: List<String>? = null,
+    val resourceDirs: List<String>? = null,
 )
 
 @Serializable
@@ -116,7 +116,11 @@ internal data class DependenciesDocument(
 )
 
 @Serializable
-internal data class SqldelightDatabaseDocument(val name: String, val packageName: String? = null)
+internal data class SqldelightDatabaseDocument(
+    val name: String,
+    val packageName: String? = null,
+    val srcDirs: List<String> = emptyList(),
+)
 
 @Serializable
 internal data class ComposeResourcesDocument(

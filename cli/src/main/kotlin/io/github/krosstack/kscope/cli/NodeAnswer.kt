@@ -3,11 +3,12 @@ package io.github.krosstack.kscope.cli
 import com.github.ajalt.clikt.core.CliktCommand
 import com.github.ajalt.clikt.core.ProgramResult
 import io.github.krosstack.kscope.cli.lookup.IndexNotes
+import io.github.krosstack.kscope.cli.lookup.askedFrom
+import io.github.krosstack.kscope.cli.lookup.choiceValues
+import io.github.krosstack.kscope.cli.lookup.declarationTable
 import io.github.krosstack.kscope.cli.lookup.parentIndex
 import io.github.krosstack.kscope.cli.output.echoResult
-import io.github.krosstack.kscope.cli.text.format.Column
 import io.github.krosstack.kscope.cli.text.format.NodeLabels
-import io.github.krosstack.kscope.cli.text.format.Table
 import io.github.krosstack.kscope.model.SymbolId
 import io.github.krosstack.kscope.model.WorkspaceLocations
 import io.github.krosstack.kscope.service.KrosScope
@@ -28,22 +29,30 @@ internal sealed interface NodeAnswer<out T> {
         val chosenIn: String? = null,
     ) : NodeAnswer<T>
 
-    class Ambiguous(val resolution: NodeResolution, val level: ScanLevel?) : NodeAnswer<Nothing>
+    class Ambiguous(val resolution: NodeResolution, val level: ScanLevel?, val values: Map<String, String>) :
+        NodeAnswer<Nothing>
 }
 
 /** Resolves [query] to one node and asks [ask] about it; several candidates are returned for the caller to report. */
-internal fun <T> KrosScope.answerAbout(query: String, askedFrom: String?, ask: (String) -> T): NodeAnswer<T> {
+internal fun <T> KrosScope.answerAbout(query: String, options: ResolvedOptions, ask: (String) -> T): NodeAnswer<T> {
     requireIndex()
-    return answerAbout(resolveNode(query, askedFrom), ask)
+    return answerAbout(resolveNode(query, options.askedFrom()), options, ask)
 }
 
-internal fun <T> KrosScope.answerAbout(resolution: NodeResolution, ask: (String) -> T): NodeAnswer<T> =
-    if (resolution.candidates.size > 1) {
-        NodeAnswer.Ambiguous(resolution, indexLevel())
-    } else {
-        val answer = ask(resolution.candidates.single())
-        NodeAnswer.Found(answer, workspaceLocations(), indexLevel(), resolution.chosenIn)
-    }
+internal fun <T> KrosScope.answerAbout(
+    resolution: NodeResolution,
+    options: ResolvedOptions,
+    ask: (String) -> T,
+): NodeAnswer<T> = if (resolution.candidates.size > 1) {
+    NodeAnswer.Ambiguous(
+        resolution,
+        indexLevel(),
+        choiceValues(resolution.candidates, options),
+    )
+} else {
+    val answer = ask(resolution.candidates.single())
+    NodeAnswer.Found(answer, workspaceLocations(), indexLevel(), resolution.chosenIn)
+}
 
 internal fun CliktCommand.noteChoice(answer: NodeAnswer<*>, name: String, options: ResolvedOptions) {
     val repository = (answer as? NodeAnswer.Found)?.chosenIn ?: return
@@ -61,17 +70,23 @@ internal fun CliktCommand.reportAmbiguity(
         val index = options.parentIndex()
         echoResult(ServiceJson.encode(resolution, ambiguous.level, index, search = origin), options.format)
     } else {
-        echo(ambiguityText(resolution))
+        echo(ambiguityText(ambiguous))
     }
     throw ProgramResult(ExitCodes.USAGE)
 }
 
-private fun ambiguityText(resolution: NodeResolution): String {
-    val table = Table(listOf(Column("name"), Column("pass this to choose it")))
-    resolution.candidates.forEach { table.row(NodeLabels.symbol(SymbolId(it)), it) }
+private fun ambiguityText(ambiguous: NodeAnswer.Ambiguous): String {
+    val resolution = ambiguous.resolution
+    val candidates = resolution.candidates.map { NodeLabels.symbol(SymbolId(it)) to ambiguous.values.getValue(it) }
+    val table = declarationTable(candidates)
+    val closing = if (ambiguous.values.any { (id, value) -> id == value }) {
+        "Run the command again with one of these values, or with path:line to pick by location."
+    } else {
+        "Run the command again with one of these values."
+    }
     return (
         listOf("\"${resolution.requested}\" is ambiguous: ${resolution.candidates.size} declarations match.") +
             table.render() +
-            "Run the command again with one of these values, or with path:line to pick by location."
+            closing
         ).joinToString("\n")
 }

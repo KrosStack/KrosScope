@@ -60,8 +60,11 @@ internal class WorkerChannel(
     }
 
     init {
-        pump("stdout", process.inputStream, ::acceptOutput, ::rejectOverlongOutput) { answers.put(Answer.Closed) }
-        pump("stderr", process.errorStream, ::acceptDiagnostic, ::acceptDiagnostic) {}
+        val diagnostics = pump("stderr", process.errorStream, ::acceptDiagnostic, ::acceptDiagnostic) {}
+        pump("stdout", process.inputStream, ::acceptOutput, ::rejectOverlongOutput) {
+            diagnostics.join(DRAIN_MILLIS)
+            answers.put(Answer.Closed)
+        }
     }
 
     /** Writes [request] and waits at most [timeout] for the worker to take all of it. */
@@ -133,17 +136,16 @@ internal class WorkerChannel(
         onLine: (String) -> Unit,
         onOverlong: (String) -> Unit,
         onEnd: () -> Unit,
-    ) {
-        thread(isDaemon = true, name = "kscope-kotlin-worker-$name") {
-            runCatching { BoundedLines(stream.reader(Charsets.UTF_8), maxLine).forEachLine(onLine, onOverlong) }
-            onEnd()
-        }
+    ): Thread = thread(isDaemon = true, name = "kscope-kotlin-worker-$name") {
+        runCatching { BoundedLines(stream.reader(Charsets.UTF_8), maxLine).forEachLine(onLine, onOverlong) }
+        onEnd()
     }
 
     companion object {
         /** A message holds a few hundred facts, far below this; the limit stops a runaway line filling the heap. */
         const val MAX_LINE = 64 * 1024 * 1024
         private const val MESSAGE_START = "{"
+        private const val DRAIN_MILLIS = 2_000L
         private const val RECENT_LINES = 5
         private const val UNREADABLE_PREVIEW = 200
     }

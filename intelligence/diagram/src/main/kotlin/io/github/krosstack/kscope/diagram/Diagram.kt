@@ -2,7 +2,7 @@ package io.github.krosstack.kscope.diagram
 
 import kotlinx.serialization.Serializable
 
-/** Title counts refer to original scoped nodes; synthetic state summaries do not consume that count. */
+/** The requested picture, including its key and counts of what it leaves out. */
 @Serializable
 public data class Diagram(
     public val kind: DiagramKind,

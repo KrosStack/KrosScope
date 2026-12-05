@@ -82,9 +82,11 @@ class IndexOutlineReaderTest {
         }
 
     @Test
-    fun `a file that is not a database is damaged`() = TempDirectory().use { directory ->
-        val file = directory.path.resolve("index.db").also { Files.writeString(it, "not a database") }
+    fun `a file that is not a database is damaged`() {
+        TempDirectory().use { directory ->
+            val file = directory.path.resolve("index.db").also { Files.writeString(it, "not a database") }
 
-        assertIs<IndexState.Damaged>(assertIs<IndexRead.Unusable>(IndexOutlineReader.read(file)).state)
+            assertIs<IndexState.Damaged>(assertIs<IndexRead.Unusable>(IndexOutlineReader.read(file)).state)
+        }
     }
 }

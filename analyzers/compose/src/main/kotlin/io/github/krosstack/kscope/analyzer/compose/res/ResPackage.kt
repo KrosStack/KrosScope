@@ -21,6 +21,8 @@ internal class ResPackage(val name: String, val isExplicit: Boolean)
  */
 internal object ResPackages {
     fun of(module: Module): ResPackage? {
+        val unresolvedGroup = PACKAGE_ATTRIBUTE !in module.attributes && GROUP_ATTRIBUTE in module.unresolvedSettings
+        if (PACKAGE_ATTRIBUTE in module.unresolvedSettings || unresolvedGroup) return null
         val explicit = module.attributes[PACKAGE_ATTRIBUTE]?.takeIf { it.isNotBlank() }
         val name = explicit ?: derivedName(module)
         return if (KotlinNames.isPackage(name)) ResPackage(name, isExplicit = explicit != null) else null

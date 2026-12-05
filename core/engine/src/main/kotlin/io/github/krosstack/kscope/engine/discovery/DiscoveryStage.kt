@@ -4,7 +4,6 @@ import io.github.krosstack.kscope.engine.detector.ArtifactClassifier
 import io.github.krosstack.kscope.engine.discovery.roots.OutputRootInventory
 import io.github.krosstack.kscope.engine.discovery.roots.RepositoryFiles
 import io.github.krosstack.kscope.engine.discovery.roots.RootDirectories
-import io.github.krosstack.kscope.engine.scope.PatternNotices
 import io.github.krosstack.kscope.engine.scope.ScanScope
 import io.github.krosstack.kscope.engine.scope.ScopeFilter
 import io.github.krosstack.kscope.model.Artifact
@@ -23,13 +22,14 @@ internal class Inventory(
 )
 
 internal class DiscoveryStage(
-    private val root: Path,
+    checkout: WorkspaceRepository,
     private val lister: FileLister,
     private val detectors: List<ArtifactDetector>,
-    private val scope: ScanScope = ScanScope.ALL,
+    scope: ScanScope = ScanScope.ALL,
     private val excludesSettingsFile: Boolean = true,
 ) {
-    private val filter = ScopeFilter(scope)
+    private val root: Path = checkout.root
+    private val filter = ScopeFilter(scope, checkout.directory.value)
     private val artifactFactory = ArtifactFactory(ArtifactClassifier(detectors, root))
 
     fun inventory(repository: Repository): Inventory {
@@ -54,10 +54,13 @@ internal class DiscoveryStage(
         val outputs = OutputRootInventory(detectors, RepositoryFiles(root), directories, filter)
         val merged = outputs.merge(repository, generated)
         val artifacts = merged.artifacts.map { if (marksGenerated(it)) it.copy(generated = SETTINGS_GENERATED) else it }
-        val unmatched = PatternNotices.forListing(scope, merged.candidates) +
-            PatternNotices.forGenerated(scope, artifacts.map { it.ref.path.value })
-        return Inventory(artifacts, merged.notices + unmatched, merged.candidates)
+        return Inventory(artifacts, merged.notices, merged.candidates)
     }
+
+    fun listedWorkspacePaths(inventory: Inventory): List<String> = inventory.candidates.map(filter::workspacePath)
+
+    fun artifactWorkspacePaths(inventory: Inventory): List<String> =
+        inventory.artifacts.map { filter.workspacePath(it.ref.path.value) }
 
     private fun marksGenerated(artifact: Artifact) =
         artifact.generated == null && filter.marksGenerated(artifact.ref.path.value)

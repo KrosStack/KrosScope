@@ -50,7 +50,8 @@
                 "startColumn": 1,
                 "endLine": 4,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "kotlin",
@@ -64,7 +65,12 @@
                         {
                             "name": null,
                             "literal": "17",
-                            "expression": "17"
+                            "expression": "17",
+                            "structure": {
+                                "type": "literal",
+                                "value": "17",
+                                "kind": "NUMBER"
+                            }
                         }
                     ],
                     "body": [],
@@ -109,7 +115,46 @@
                         "startColumn": 5,
                         "endLine": 15,
                         "endColumn": 6
-                    }
+                    },
+                    "assignedValues": {
+                        "compileSdk": {
+                            "value": {
+                                "name": null,
+                                "literal": "36",
+                                "expression": "36",
+                                "structure": {
+                                    "type": "literal",
+                                    "value": "36",
+                                    "kind": "NUMBER"
+                                }
+                            },
+                            "range": {
+                                "startLine": 13,
+                                "startColumn": 9,
+                                "endLine": 13,
+                                "endColumn": 24
+                            }
+                        },
+                        "minSdk": {
+                            "value": {
+                                "name": null,
+                                "literal": "24",
+                                "expression": "24",
+                                "structure": {
+                                    "type": "literal",
+                                    "value": "24",
+                                    "kind": "NUMBER"
+                                }
+                            },
+                            "range": {
+                                "startLine": 14,
+                                "startColumn": 9,
+                                "endLine": 14,
+                                "endColumn": 20
+                            }
+                        }
+                    },
+                    "hasLambda": true
                 },
                 {
                     "name": "compilerOptions",
@@ -142,7 +187,8 @@
                         "startColumn": 5,
                         "endLine": 19,
                         "endColumn": 6
-                    }
+                    },
+                    "hasLambda": true
                 },
                 {
                     "name": "sourceSets",
@@ -161,7 +207,50 @@
                                         {
                                             "name": null,
                                             "literal": null,
-                                            "expression": "catalog.findLibrary(\"kotlin-test\").get()"
+                                            "expression": "catalog.findLibrary(\"kotlin-test\").get()",
+                                            "structure": {
+                                                "type": "call",
+                                                "call": {
+                                                    "name": "get",
+                                                    "receiver": null,
+                                                    "arguments": [],
+                                                    "body": [],
+                                                    "assignments": {},
+                                                    "range": {
+                                                        "startLine": 23,
+                                                        "startColumn": 63,
+                                                        "endLine": 23,
+                                                        "endColumn": 68
+                                                    }
+                                                },
+                                                "receiver": {
+                                                    "type": "call",
+                                                    "call": {
+                                                        "name": "findLibrary",
+                                                        "receiver": null,
+                                                        "arguments": [
+                                                            {
+                                                                "name": null,
+                                                                "literal": "kotlin-test",
+                                                                "expression": "\"kotlin-test\""
+                                                            }
+                                                        ],
+                                                        "body": [],
+                                                        "assignments": {},
+                                                        "range": {
+                                                            "startLine": 23,
+                                                            "startColumn": 36,
+                                                            "endLine": 23,
+                                                            "endColumn": 62
+                                                        }
+                                                    },
+                                                    "receiver": {
+                                                        "type": "access",
+                                                        "name": "catalog",
+                                                        "receiver": null
+                                                    }
+                                                }
+                                            }
                                         }
                                     ],
                                     "body": [],
@@ -180,7 +269,50 @@
                                         {
                                             "name": null,
                                             "literal": null,
-                                            "expression": "catalog.findLibrary(\"kotlinx-coroutines-test\").get()"
+                                            "expression": "catalog.findLibrary(\"kotlinx-coroutines-test\").get()",
+                                            "structure": {
+                                                "type": "call",
+                                                "call": {
+                                                    "name": "get",
+                                                    "receiver": null,
+                                                    "arguments": [],
+                                                    "body": [],
+                                                    "assignments": {},
+                                                    "range": {
+                                                        "startLine": 24,
+                                                        "startColumn": 75,
+                                                        "endLine": 24,
+                                                        "endColumn": 80
+                                                    }
+                                                },
+                                                "receiver": {
+                                                    "type": "call",
+                                                    "call": {
+                                                        "name": "findLibrary",
+                                                        "receiver": null,
+                                                        "arguments": [
+                                                            {
+                                                                "name": null,
+                                                                "literal": "kotlinx-coroutines-test",
+                                                                "expression": "\"kotlinx-coroutines-test\""
+                                                            }
+                                                        ],
+                                                        "body": [],
+                                                        "assignments": {},
+                                                        "range": {
+                                                            "startLine": 24,
+                                                            "startColumn": 36,
+                                                            "endLine": 24,
+                                                            "endColumn": 74
+                                                        }
+                                                    },
+                                                    "receiver": {
+                                                        "type": "access",
+                                                        "name": "catalog",
+                                                        "receiver": null
+                                                    }
+                                                }
+                                            }
                                         }
                                     ],
                                     "body": [],
@@ -199,7 +331,8 @@
                                 "startColumn": 9,
                                 "endLine": 25,
                                 "endColumn": 10
-                            }
+                            },
+                            "hasLambda": true
                         }
                     ],
                     "assignments": {},
@@ -208,7 +341,8 @@
                         "startColumn": 5,
                         "endLine": 26,
                         "endColumn": 6
-                    }
+                    },
+                    "hasLambda": true
                 }
             ],
             "assignments": {},
@@ -217,7 +351,8 @@
                 "startColumn": 1,
                 "endLine": 27,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         }
     ]
 }

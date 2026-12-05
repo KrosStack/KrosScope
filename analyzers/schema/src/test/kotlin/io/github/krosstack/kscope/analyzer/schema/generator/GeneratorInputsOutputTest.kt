@@ -56,12 +56,15 @@ class GeneratorInputsOutputTest {
     }
 
     @Test
-    fun `a request with no unit gets no batch`() = tasktide().use {
-        val request = ProduceRequest(emptyList(), it.model, it.files, emptyList())
-        val batches = mutableListOf<Any>()
+    fun `a request with no unit gets no batch`() {
+        tasktide().use {
+            val request = ProduceRequest(emptyList(), it.model, it.files, emptyList())
+            val batches = mutableListOf<Any>()
 
-        assertEquals(emptyList(), GeneratorInputSynthesizer().synthesize(request) { batch -> batches += batch })
-        assertEquals(emptyList(), batches)
+            val result = GeneratorInputSynthesizer().synthesize(request) { batch -> batches += batch }
+            assertEquals(emptyMap(), result.sourcesByOwner)
+            assertEquals(emptyList(), batches)
+        }
     }
 
     @Test

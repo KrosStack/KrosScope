@@ -29,7 +29,7 @@ internal class AnalysisModulePlanner {
         val modules = groups.sortedBy { it.name }.map { group ->
             workerModule(group, wirings.getValue(group), graph.refined(group), input, synthetic)
         }
-        val reach = reachOf(wirings, GroupWiring(layouts, graph, edges.withoutHeuristic()))
+        val reach = reachOf(wirings, GroupWiring(layouts, graph, edges.withoutHeuristic()), edges.hasInformation)
         return AnalysisPlan(
             modules,
             dependenciesAssumed = !edges.hasInformation,
@@ -38,9 +38,13 @@ internal class AnalysisModulePlanner {
         )
     }
 
-    private fun reachOf(wirings: Map<SourceSetGroup, Wiring>, sure: GroupWiring): HeuristicReach {
+    private fun reachOf(wirings: Map<SourceSetGroup, Wiring>, sure: GroupWiring, isInformed: Boolean): HeuristicReach {
         val bySourceSet = wirings.flatMap { (group, wiring) ->
-            val heuristic = modulesOf(wiring) - modulesOf(sure.wiringOf(group))
+            val heuristic = if (isInformed) {
+                modulesOf(wiring) - modulesOf(sure.wiringOf(group))
+            } else {
+                modulesOf(wiring) - group.module
+            }
             group.ids.map { it to heuristic }
         }
         return HeuristicReach(bySourceSet.toMap())

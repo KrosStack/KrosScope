@@ -44,7 +44,7 @@ public class KotlinSyntaxProducer private constructor(
         if (units.isEmpty()) return
         val sources = ConsumedSources(request, DESCRIPTOR.consumes.map { it.id }.toSet())
         val plan = AnalysisModulePlanner().plan(sources.planInput())
-        when (val start = launcher.start(workerOutput)) {
+        when (val start = launcher.start(onDiagnostic = workerOutput)) {
             is WorkerStart.Unavailable -> units.forEach {
                 val message = "The Kotlin worker is unavailable: ${start.reason}"
                 sink.accept(failureOf(it, plan, WorkerDiagnostics.UNAVAILABLE, message))
@@ -82,7 +82,7 @@ public class KotlinSyntaxProducer private constructor(
 
     private companion object {
         val DESCRIPTOR = ProducerDescriptor(
-            producer = ProducerRef("kscope.analyzer.kotlin.syntax", "0.1.0"),
+            producer = ProducerRef("kscope.analyzer.kotlin.syntax", "0.1.5"),
             consumes = setOf(
                 KotlinApiDigester.KOTLIN_SOURCE,
                 ArtifactType("java.source", ArtifactCategory.SOURCE),

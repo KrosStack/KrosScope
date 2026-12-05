@@ -18,6 +18,13 @@ internal object WebNotes {
     fun invalidManifest(artifact: Artifact): Fact =
         note(artifact, DiagnosticSeverity.INFO, "invalid-manifest", "it is no JSON object")
 
+    fun computedOutput(artifact: Artifact): Fact = note(
+        artifact,
+        DiagnosticSeverity.INFO,
+        "computed-output",
+        "the bundler output cannot be established statically from this config",
+    )
+
     fun unreadableSourceMap(artifact: Artifact): Fact =
         note(artifact, DiagnosticSeverity.INFO, "unreadable-source-map", "it could not be read")
 

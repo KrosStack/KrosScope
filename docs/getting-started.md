@@ -72,13 +72,46 @@ decides how much is included.
 
 For a longer task, put it in a UTF-8 file and pass it with `--task-file`.
 
+In a workspace holding several repositories, run `analyze` or `context` from a repository's folder to search just
+that repository through the parent index. Pass `--workspace <root>` to search the whole workspace instead. The
+standard-error note, or JSON `narrowedTo`, names the limit; result paths stay relative to the workspace root.
+
+## Draw the code
+
+```shell
+kscope diagram modules
+kscope diagram symbol TaskRepository
+```
+
+These print Mermaid by default; `--format dot` and `--format json` are also available. `diagram components` shows
+connections between repositories. For a function's sequence, add `--sequence` (Mermaid or JSON); types have a
+flowchart only. See [`diagram`](cli.md#diagram) for size limits and the other options.
+
+## Add semantic search (optional)
+
+```shell
+kscope components install semantic --yes
+kscope components install semantic-model --yes
+kscope scan
+```
+
+Installation downloads the runtime and model; `--yes` approves it without a prompt. A scan builds the vectors.
+With usable vectors, `analyze` and `context` add semantic ranking by default; otherwise they use structural ranking.
+Queries never download components. Use `--no-ml` or `--ml off` to turn learned signals off; on `scan`, this skips
+embedding. `--no-ml` wins over `--ml on`. See [`components`](cli.md#components).
+
 ## Keep the index current
+
+Run `kscope status` for one line with the index location, level, age, freshness and server state, or add
+`--format json` for fields. It starts no server. Exit 0 means the index is readable, even when behind or unchecked;
+exit 1 means missing, unreadable or another format.
 
 After the code changes, run `kscope scan` again. Only what changed is redone. If the index becomes unreadable,
 `kscope scan --rebuild` starts over.
 
 To make queries answer faster, `kscope serve` keeps one workspace in memory in your terminal. `--watch` follows file
-changes. See [`serve`](cli.md#serve).
+changes. Add `--map` and open the printed address to browse the code explorer. `kscope serve --status` prints the
+address again; `kscope serve --stop` stops the server. See [`serve`](cli.md#serve).
 
 ## Use it from a coding agent
 

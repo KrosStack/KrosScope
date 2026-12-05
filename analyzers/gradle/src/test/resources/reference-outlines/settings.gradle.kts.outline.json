@@ -75,7 +75,8 @@
                         "startColumn": 5,
                         "endLine": 7,
                         "endColumn": 6
-                    }
+                    },
+                    "hasLambda": true
                 }
             ],
             "assignments": {},
@@ -84,7 +85,8 @@
                 "startColumn": 1,
                 "endLine": 8,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "dependencyResolutionManagement",
@@ -129,7 +131,8 @@
                         "startColumn": 5,
                         "endLine": 15,
                         "endColumn": 6
-                    }
+                    },
+                    "hasLambda": true
                 }
             ],
             "assignments": {
@@ -140,7 +143,32 @@
                 "startColumn": 1,
                 "endLine": 16,
                 "endColumn": 2
-            }
+            },
+            "assignedValues": {
+                "repositoriesMode": {
+                    "value": {
+                        "name": null,
+                        "literal": null,
+                        "expression": "RepositoriesMode.FAIL_ON_PROJECT_REPOS",
+                        "structure": {
+                            "type": "access",
+                            "name": "FAIL_ON_PROJECT_REPOS",
+                            "receiver": {
+                                "type": "access",
+                                "name": "RepositoriesMode",
+                                "receiver": null
+                            }
+                        }
+                    },
+                    "range": {
+                        "startLine": 11,
+                        "startColumn": 5,
+                        "endLine": 11,
+                        "endColumn": 62
+                    }
+                }
+            },
+            "hasLambda": true
         },
         {
             "name": "=",

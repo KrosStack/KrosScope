@@ -13,10 +13,11 @@ class WorkerLaunchTest {
     private fun arguments(
         environment: Map<String, String> = emptyMap(),
         settings: WorkerSettings = WorkerSettings.NONE,
+        heap: String? = null,
     ): List<String> {
         val properties = mapOf("java.home" to "/jdk", WorkerLocator.CLASSPATH_PROPERTY to "worker.jar")
         val locator = WorkerLocator(properties::get, environment::get) { null }
-        return assertIs<WorkerCommand.Runnable>(locator.command(settings)).arguments
+        return assertIs<WorkerCommand.Runnable>(locator.command(settings, heap)).arguments
     }
 
     @Test
@@ -31,8 +32,15 @@ class WorkerLaunchTest {
     }
 
     @Test
-    fun `the heap defaults to two gigabytes`() {
+    fun `a command without a planned heap defaults to two gigabytes`() {
         assertContains(arguments(), "-Xmx2g")
+    }
+
+    @Test
+    fun `a planned heap is passed to the command unchanged`() {
+        val arguments = arguments(mapOf(WorkerLocator.HEAP_VARIABLE to "6g"), WorkerSettings(heapMebibytes = 512), "4g")
+
+        assertEquals(listOf("-Xmx4g"), arguments.filter { it.startsWith("-Xmx") })
     }
 
     @Test

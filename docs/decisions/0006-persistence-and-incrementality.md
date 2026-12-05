@@ -42,7 +42,11 @@ Separately, the repair strategy: symbol-level repair, or replacement of whole ow
 - Every fact belongs to an ownership unit (artifact, source set or module, per producer). An update replaces
   whole units in one transaction.
 - Invalidation is conservative: a changed source set plus the semantic facts of the source sets that depend
-  on it; all linker output; and, on a build-file change, the build model and everything derived from it.
+  on it; and, on a build-file change, the build model and everything derived from it. Linkers rerun on any unit change
+  unless they declare the producers whose facts they read; then changes to their input units invalidate their output.
+  Registered build model providers always count as inputs and need not be named by the linker.
+  The Android resource linker declares these inputs. The engine uses committed unit fingerprints, so a failed input
+  and its successful retry are distinct, and preserves the full workspace chain for linkers without declarations.
 - `kscope update --verify` compares the incremental result with a clean rebuild and fails on any difference.
 - Facts are serialized in a canonical sorted order, which makes that comparison byte-exact.
 

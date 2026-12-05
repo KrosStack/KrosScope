@@ -25,7 +25,8 @@
                 "startColumn": 1,
                 "endLine": 3,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "dependencies",
@@ -39,7 +40,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.kotlin.gradle.plugin"
+                            "expression": "libs.kotlin.gradle.plugin",
+                            "structure": {
+                                "type": "access",
+                                "name": "plugin",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "gradle",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "kotlin",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -58,7 +76,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.android.gradle.plugin"
+                            "expression": "libs.android.gradle.plugin",
+                            "structure": {
+                                "type": "access",
+                                "name": "plugin",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "gradle",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "android",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -77,7 +112,8 @@
                 "startColumn": 1,
                 "endLine": 8,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         }
     ]
 }

@@ -24,7 +24,7 @@ import java.io.IOException
  */
 internal class ManifestProducer : FactProducer {
     override val descriptor = ProducerDescriptor(
-        producer = ProducerRef("kscope.android.manifest", "0.1.0"),
+        producer = ProducerRef("kscope.android.manifest", "0.1.3"),
         consumes = setOf(AndroidArtifactTypes.manifest),
         capabilities = setOf(AnalyzerCapability.DECLARATIONS),
         granularity = OwnershipKind.ARTIFACT,
@@ -51,7 +51,7 @@ internal class ManifestProducer : FactProducer {
             ManifestFacts(artifact, module, sourceSet, reader.read(files.read(artifact.ref))).facts()
         } catch (failure: IOException) {
             val message = "it could not be read: ${failure.message}"
-            listOf(artifact.note(DiagnosticSeverity.WARNING, "android.manifest.unreadable", message))
+            listOf(artifact.note(DiagnosticSeverity.ERROR, "android.manifest.unreadable", message))
         }
     }
 }

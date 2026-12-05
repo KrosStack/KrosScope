@@ -16,7 +16,9 @@ internal class DependencyDeclaration(
     val call: ScriptCall,
     val expression: String?,
     val source: ScriptSource,
-)
+) {
+    val conditional: Boolean = source.conditions.contains(call)
+}
 
 private val notConfigurations = setOf("constraints", "components", "modules", "attributesSchema", "artifactTypes")
 

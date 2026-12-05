@@ -1,0 +1,23 @@
+---
+title: "Sequence of ForYouViewModel.updateTopicSelection: 7 boxes, 7 calls not drawn, 3 starters not drawn"
+---
+sequenceDiagram
+  participant p0 as ForYouScreen
+  participant p1 as ForYouViewModel
+  participant p2 as Topics
+  participant p3 as RemoteTopics
+  participant p4 as LocalTopics
+  participant p5 as TopicsDatabase
+  p0->>p1: updateTopicSelection
+  p1->>p2: setTopics
+  p2-->>p3: implemented by
+  p2-->>p4: implemented by
+  p4->>p5: write
+  Note right of p5: leaves the project: launch, put, close, flush +1
+  p1-->>p1: onSaved
+%% key: solid message = calls
+%% key: dashed message = passes on, implemented by
+%% 7 calls not drawn
+%% 2 tests that start it
+%% 3 starters not drawn
+%% Topics.setTopics: 1 implementation in test-support modules

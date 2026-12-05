@@ -6,6 +6,7 @@ import io.github.krosstack.kscope.benchmark.score.Score
 import io.github.krosstack.kscope.benchmark.score.build.BuildModelScore
 import io.github.krosstack.kscope.benchmark.score.code.FileDeclarationScore
 import io.github.krosstack.kscope.benchmark.score.code.FileEdgeScore
+import io.github.krosstack.kscope.service.FailedUnitEntry
 import kotlinx.serialization.Serializable
 
 /** What a scan cost: wall time per stage of the engine and in total, and what it produced. [totalMillis] varies. */
@@ -18,6 +19,7 @@ public data class ScanMetrics(
     public val errors: Int,
     public val warnings: Int,
     public val infos: Int,
+    public val failedUnits: List<FailedUnitEntry> = emptyList(),
 )
 
 @Serializable

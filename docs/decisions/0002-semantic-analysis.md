@@ -46,6 +46,11 @@ A feasibility experiment on Windows 11 / JDK 17 with Kotlin Analysis API 2.4.10 
   and Detekt 2), pinned to one exact version behind an adapter inside `analyzers/kotlin-worker`.
 - The analyzer runs in a child JVM speaking a versioned, line-delimited JSON fact protocol; the engine never
   links compiler internals. The process terminates itself explicitly after flushing output.
+- Protocol version 5 adds progress responses with completed-file counts per request, source set and analysis pass.
+  Declaration and relationship loops report only after completing a file, at most once every five seconds through
+  the batch writer. There is no timer thread. The ten-minute response silence limit counts from the last answer or
+  advancing progress for the running request; duplicate or regressing counts and another request's progress do not
+  restart it. A stalled file or garbage collection still reaches the silence limit. Progress is never stored as facts.
 - One analysis module per source set, with multiplatform language support and `dependsOn` edges kept; regular
   dependencies expand with each dependency's `dependsOn` closure. Java and Kotlin files of a source set
   share a module. The JDK and libraries are binary modules when a classpath is known.

@@ -31,7 +31,8 @@
                 "startColumn": 1,
                 "endLine": 3,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "kotlin",
@@ -50,7 +51,30 @@
                                 {
                                     "name": null,
                                     "literal": null,
-                                    "expression": "project(\":lib\")"
+                                    "expression": "project(\":lib\")",
+                                    "structure": {
+                                        "type": "call",
+                                        "call": {
+                                            "name": "project",
+                                            "receiver": null,
+                                            "arguments": [
+                                                {
+                                                    "name": null,
+                                                    "literal": ":lib",
+                                                    "expression": "\":lib\""
+                                                }
+                                            ],
+                                            "body": [],
+                                            "assignments": {},
+                                            "range": {
+                                                "startLine": 7,
+                                                "startColumn": 24,
+                                                "endLine": 7,
+                                                "endColumn": 39
+                                            }
+                                        },
+                                        "receiver": null
+                                    }
                                 }
                             ],
                             "body": [],
@@ -88,7 +112,8 @@
                         "startColumn": 5,
                         "endLine": 9,
                         "endColumn": 6
-                    }
+                    },
+                    "hasLambda": true
                 },
                 {
                     "name": "jvmToolchain",
@@ -97,7 +122,12 @@
                         {
                             "name": null,
                             "literal": "21",
-                            "expression": "21"
+                            "expression": "21",
+                            "structure": {
+                                "type": "literal",
+                                "value": "21",
+                                "kind": "NUMBER"
+                            }
                         }
                     ],
                     "body": [],
@@ -116,7 +146,8 @@
                 "startColumn": 1,
                 "endLine": 12,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "dependencies",
@@ -149,7 +180,8 @@
                 "startColumn": 1,
                 "endLine": 16,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         }
     ]
 }

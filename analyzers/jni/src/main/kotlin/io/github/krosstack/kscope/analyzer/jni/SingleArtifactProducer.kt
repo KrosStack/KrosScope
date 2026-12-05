@@ -22,8 +22,8 @@ internal abstract class SingleArtifactProducer : FactProducer {
             val artifact = unit.artifacts.single()
             val facts = try {
                 factsOf(unit, artifact, request.files.read(artifact.ref).toString(Charsets.UTF_8))
-            } catch (failure: IOException) {
-                listOf(JniNotes.unreadable(artifact, failure))
+            } catch (_: IOException) {
+                listOf(JniNotes.unreadable(artifact))
             }
             sink.accept(FactBatch(descriptor.producer, unit.owner, Fingerprint(artifact.contentHash.value), facts))
         }
