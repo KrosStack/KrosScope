@@ -17,6 +17,16 @@ class CoordinateMatchTest {
     private fun edges() = linker.linkedFrom(draft)
 
     @Test
+    fun `a processor dependency does not make another repository visible`() {
+        val user = draft.type(app, "p.app.User")
+        draft.type(lib, "p.lib.Greeter")
+        draft.dependency(":app", ":lib", mapOf("configuration" to "ksp", "gradle.dependency.role" to "processor"))
+        draft.unresolved(user, RelationKind.IMPORTS, "p.lib.Greeter")
+
+        assertEquals(emptyList(), edges())
+    }
+
+    @Test
     fun `a symbol of another repository without a dependency is not an answer`() {
         val user = draft.type(app, "p.app.User")
         draft.type(lib, "p.lib.Greeter")

@@ -4,6 +4,7 @@ import io.github.krosstack.kscope.engine.build.BuildModelCodec
 import io.github.krosstack.kscope.engine.build.BuildModelFingerprint
 import io.github.krosstack.kscope.engine.build.RepositoryModule
 import io.github.krosstack.kscope.engine.hashing.FingerprintBuilder
+import io.github.krosstack.kscope.engine.hashing.variantScopeFingerprint
 import io.github.krosstack.kscope.model.Artifact
 import io.github.krosstack.kscope.model.Diagnostic
 import io.github.krosstack.kscope.model.DiagnosticSeverity
@@ -82,9 +83,15 @@ internal class BuildModelStage(
     }
 
     private fun storedModel(unit: PlannedUnit): ResolvedBuildModel? {
-        val stored = unit.takeIf(session.ledger::isCurrent)?.let { session.store.batch(it.producer, it.owner) }
-        if (stored != null) session.ledger.claimIfStale(unit)
-        return stored?.let { ResolvedBuildModel(BuildModelCodec.fromFacts(it.facts), emptyMap()) }
+        val stored = session.store.batch(unit.producer, unit.owner) ?: return null
+        val model = BuildModelCodec.fromFacts(stored.facts)
+        val versioned = unit.copy(fingerprint = variantScopeFingerprint(unit.fingerprint, model.sourceSets))
+        return if (session.ledger.isCurrent(versioned)) {
+            session.ledger.claimIfStale(versioned)
+            ResolvedBuildModel(model, emptyMap())
+        } else {
+            null
+        }
     }
 
     private fun freshModel(
@@ -112,11 +119,17 @@ internal class BuildModelStage(
     ): ResolvedBuildModel {
         val model = BuildModelCodec.canonical(result.model)
         val facts = BuildModelCodec.toFacts(model, result.diagnostics, result.facts)
-        val unit = if (provider.requiresTrust) contentUnit(inputUnit, facts) else inputUnit
+        val input = if (provider.requiresTrust) contentUnit(inputUnit, facts) else inputUnit
+        val unit = input.copy(fingerprint = variantScopeFingerprint(input.fingerprint, model.sourceSets))
         if (session.ledger.claimIfStale(unit)) {
             session.ledger.commit(FactBatch(unit.producer, unit.owner, unit.fingerprint, facts))
         }
-        return ResolvedBuildModel(model, workspaceClasspaths.withoutBuildOutput(result.classpaths))
+        val classpaths = if (provider.requiresTrust) result.classpaths else emptyMap()
+        val persisted = checkNotNull(session.store.batch(unit.producer, unit.owner))
+        return ResolvedBuildModel(
+            BuildModelCodec.fromFacts(persisted.facts),
+            workspaceClasspaths.withoutBuildOutput(classpaths),
+        )
     }
 
     private fun contentUnit(unit: PlannedUnit, facts: List<Fact>): PlannedUnit {

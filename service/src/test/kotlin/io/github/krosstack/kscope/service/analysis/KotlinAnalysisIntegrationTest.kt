@@ -49,38 +49,38 @@ class KotlinAnalysisIntegrationTest {
         KrosScope.open(sample.root).use { service ->
             val first = service.scan()
             assertEquals(
-                18 + HISTORY_UNIT + linkerCount,
+                19 + HISTORY_UNIT + linkerCount,
                 first.unitsProduced,
                 "Discovery, the build model, four source sets, the build config unit of each of two build scripts, " +
-                    "the load calls and the Ktor routes of each of the four source sets, the generator inputs and " +
-                    "the copy sources of the workspace, the history and the linkers",
+                    "the load calls and the Ktor routes of each of the four source sets, the generator inputs, the " +
+                    "Wire sources and the copy sources of the workspace, the history and the linkers",
             )
 
             val second = service.scan()
             assertEquals(0, second.unitsProduced)
-            assertEquals(18 + HISTORY_UNIT + linkerCount, second.unitsSkipped)
+            assertEquals(19 + HISTORY_UNIT + linkerCount, second.unitsSkipped)
 
             sample.write("README.md", "# Mixed sample, edited\n")
             val documentation = service.scan()
-            assertEquals(1 + linkerCount, documentation.unitsProduced, "Discovery sees it, the linkers follow")
+            assertEquals(linkerCount, documentation.unitsProduced, "Discovery and every linker except resources")
 
             sample.write(mainSource, "package mixed.app\n\nfun main() = Unit\n")
             val app = service.scan()
             assertEquals(
-                7 + linkerCount,
+                6 + linkerCount,
                 app.unitsProduced,
                 "Discovery, the two source sets of the app, the load calls and the Ktor routes of each of the two, " +
-                    "the linkers",
+                    "every linker except resources",
             )
-            assertEquals(11 + HISTORY_UNIT, app.unitsSkipped)
+            assertEquals(13 + HISTORY_UNIT, app.unitsSkipped)
 
             sample.write(greeter, "package mixed.core\n\ninterface Greeter\n")
             val core = service.scan()
             assertEquals(
-                13 + linkerCount,
+                12 + linkerCount,
                 core.unitsProduced,
                 "Discovery, the source sets of the core and of the app, the load calls and the Ktor routes of each " +
-                    "of the four, the linkers",
+                    "of the four, every linker except resources",
             )
         }
     }

@@ -28,6 +28,6 @@ internal class CoordinateStage(private val context: ScanContext, private val ses
     }
 
     companion object {
-        val producer = ProducerRef("kscope.engine.coordinates", "1")
+        val producer = ProducerRef("kscope.engine.coordinates", "2")
     }
 }

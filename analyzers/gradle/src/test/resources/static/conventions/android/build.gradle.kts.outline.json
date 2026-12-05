@@ -31,7 +31,8 @@
                 "startColumn": 1,
                 "endLine": 3,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "android",
@@ -46,7 +47,23 @@
                 "startColumn": 1,
                 "endLine": 7,
                 "endColumn": 2
-            }
+            },
+            "assignedValues": {
+                "namespace": {
+                    "value": {
+                        "name": null,
+                        "literal": "acme.android",
+                        "expression": "\"acme.android\""
+                    },
+                    "range": {
+                        "startLine": 6,
+                        "startColumn": 5,
+                        "endLine": 6,
+                        "endColumn": 31
+                    }
+                }
+            },
+            "hasLambda": true
         }
     ]
 }

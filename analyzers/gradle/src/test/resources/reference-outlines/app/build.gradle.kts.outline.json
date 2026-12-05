@@ -12,7 +12,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.android.application"
+                            "expression": "libs.plugins.android.application",
+                            "structure": {
+                                "type": "access",
+                                "name": "application",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "android",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "plugins",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -31,7 +48,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.kotlin.compose"
+                            "expression": "libs.plugins.kotlin.compose",
+                            "structure": {
+                                "type": "access",
+                                "name": "compose",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "kotlin",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "plugins",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -50,7 +84,8 @@
                 "startColumn": 1,
                 "endLine": 4,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "android",
@@ -105,7 +140,103 @@
                         "startColumn": 5,
                         "endLine": 19,
                         "endColumn": 6
-                    }
+                    },
+                    "assignedValues": {
+                        "applicationId": {
+                            "value": {
+                                "name": null,
+                                "literal": "sample.tasktide",
+                                "expression": "\"sample.tasktide\""
+                            },
+                            "range": {
+                                "startLine": 11,
+                                "startColumn": 9,
+                                "endLine": 11,
+                                "endColumn": 42
+                            }
+                        },
+                        "minSdk": {
+                            "value": {
+                                "name": null,
+                                "literal": "24",
+                                "expression": "24",
+                                "structure": {
+                                    "type": "literal",
+                                    "value": "24",
+                                    "kind": "NUMBER"
+                                }
+                            },
+                            "range": {
+                                "startLine": 12,
+                                "startColumn": 9,
+                                "endLine": 12,
+                                "endColumn": 20
+                            }
+                        },
+                        "targetSdk": {
+                            "value": {
+                                "name": null,
+                                "literal": "36",
+                                "expression": "36",
+                                "structure": {
+                                    "type": "literal",
+                                    "value": "36",
+                                    "kind": "NUMBER"
+                                }
+                            },
+                            "range": {
+                                "startLine": 13,
+                                "startColumn": 9,
+                                "endLine": 13,
+                                "endColumn": 23
+                            }
+                        },
+                        "versionCode": {
+                            "value": {
+                                "name": null,
+                                "literal": "1",
+                                "expression": "1",
+                                "structure": {
+                                    "type": "literal",
+                                    "value": "1",
+                                    "kind": "NUMBER"
+                                }
+                            },
+                            "range": {
+                                "startLine": 14,
+                                "startColumn": 9,
+                                "endLine": 14,
+                                "endColumn": 24
+                            }
+                        },
+                        "versionName": {
+                            "value": {
+                                "name": null,
+                                "literal": "1.0.0",
+                                "expression": "\"1.0.0\""
+                            },
+                            "range": {
+                                "startLine": 15,
+                                "startColumn": 9,
+                                "endLine": 15,
+                                "endColumn": 30
+                            }
+                        },
+                        "testInstrumentationRunner": {
+                            "value": {
+                                "name": null,
+                                "literal": "androidx.test.runner.AndroidJUnitRunner",
+                                "expression": "\"androidx.test.runner.AndroidJUnitRunner\""
+                            },
+                            "range": {
+                                "startLine": 16,
+                                "startColumn": 9,
+                                "endLine": 16,
+                                "endColumn": 78
+                            }
+                        }
+                    },
+                    "hasLambda": true
                 },
                 {
                     "name": "buildFeatures",
@@ -122,7 +253,64 @@
                         "startColumn": 5,
                         "endLine": 25,
                         "endColumn": 6
-                    }
+                    },
+                    "assignedValues": {
+                        "buildConfig": {
+                            "value": {
+                                "name": null,
+                                "literal": "true",
+                                "expression": "true",
+                                "structure": {
+                                    "type": "literal",
+                                    "value": "true",
+                                    "kind": "BOOLEAN"
+                                }
+                            },
+                            "range": {
+                                "startLine": 22,
+                                "startColumn": 9,
+                                "endLine": 22,
+                                "endColumn": 27
+                            }
+                        },
+                        "viewBinding": {
+                            "value": {
+                                "name": null,
+                                "literal": "true",
+                                "expression": "true",
+                                "structure": {
+                                    "type": "literal",
+                                    "value": "true",
+                                    "kind": "BOOLEAN"
+                                }
+                            },
+                            "range": {
+                                "startLine": 23,
+                                "startColumn": 9,
+                                "endLine": 23,
+                                "endColumn": 27
+                            }
+                        },
+                        "compose": {
+                            "value": {
+                                "name": null,
+                                "literal": "true",
+                                "expression": "true",
+                                "structure": {
+                                    "type": "literal",
+                                    "value": "true",
+                                    "kind": "BOOLEAN"
+                                }
+                            },
+                            "range": {
+                                "startLine": 24,
+                                "startColumn": 9,
+                                "endLine": 24,
+                                "endColumn": 23
+                            }
+                        }
+                    },
+                    "hasLambda": true
                 },
                 {
                     "name": "buildTypes",
@@ -170,7 +358,8 @@
                                 "startColumn": 9,
                                 "endLine": 30,
                                 "endColumn": 10
-                            }
+                            },
+                            "hasLambda": true
                         },
                         {
                             "name": "release",
@@ -215,7 +404,28 @@
                                 "startColumn": 9,
                                 "endLine": 34,
                                 "endColumn": 10
-                            }
+                            },
+                            "assignedValues": {
+                                "isMinifyEnabled": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": "false",
+                                        "expression": "false",
+                                        "structure": {
+                                            "type": "literal",
+                                            "value": "false",
+                                            "kind": "BOOLEAN"
+                                        }
+                                    },
+                                    "range": {
+                                        "startLine": 33,
+                                        "startColumn": 13,
+                                        "endLine": 33,
+                                        "endColumn": 36
+                                    }
+                                }
+                            },
+                            "hasLambda": true
                         }
                     ],
                     "assignments": {},
@@ -224,7 +434,8 @@
                         "startColumn": 5,
                         "endLine": 35,
                         "endColumn": 6
-                    }
+                    },
+                    "hasLambda": true
                 },
                 {
                     "name": "+=",
@@ -300,7 +511,36 @@
                                 "startColumn": 9,
                                 "endLine": 43,
                                 "endColumn": 10
-                            }
+                            },
+                            "assignedValues": {
+                                "dimension": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": "tier",
+                                        "expression": "\"tier\""
+                                    },
+                                    "range": {
+                                        "startLine": 40,
+                                        "startColumn": 13,
+                                        "endLine": 40,
+                                        "endColumn": 31
+                                    }
+                                },
+                                "applicationIdSuffix": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": ".demo",
+                                        "expression": "\".demo\""
+                                    },
+                                    "range": {
+                                        "startLine": 41,
+                                        "startColumn": 13,
+                                        "endLine": 41,
+                                        "endColumn": 42
+                                    }
+                                }
+                            },
+                            "hasLambda": true
                         },
                         {
                             "name": "create",
@@ -351,7 +591,23 @@
                                 "startColumn": 9,
                                 "endLine": 47,
                                 "endColumn": 10
-                            }
+                            },
+                            "assignedValues": {
+                                "dimension": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": "tier",
+                                        "expression": "\"tier\""
+                                    },
+                                    "range": {
+                                        "startLine": 45,
+                                        "startColumn": 13,
+                                        "endLine": 45,
+                                        "endColumn": 31
+                                    }
+                                }
+                            },
+                            "hasLambda": true
                         }
                     ],
                     "assignments": {},
@@ -360,7 +616,8 @@
                         "startColumn": 5,
                         "endLine": 48,
                         "endColumn": 6
-                    }
+                    },
+                    "hasLambda": true
                 },
                 {
                     "name": "compileOptions",
@@ -376,7 +633,54 @@
                         "startColumn": 5,
                         "endLine": 53,
                         "endColumn": 6
-                    }
+                    },
+                    "assignedValues": {
+                        "sourceCompatibility": {
+                            "value": {
+                                "name": null,
+                                "literal": null,
+                                "expression": "JavaVersion.VERSION_17",
+                                "structure": {
+                                    "type": "access",
+                                    "name": "VERSION_17",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "JavaVersion",
+                                        "receiver": null
+                                    }
+                                }
+                            },
+                            "range": {
+                                "startLine": 51,
+                                "startColumn": 9,
+                                "endLine": 51,
+                                "endColumn": 53
+                            }
+                        },
+                        "targetCompatibility": {
+                            "value": {
+                                "name": null,
+                                "literal": null,
+                                "expression": "JavaVersion.VERSION_17",
+                                "structure": {
+                                    "type": "access",
+                                    "name": "VERSION_17",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "JavaVersion",
+                                        "receiver": null
+                                    }
+                                }
+                            },
+                            "range": {
+                                "startLine": 52,
+                                "startColumn": 9,
+                                "endLine": 52,
+                                "endColumn": 53
+                            }
+                        }
+                    },
+                    "hasLambda": true
                 },
                 {
                     "name": "testOptions",
@@ -391,7 +695,28 @@
                         "startColumn": 5,
                         "endLine": 57,
                         "endColumn": 6
-                    }
+                    },
+                    "assignedValues": {
+                        "unitTests.isReturnDefaultValues": {
+                            "value": {
+                                "name": null,
+                                "literal": "true",
+                                "expression": "true",
+                                "structure": {
+                                    "type": "literal",
+                                    "value": "true",
+                                    "kind": "BOOLEAN"
+                                }
+                            },
+                            "range": {
+                                "startLine": 56,
+                                "startColumn": 9,
+                                "endLine": 56,
+                                "endColumn": 47
+                            }
+                        }
+                    },
+                    "hasLambda": true
                 }
             ],
             "assignments": {
@@ -403,7 +728,41 @@
                 "startColumn": 1,
                 "endLine": 58,
                 "endColumn": 2
-            }
+            },
+            "assignedValues": {
+                "namespace": {
+                    "value": {
+                        "name": null,
+                        "literal": "sample.tasktide.app",
+                        "expression": "\"sample.tasktide.app\""
+                    },
+                    "range": {
+                        "startLine": 7,
+                        "startColumn": 5,
+                        "endLine": 7,
+                        "endColumn": 38
+                    }
+                },
+                "compileSdk": {
+                    "value": {
+                        "name": null,
+                        "literal": "36",
+                        "expression": "36",
+                        "structure": {
+                            "type": "literal",
+                            "value": "36",
+                            "kind": "NUMBER"
+                        }
+                    },
+                    "range": {
+                        "startLine": 8,
+                        "startColumn": 5,
+                        "endLine": 8,
+                        "endColumn": 20
+                    }
+                }
+            },
+            "hasLambda": true
         },
         {
             "name": "dependencies",
@@ -417,7 +776,30 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "project(\":core:model\")"
+                            "expression": "project(\":core:model\")",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "project",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": ":core:model",
+                                            "expression": "\":core:model\""
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 61,
+                                        "startColumn": 20,
+                                        "endLine": 61,
+                                        "endColumn": 42
+                                    }
+                                },
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -436,7 +818,30 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "project(\":core:legacy\")"
+                            "expression": "project(\":core:legacy\")",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "project",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": ":core:legacy",
+                                            "expression": "\":core:legacy\""
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 62,
+                                        "startColumn": 20,
+                                        "endLine": 62,
+                                        "endColumn": 43
+                                    }
+                                },
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -455,7 +860,30 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "project(\":data:db\")"
+                            "expression": "project(\":data:db\")",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "project",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": ":data:db",
+                                            "expression": "\":data:db\""
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 63,
+                                        "startColumn": 20,
+                                        "endLine": 63,
+                                        "endColumn": 39
+                                    }
+                                },
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -474,7 +902,30 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "project(\":data:settings\")"
+                            "expression": "project(\":data:settings\")",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "project",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": ":data:settings",
+                                            "expression": "\":data:settings\""
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 64,
+                                        "startColumn": 20,
+                                        "endLine": 64,
+                                        "endColumn": 45
+                                    }
+                                },
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -493,7 +944,30 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "project(\":sync:engine\")"
+                            "expression": "project(\":sync:engine\")",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "project",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": ":sync:engine",
+                                            "expression": "\":sync:engine\""
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 65,
+                                        "startColumn": 20,
+                                        "endLine": 65,
+                                        "endColumn": 43
+                                    }
+                                },
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -512,7 +986,30 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "project(\":sync:service\")"
+                            "expression": "project(\":sync:service\")",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "project",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": ":sync:service",
+                                            "expression": "\":sync:service\""
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 66,
+                                        "startColumn": 20,
+                                        "endLine": 66,
+                                        "endColumn": 44
+                                    }
+                                },
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -531,7 +1028,30 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "project(\":feature:tasks\")"
+                            "expression": "project(\":feature:tasks\")",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "project",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": ":feature:tasks",
+                                            "expression": "\":feature:tasks\""
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 67,
+                                        "startColumn": 20,
+                                        "endLine": 67,
+                                        "endColumn": 45
+                                    }
+                                },
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -550,7 +1070,30 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "project(\":feature:settings\")"
+                            "expression": "project(\":feature:settings\")",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "project",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": ":feature:settings",
+                                            "expression": "\":feature:settings\""
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 68,
+                                        "startColumn": 20,
+                                        "endLine": 68,
+                                        "endColumn": 48
+                                    }
+                                },
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -569,7 +1112,30 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "project(\":ui:shared\")"
+                            "expression": "project(\":ui:shared\")",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "project",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": ":ui:shared",
+                                            "expression": "\":ui:shared\""
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 69,
+                                        "startColumn": 20,
+                                        "endLine": 69,
+                                        "endColumn": 41
+                                    }
+                                },
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -588,7 +1154,30 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "project(\":native:bridge\")"
+                            "expression": "project(\":native:bridge\")",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "project",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": ":native:bridge",
+                                            "expression": "\":native:bridge\""
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 70,
+                                        "startColumn": 20,
+                                        "endLine": 70,
+                                        "endColumn": 45
+                                    }
+                                },
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -607,7 +1196,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.bundles.androidx.views"
+                            "expression": "libs.bundles.androidx.views",
+                            "structure": {
+                                "type": "access",
+                                "name": "views",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "androidx",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "bundles",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -626,7 +1232,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.androidx.navigation.fragment"
+                            "expression": "libs.androidx.navigation.fragment",
+                            "structure": {
+                                "type": "access",
+                                "name": "fragment",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "navigation",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "androidx",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -645,7 +1268,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.androidx.navigation.ui"
+                            "expression": "libs.androidx.navigation.ui",
+                            "structure": {
+                                "type": "access",
+                                "name": "ui",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "navigation",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "androidx",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -664,7 +1304,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.androidx.lifecycle.runtime"
+                            "expression": "libs.androidx.lifecycle.runtime",
+                            "structure": {
+                                "type": "access",
+                                "name": "runtime",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "lifecycle",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "androidx",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -683,7 +1340,47 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "platform(libs.androidx.compose.bom)"
+                            "expression": "platform(libs.androidx.compose.bom)",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "platform",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": null,
+                                            "expression": "libs.androidx.compose.bom",
+                                            "structure": {
+                                                "type": "access",
+                                                "name": "bom",
+                                                "receiver": {
+                                                    "type": "access",
+                                                    "name": "compose",
+                                                    "receiver": {
+                                                        "type": "access",
+                                                        "name": "androidx",
+                                                        "receiver": {
+                                                            "type": "access",
+                                                            "name": "libs",
+                                                            "receiver": null
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 76,
+                                        "startColumn": 20,
+                                        "endLine": 76,
+                                        "endColumn": 55
+                                    }
+                                },
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -702,7 +1399,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.androidx.compose.ui"
+                            "expression": "libs.androidx.compose.ui",
+                            "structure": {
+                                "type": "access",
+                                "name": "ui",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "compose",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "androidx",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -721,7 +1435,16 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.junit"
+                            "expression": "libs.junit",
+                            "structure": {
+                                "type": "access",
+                                "name": "junit",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "libs",
+                                    "receiver": null
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -740,7 +1463,20 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.kotlin.test"
+                            "expression": "libs.kotlin.test",
+                            "structure": {
+                                "type": "access",
+                                "name": "test",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "kotlin",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "libs",
+                                        "receiver": null
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -759,7 +1495,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.kotlinx.coroutines.test"
+                            "expression": "libs.kotlinx.coroutines.test",
+                            "structure": {
+                                "type": "access",
+                                "name": "test",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "coroutines",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "kotlinx",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -778,7 +1531,28 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.androidx.test.ext.junit"
+                            "expression": "libs.androidx.test.ext.junit",
+                            "structure": {
+                                "type": "access",
+                                "name": "junit",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "ext",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "test",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "androidx",
+                                            "receiver": {
+                                                "type": "access",
+                                                "name": "libs",
+                                                "receiver": null
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -797,7 +1571,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.androidx.test.runner"
+                            "expression": "libs.androidx.test.runner",
+                            "structure": {
+                                "type": "access",
+                                "name": "runner",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "test",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "androidx",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -816,7 +1607,8 @@
                 "startColumn": 1,
                 "endLine": 85,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         }
     ]
 }

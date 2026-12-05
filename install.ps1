@@ -23,6 +23,7 @@
     $marker = '.kscope-installation'
     $installDir = if ($env:KSCOPE_INSTALL_DIR) { $env:KSCOPE_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA 'Programs\kscope' }
     $installDir = [IO.Path]::GetFullPath($installDir)
+    if ($installDir -ne [IO.Path]::GetPathRoot($installDir)) { $installDir = $installDir.TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar) }
 
     if ((Test-Path -LiteralPath $installDir) -and -not (Test-Path -LiteralPath (Join-Path $installDir $marker)) -and
         (Get-ChildItem -LiteralPath $installDir -Force | Select-Object -First 1)) {
@@ -69,8 +70,22 @@
         }
         Set-Content -LiteralPath (Join-Path $unpacked $marker) -Value $version
 
-        if (Test-Path -LiteralPath $installDir) { Remove-Item -LiteralPath $installDir -Recurse -Force }
-        Move-Item -LiteralPath $unpacked -Destination $installDir
+        $backup = $null
+        if (Test-Path -LiteralPath $installDir) {
+            $backup = "$installDir.old." + [Guid]::NewGuid().ToString('N')
+            try {
+                Move-Item -LiteralPath $installDir -Destination $backup
+            } catch {
+                throw "kscope install: cannot replace $installDir, probably because kscope is running; the existing installation was left as it was ($($_.Exception.Message))"
+            }
+        }
+        try {
+            Move-Item -LiteralPath $unpacked -Destination $installDir
+        } catch {
+            if ($backup -and -not (Test-Path -LiteralPath $installDir)) { Move-Item -LiteralPath $backup -Destination $installDir }
+            throw
+        }
+        if ($backup) { Remove-Item -LiteralPath $backup -Recurse -Force -ErrorAction SilentlyContinue }
     } finally {
         Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
     }

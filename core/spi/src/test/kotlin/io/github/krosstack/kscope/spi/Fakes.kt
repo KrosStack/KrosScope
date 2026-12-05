@@ -22,7 +22,7 @@ internal class FakeBuildModelProvider(id: String) : BuildModelProvider {
 internal class FakeSynthesizer(id: String) : SurfaceSynthesizer {
     override val descriptor = descriptorOf(id)
 
-    override fun synthesize(request: ProduceRequest, sink: FactSink): List<SyntheticSource> = emptyList()
+    override fun synthesize(request: ProduceRequest, sink: FactSink): SynthesisResult = SynthesisResult()
 }
 
 internal class FakeProducer(id: String) : FactProducer {

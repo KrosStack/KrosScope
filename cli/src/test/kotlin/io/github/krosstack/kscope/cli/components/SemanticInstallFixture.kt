@@ -12,7 +12,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
 import java.util.HexFormat
-import java.util.concurrent.TimeUnit
 import java.util.jar.Attributes
 import java.util.jar.JarEntry
 import java.util.jar.JarOutputStream
@@ -41,10 +40,7 @@ internal class SemanticInstallFixture(root: Path, mode: String = "normal") {
     fun stopped(): Boolean {
         val installed = requireNotNull(directory.installed(model.name))
         val pid = Files.readString(installed.directory.resolve("model/pid")).toLong()
-        return ProcessHandle.of(pid).map {
-            it.onExit().get(5, TimeUnit.SECONDS)
-            !it.isAlive
-        }.orElse(true)
+        return ProcessHandle.of(pid).map { !it.isAlive }.orElse(true)
     }
 
     private fun entry(name: String, contents: Map<String, ByteArray>): ComponentEntry = ComponentEntry(

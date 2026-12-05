@@ -47,7 +47,9 @@ A `SymbolId` is `kscope <ecosystem> <unit> <sourceSet> <descriptor>`, for exampl
 
 ## Consequences
 
-- Adding a sibling overload, or moving a declaration between files, does not change existing identities.
+- Adding a sibling overload does not change existing identities. Moving a declaration between files preserves its
+  identity except for private top-level Kotlin functions and properties: their descriptor includes the file facade,
+  whose name comes from the filename, so moving one to a differently named file changes its identity.
 - The disambiguator contains `,` and `:`, outside SCIP's simple-identifier charset: a deliberate divergence
   from strict SCIP. Export to strict SCIP can hash the disambiguator, which only has to be unique among
   siblings.

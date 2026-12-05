@@ -2,7 +2,8 @@
 
 `kscope` indexes a Kotlin, Android or Kotlin Multiplatform project and tells you which files a task touches, what a
 change can affect, and which source to read within a token budget. It runs on your machine, with no network, cloud
-service or language model, and the same inputs always give the same output.
+service or language model required, and the same inputs always give the same facts.
+Optional local semantic search adds learned file ranking.
 
 **Documentation:** [krosstack.github.io/KrosScope](https://krosstack.github.io/KrosScope/)
 
@@ -66,13 +67,13 @@ delete. Every command explains itself with `kscope <command> --help`.
 | `kscope impact <target>` | Lists what a change to a symbol, file or module can affect, nearest first. |
 | `kscope related <target>` | Lists the files and symbols closest to a target in the graph, even with no words in common. |
 | `kscope graph` | Shows how modules depend on each other. `--scope neighborhood --node <target>` zooms in; `--format dot` draws it with Graphviz. |
-| `kscope diagram modules\|components\|symbol [<node>]` | Draws module dependencies, repositories, or the types or calls around one symbol, as Mermaid, DOT or JSON, within a size you set. |
+| `kscope diagram modules\|components\|symbol [<node>]` | Draws module dependencies, repositories, or the flow of a declaration: what it sets off across modules, as a sequence on request. Mermaid, DOT or JSON, within a size you set. |
 
 ### Keep it ready
 
 | Command | What it does |
 |---|---|
-| `kscope serve` | Keeps one workspace in memory in this terminal, so queries answer faster. `--watch` follows file changes, `--map` adds a live map in your browser, `--status` and `--stop` control it. |
+| `kscope serve` | Keeps one workspace in memory in this terminal, so queries answer faster. `--watch` follows file changes, `--map` prints the address of a code explorer for declarations, dependencies and change effects, `--status` and `--stop` control it. |
 | `kscope service add\|remove` | Chooses the workspaces that the background service keeps ready. |
 | `kscope service start\|stop\|run\|status\|page` | Runs the service and shows what it is doing. `page` prints the address of its status page. |
 | `kscope service install\|uninstall` | Starts the service with your session, or stops doing so. |
@@ -104,7 +105,8 @@ delete. Every command explains itself with `kscope <command> --help`.
 | `--no-server` | Answers without a running `serve` or `service`. |
 
 Results go to standard output; progress and errors go to standard error. Exit codes: `0` success, `1` failure, `2`
-usage error or ambiguous name, `3` a `--verify` mismatch.
+usage error or ambiguous name, `3` a `--verify` mismatch, `4` a committed but incomplete index with failed analysis
+units.
 
 ## Running your build
 

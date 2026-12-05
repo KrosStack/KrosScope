@@ -84,6 +84,15 @@ public sealed interface WorkerRequest {
 }
 
 @Serializable
+public enum class WorkerAnalysisPhase {
+    @SerialName("declarations")
+    DECLARATIONS,
+
+    @SerialName("relationships")
+    RELATIONSHIPS,
+}
+
+@Serializable
 public sealed interface WorkerResponse {
     @Serializable
     @SerialName("ready")
@@ -107,6 +116,16 @@ public sealed interface WorkerResponse {
     ) : WorkerResponse
 
     @Serializable
+    @SerialName("progress")
+    public data class Progress(
+        public val requestId: String,
+        public val sourceSet: SourceSetId,
+        public val phase: WorkerAnalysisPhase,
+        public val filesDone: Int,
+        public val filesTotal: Int,
+    ) : WorkerResponse
+
+    @Serializable
     @SerialName("outline")
     public data class Outline(
         public val requestId: String,
@@ -114,7 +133,11 @@ public sealed interface WorkerResponse {
         public val outline: ScriptOutline,
     ) : WorkerResponse
 
-    /** One answer for each source of a `digest-api` request; [digest] is null for a source that has no digest. */
+    /**
+     * One answer for each source of a `digest-api` request that the worker could examine; [digest] is null for a source
+     * that has no digest. A source that cannot be read, or whose content is no longer the content that its
+     * [WorkerFile.contentHash] names, gets no answer.
+     */
     @Serializable
     @SerialName("api-digest")
     public data class ApiDigest(public val requestId: String, public val ref: ArtifactRef, public val digest: String?) :

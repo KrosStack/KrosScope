@@ -31,7 +31,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.compose.multiplatform"
+                            "expression": "libs.plugins.compose.multiplatform",
+                            "structure": {
+                                "type": "access",
+                                "name": "multiplatform",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "compose",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "plugins",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -50,7 +67,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.kotlin.compose"
+                            "expression": "libs.plugins.kotlin.compose",
+                            "structure": {
+                                "type": "access",
+                                "name": "compose",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "kotlin",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "plugins",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -69,7 +103,8 @@
                 "startColumn": 1,
                 "endLine": 5,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "dependencies",
@@ -83,7 +118,30 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "project(\":core:model\")"
+                            "expression": "project(\":core:model\")",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "project",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": ":core:model",
+                                            "expression": "\":core:model\""
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 8,
+                                        "startColumn": 20,
+                                        "endLine": 8,
+                                        "endColumn": 42
+                                    }
+                                },
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -102,7 +160,30 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "project(\":data:db\")"
+                            "expression": "project(\":data:db\")",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "project",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": ":data:db",
+                                            "expression": "\":data:db\""
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 9,
+                                        "startColumn": 20,
+                                        "endLine": 9,
+                                        "endColumn": 39
+                                    }
+                                },
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -121,7 +202,30 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "project(\":sync:engine\")"
+                            "expression": "project(\":sync:engine\")",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "project",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": ":sync:engine",
+                                            "expression": "\":sync:engine\""
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 10,
+                                        "startColumn": 20,
+                                        "endLine": 10,
+                                        "endColumn": 43
+                                    }
+                                },
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -140,7 +244,30 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "project(\":ui:shared\")"
+                            "expression": "project(\":ui:shared\")",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "project",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": ":ui:shared",
+                                            "expression": "\":ui:shared\""
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 11,
+                                        "startColumn": 20,
+                                        "endLine": 11,
+                                        "endColumn": 41
+                                    }
+                                },
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -159,7 +286,20 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "compose.desktop.currentOs"
+                            "expression": "compose.desktop.currentOs",
+                            "structure": {
+                                "type": "access",
+                                "name": "currentOs",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "desktop",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "compose",
+                                        "receiver": null
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -178,7 +318,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.kotlinx.coroutines.swing"
+                            "expression": "libs.kotlinx.coroutines.swing",
+                            "structure": {
+                                "type": "access",
+                                "name": "swing",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "coroutines",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "kotlinx",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -197,7 +354,8 @@
                 "startColumn": 1,
                 "endLine": 14,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "desktop",
@@ -217,7 +375,23 @@
                         "startColumn": 5,
                         "endLine": 19,
                         "endColumn": 6
-                    }
+                    },
+                    "assignedValues": {
+                        "mainClass": {
+                            "value": {
+                                "name": null,
+                                "literal": "sample.tasktide.desktop.MainKt",
+                                "expression": "\"sample.tasktide.desktop.MainKt\""
+                            },
+                            "range": {
+                                "startLine": 18,
+                                "startColumn": 9,
+                                "endLine": 18,
+                                "endColumn": 53
+                            }
+                        }
+                    },
+                    "hasLambda": true
                 }
             ],
             "assignments": {},
@@ -226,7 +400,8 @@
                 "startColumn": 1,
                 "endLine": 20,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         }
     ]
 }

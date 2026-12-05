@@ -26,6 +26,7 @@ internal class StatusReport(
             server = server,
             checkMillis = index.checkMillis,
             toolVersion = KrosScope.toolVersion(),
+            semanticNotice = index.semanticNotice,
         )
 
         else -> StatusResult(

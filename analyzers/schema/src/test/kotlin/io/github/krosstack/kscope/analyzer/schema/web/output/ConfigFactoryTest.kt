@@ -50,10 +50,9 @@ class ConfigFactoryTest {
         val returnedLocal = "export default defineConfig(() => {\n" +
             "  const base = { build: { outDir: 'x' } };\n  return base;\n});\n"
         val noReturn = "export default defineConfig(() => { const build = { outDir: 'x' }; });\n"
-        val named = "const base = { build: { outDir: 'x' } };\nexport default base;\n"
         val wrapped = "export default defineConfig(() => base({ build: { outDir: 'x' } }));\n"
 
-        listOf(returnedLocal, noReturn, named, wrapped).forEach { assertNull(vite(it)) }
+        listOf(returnedLocal, noReturn, wrapped).forEach { assertNull(vite(it)) }
     }
 
     @Test

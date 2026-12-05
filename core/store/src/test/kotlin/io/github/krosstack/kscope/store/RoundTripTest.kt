@@ -1,12 +1,32 @@
 package io.github.krosstack.kscope.store
 
 import io.github.krosstack.kscope.model.CanonicalFacts
+import io.github.krosstack.kscope.model.Fact
 import io.github.krosstack.kscope.model.Samples
 import io.github.krosstack.kscope.store.generator.FactGenerator
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class RoundTripTest {
+    @Test
+    fun `unresolved module settings survive closing and reopening the store`() {
+        val module = Samples.module.copy(
+            unresolvedSettings = linkedMapOf(
+                "compose.resources.publicResClass" to "computed",
+                "compose.resources.packageOfResClass" to "computed",
+            ),
+        )
+        val batch = Samples.batch.copy(facts = listOf(Fact.OfModule(module)))
+        TempDirectory().use { directory ->
+            val file = directory.path.resolve("graph.db")
+            openedStore(file).use { it.replace(batch) }
+            openedStore(file).use { store ->
+                assertEquals(listOf(module), store.structure().modules)
+                assertEquals(listOf(batch), store.batches())
+            }
+        }
+    }
+
     @Test
     fun `the sample batch with every fact type survives a round trip`() {
         SqliteGraphStore.inMemory().use { store ->

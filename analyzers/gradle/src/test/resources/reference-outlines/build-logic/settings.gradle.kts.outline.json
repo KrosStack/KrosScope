@@ -56,7 +56,8 @@
                         "startColumn": 5,
                         "endLine": 6,
                         "endColumn": 6
-                    }
+                    },
+                    "hasLambda": true
                 },
                 {
                     "name": "versionCatalogs",
@@ -81,7 +82,30 @@
                                         {
                                             "name": null,
                                             "literal": null,
-                                            "expression": "files(\"../gradle/libs.versions.toml\")"
+                                            "expression": "files(\"../gradle/libs.versions.toml\")",
+                                            "structure": {
+                                                "type": "call",
+                                                "call": {
+                                                    "name": "files",
+                                                    "receiver": null,
+                                                    "arguments": [
+                                                        {
+                                                            "name": null,
+                                                            "literal": "../gradle/libs.versions.toml",
+                                                            "expression": "\"../gradle/libs.versions.toml\""
+                                                        }
+                                                    ],
+                                                    "body": [],
+                                                    "assignments": {},
+                                                    "range": {
+                                                        "startLine": 8,
+                                                        "startColumn": 31,
+                                                        "endLine": 8,
+                                                        "endColumn": 68
+                                                    }
+                                                },
+                                                "receiver": null
+                                            }
                                         }
                                     ],
                                     "body": [],
@@ -100,7 +124,8 @@
                                 "startColumn": 9,
                                 "endLine": 8,
                                 "endColumn": 71
-                            }
+                            },
+                            "hasLambda": true
                         }
                     ],
                     "assignments": {},
@@ -109,7 +134,8 @@
                         "startColumn": 5,
                         "endLine": 9,
                         "endColumn": 6
-                    }
+                    },
+                    "hasLambda": true
                 }
             ],
             "assignments": {},
@@ -118,7 +144,8 @@
                 "startColumn": 1,
                 "endLine": 10,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "=",

@@ -67,6 +67,9 @@ internal object RealReportValidation {
             add(RealReportIssue.MISSING_MEASUREMENT)
         }
         if (record.scan?.diagnostics?.errors?.let { it > 0 } == true) add(RealReportIssue.SCAN_ERROR)
+        if (listOfNotNull(record.scan, record.update, record.verification).any { it.failedUnits.isNotEmpty() }) {
+            add(RealReportIssue.INDEX_INCOMPLETE)
+        }
     }
 
     private fun completionIssues(record: RealRepositoryMeasurement): Set<RealReportIssue> = buildSet {

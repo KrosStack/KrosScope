@@ -110,7 +110,7 @@ class GradleToolingProviderTest {
     private fun emptyModel() = BuildModel(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
 }
 
-private class FakeFactsProvider(private val result: BuildModelResult) : BuildModelProvider {
+internal class FakeFactsProvider(private val result: BuildModelResult) : BuildModelProvider {
     override val producer = ProducerRef("test.facts", "1")
     override val requiresTrust = false
 

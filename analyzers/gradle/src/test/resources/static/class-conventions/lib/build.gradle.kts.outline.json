@@ -12,7 +12,28 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.acme.android.library"
+                            "expression": "libs.plugins.acme.android.library",
+                            "structure": {
+                                "type": "access",
+                                "name": "library",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "android",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "acme",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "plugins",
+                                            "receiver": {
+                                                "type": "access",
+                                                "name": "libs",
+                                                "receiver": null
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -31,7 +52,8 @@
                 "startColumn": 1,
                 "endLine": 3,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "android",
@@ -46,7 +68,23 @@
                 "startColumn": 1,
                 "endLine": 7,
                 "endColumn": 2
-            }
+            },
+            "assignedValues": {
+                "namespace": {
+                    "value": {
+                        "name": null,
+                        "literal": "acme.lib",
+                        "expression": "\"acme.lib\""
+                    },
+                    "range": {
+                        "startLine": 6,
+                        "startColumn": 5,
+                        "endLine": 6,
+                        "endColumn": 27
+                    }
+                }
+            },
+            "hasLambda": true
         },
         {
             "name": "dependencies",
@@ -60,7 +98,16 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "projects.core"
+                            "expression": "projects.core",
+                            "structure": {
+                                "type": "access",
+                                "name": "core",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "projects",
+                                    "receiver": null
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -79,7 +126,8 @@
                 "startColumn": 1,
                 "endLine": 11,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         }
     ]
 }

@@ -2,7 +2,9 @@ package io.github.krosstack.kscope.service
 
 import io.github.krosstack.kscope.diagram.DiagramKind
 import io.github.krosstack.kscope.diagram.DiagramRequest
+import io.github.krosstack.kscope.diagram.flow.FlowRequest
 import io.github.krosstack.kscope.service.diagram.diagram
+import io.github.krosstack.kscope.service.diagram.flow
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
@@ -20,6 +22,14 @@ class NotIndexedTest {
         "related" to { scope -> scope.related("Lib") },
         "graph" to { scope -> scope.graphView() },
         "diagram" to { scope -> scope.diagram(DiagramRequest(DiagramKind.MODULES)) },
+        "diagram group" to { scope -> scope.diagram(DiagramRequest(DiagramKind.MODULES, "core")) },
+        "complete diagram" to { scope ->
+            scope.diagram(
+                DiagramRequest(DiagramKind.MODULES, withTests = true, withShortcuts = true, withUnresolved = true),
+            )
+        },
+        "components" to { scope -> scope.diagram(DiagramRequest(DiagramKind.COMPONENTS, withUnresolved = true)) },
+        "flow" to { scope -> scope.flow(FlowRequest("Lib")) },
         "resolve" to { scope -> scope.resolveNode("Lib") },
         "graph reader" to { scope -> scope.graph() },
         "search index" to { scope -> scope.searchIndex() },
@@ -44,7 +54,7 @@ class NotIndexedTest {
     }
 
     @Test
-    fun `every query on a workspace that was never scanned says it is not indexed and creates nothing`() =
+    fun `every query on a workspace that was never scanned says it is not indexed and creates nothing`() {
         inWorkspace { root ->
             KrosScope.open(root).use { scope ->
                 queries.forEach { (name, query) ->
@@ -56,6 +66,7 @@ class NotIndexedTest {
 
             assertTrue(Files.notExists(root.resolve(".kscope")), "a query created the index directory")
         }
+    }
 
     @Test
     fun `an index without any file counts as no index and a query leaves it as it is`() {
@@ -78,13 +89,36 @@ class NotIndexedTest {
     }
 
     @Test
-    fun `a scan makes the same workspace queryable and the index is found without loading it`() = inWorkspace { root ->
-        KrosScope.open(root).use { scope ->
-            assertFalse(scope.isIndexed())
-            scope.scan()
-            assertTrue(scope.isIndexed())
-            assertEquals("Lib", scope.symbol("Lib").symbols.first().symbol.name)
+    fun `a rescan that finds no files makes an observed index count as no index`() {
+        val root = Files.createTempDirectory("kscope-emptied-index")
+        try {
+            val notes = root.resolve("Notes.md")
+            Files.writeString(notes, "# Notes\n")
+            KrosScope.open(root).use { scope ->
+                scope.scan()
+                assertTrue(scope.info().indexed)
+                Files.delete(notes)
+                scope.scan()
+
+                assertFalse(scope.isIndexed())
+                assertFalse(scope.info().indexed)
+                assertFailsWith<NotIndexedException> { scope.graph() }
+            }
+        } finally {
+            root.toFile().deleteRecursively()
         }
-        KrosScope.open(root).use { reopened -> assertTrue(reopened.isIndexed()) }
+    }
+
+    @Test
+    fun `a scan makes the same workspace queryable and the index is found without loading it`() {
+        inWorkspace { root ->
+            KrosScope.open(root).use { scope ->
+                assertFalse(scope.isIndexed())
+                scope.scan()
+                assertTrue(scope.isIndexed())
+                assertEquals("Lib", scope.symbol("Lib").symbols.first().symbol.name)
+            }
+            KrosScope.open(root).use { reopened -> assertTrue(reopened.isIndexed()) }
+        }
     }
 }

@@ -31,7 +31,20 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.sqldelight"
+                            "expression": "libs.plugins.sqldelight",
+                            "structure": {
+                                "type": "access",
+                                "name": "sqldelight",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "plugins",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "libs",
+                                        "receiver": null
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -50,7 +63,8 @@
                 "startColumn": 1,
                 "endLine": 4,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "kotlin",
@@ -70,7 +84,23 @@
                         "startColumn": 5,
                         "endLine": 9,
                         "endColumn": 6
-                    }
+                    },
+                    "assignedValues": {
+                        "namespace": {
+                            "value": {
+                                "name": null,
+                                "literal": "sample.tasktide.data.db",
+                                "expression": "\"sample.tasktide.data.db\""
+                            },
+                            "range": {
+                                "startLine": 8,
+                                "startColumn": 9,
+                                "endLine": 8,
+                                "endColumn": 46
+                            }
+                        }
+                    },
+                    "hasLambda": true
                 },
                 {
                     "name": "sourceSets",
@@ -89,7 +119,30 @@
                                         {
                                             "name": null,
                                             "literal": null,
-                                            "expression": "project(\":core:model\")"
+                                            "expression": "project(\":core:model\")",
+                                            "structure": {
+                                                "type": "call",
+                                                "call": {
+                                                    "name": "project",
+                                                    "receiver": null,
+                                                    "arguments": [
+                                                        {
+                                                            "name": null,
+                                                            "literal": ":core:model",
+                                                            "expression": "\":core:model\""
+                                                        }
+                                                    ],
+                                                    "body": [],
+                                                    "assignments": {},
+                                                    "range": {
+                                                        "startLine": 13,
+                                                        "startColumn": 17,
+                                                        "endLine": 13,
+                                                        "endColumn": 39
+                                                    }
+                                                },
+                                                "receiver": null
+                                            }
                                         }
                                     ],
                                     "body": [],
@@ -108,7 +161,20 @@
                                         {
                                             "name": null,
                                             "literal": null,
-                                            "expression": "libs.sqldelight.runtime"
+                                            "expression": "libs.sqldelight.runtime",
+                                            "structure": {
+                                                "type": "access",
+                                                "name": "runtime",
+                                                "receiver": {
+                                                    "type": "access",
+                                                    "name": "sqldelight",
+                                                    "receiver": {
+                                                        "type": "access",
+                                                        "name": "libs",
+                                                        "receiver": null
+                                                    }
+                                                }
+                                            }
                                         }
                                     ],
                                     "body": [],
@@ -127,7 +193,20 @@
                                         {
                                             "name": null,
                                             "literal": null,
-                                            "expression": "libs.sqldelight.coroutines"
+                                            "expression": "libs.sqldelight.coroutines",
+                                            "structure": {
+                                                "type": "access",
+                                                "name": "coroutines",
+                                                "receiver": {
+                                                    "type": "access",
+                                                    "name": "sqldelight",
+                                                    "receiver": {
+                                                        "type": "access",
+                                                        "name": "libs",
+                                                        "receiver": null
+                                                    }
+                                                }
+                                            }
                                         }
                                     ],
                                     "body": [],
@@ -146,7 +225,8 @@
                                 "startColumn": 9,
                                 "endLine": 16,
                                 "endColumn": 10
-                            }
+                            },
+                            "hasLambda": true
                         },
                         {
                             "name": "dependencies",
@@ -160,7 +240,24 @@
                                         {
                                             "name": null,
                                             "literal": null,
-                                            "expression": "libs.sqldelight.android.driver"
+                                            "expression": "libs.sqldelight.android.driver",
+                                            "structure": {
+                                                "type": "access",
+                                                "name": "driver",
+                                                "receiver": {
+                                                    "type": "access",
+                                                    "name": "android",
+                                                    "receiver": {
+                                                        "type": "access",
+                                                        "name": "sqldelight",
+                                                        "receiver": {
+                                                            "type": "access",
+                                                            "name": "libs",
+                                                            "receiver": null
+                                                        }
+                                                    }
+                                                }
+                                            }
                                         }
                                     ],
                                     "body": [],
@@ -179,7 +276,8 @@
                                 "startColumn": 9,
                                 "endLine": 19,
                                 "endColumn": 10
-                            }
+                            },
+                            "hasLambda": true
                         },
                         {
                             "name": "named",
@@ -204,7 +302,24 @@
                                                 {
                                                     "name": null,
                                                     "literal": null,
-                                                    "expression": "libs.sqldelight.sqlite.driver"
+                                                    "expression": "libs.sqldelight.sqlite.driver",
+                                                    "structure": {
+                                                        "type": "access",
+                                                        "name": "driver",
+                                                        "receiver": {
+                                                            "type": "access",
+                                                            "name": "sqlite",
+                                                            "receiver": {
+                                                                "type": "access",
+                                                                "name": "sqldelight",
+                                                                "receiver": {
+                                                                    "type": "access",
+                                                                    "name": "libs",
+                                                                    "receiver": null
+                                                                }
+                                                            }
+                                                        }
+                                                    }
                                                 }
                                             ],
                                             "body": [],
@@ -223,7 +338,8 @@
                                         "startColumn": 13,
                                         "endLine": 23,
                                         "endColumn": 14
-                                    }
+                                    },
+                                    "hasLambda": true
                                 }
                             ],
                             "assignments": {},
@@ -232,7 +348,8 @@
                                 "startColumn": 9,
                                 "endLine": 24,
                                 "endColumn": 10
-                            }
+                            },
+                            "hasLambda": true
                         }
                     ],
                     "assignments": {},
@@ -241,7 +358,8 @@
                         "startColumn": 5,
                         "endLine": 25,
                         "endColumn": 6
-                    }
+                    },
+                    "hasLambda": true
                 }
             ],
             "assignments": {},
@@ -250,7 +368,8 @@
                 "startColumn": 1,
                 "endLine": 26,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "sqldelight",
@@ -299,7 +418,8 @@
                                 "startColumn": 9,
                                 "endLine": 32,
                                 "endColumn": 10
-                            }
+                            },
+                            "hasLambda": true
                         }
                     ],
                     "assignments": {},
@@ -308,7 +428,8 @@
                         "startColumn": 5,
                         "endLine": 33,
                         "endColumn": 6
-                    }
+                    },
+                    "hasLambda": true
                 }
             ],
             "assignments": {},
@@ -317,7 +438,8 @@
                 "startColumn": 1,
                 "endLine": 34,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         }
     ]
 }

@@ -11,6 +11,7 @@ import io.github.krosstack.kscope.model.SourceSet
 import io.github.krosstack.kscope.model.Target
 import io.github.krosstack.kscope.model.TargetId
 import io.github.krosstack.kscope.spi.BuildModel
+import io.github.krosstack.kscope.spi.SourceRootConfiguration
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -118,6 +119,25 @@ class ConventionRootsTest {
         val lib = workspace.module(":lib", "lib")
         val supplemented = supplement(lib, workspace.sourceSet(lib, "main", emptyList()))
         assertEquals(emptyList(), supplemented.rootsOf("main"))
+    }
+
+    @Test
+    fun `explicitly cleared generator kinds stay empty while unstated kinds keep conventions`() {
+        workspace.file("lib/src/main/proto/message.proto")
+        workspace.file("lib/src/main/sqldelight/Query.sq")
+        workspace.file("lib/src/main/kotlin/Source.kt")
+        val lib = workspace.module(":lib", "lib").copy(
+            attributes = SourceRootConfiguration.attributes(
+                mapOf(
+                    "main" to listOf(SourceRootKind("proto"), SourceRootKind("sqldelight")),
+                ),
+            ),
+        )
+        val sourceSet = workspace.sourceSet(lib, "main", emptyList())
+
+        val supplemented = supplement(lib, sourceSet)
+
+        assertEquals(listOf(Triple("lib/src/main/kotlin", "kotlin", false)), supplemented.rootsOf("main"))
     }
 
     @Test

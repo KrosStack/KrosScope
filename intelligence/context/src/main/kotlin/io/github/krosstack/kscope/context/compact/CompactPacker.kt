@@ -23,15 +23,17 @@ internal class CompactPacker(
 
     fun pack(task: String, ranked: List<ContextFragment>, budget: TokenCount): CompactSelection {
         val fit = Fit(task, budget)
-        val packing = ranked.fold(Packing()) { packing, fragment ->
-            val next = merge.normalize(packing.packed + fragment)
-            if (fit(next)) packing.copy(packed = next) else packing.copy(skipped = packing.skipped + fragment)
+        var accepted = emptyList<ContextFragment>()
+        val skipped = mutableListOf<ContextFragment>()
+        for (fragment in ranked) {
+            val next = merge.normalize(accepted + fragment)
+            if (fit(next)) accepted = next else skipped.add(fragment)
         }
-        val represented = packing.packed.map { it.artifact }.toSet()
-        val head = packing.skipped.firstOrNull { it.artifact !in represented }
-        val prefix = head?.let { prefix(it, packing.packed, fit) }
-        val packed = if (prefix == null) packing.packed else merge.normalize(packing.packed + prefix)
-        val omitted = packing.skipped.filter { it != head || prefix == null }
+        val represented = accepted.map { it.artifact }.toSet()
+        val head = skipped.firstOrNull { it.artifact !in represented }
+        val prefix = head?.let { prefix(it, accepted, fit) }
+        val packed = if (prefix == null) accepted else merge.normalize(accepted + prefix)
+        val omitted = skipped.filter { it != head || prefix == null }
             .map { ContextOmission(it.node, ContextOmissionReason.BUDGET) }
         return CompactSelection(packed, omitted)
     }
@@ -51,9 +53,4 @@ internal class CompactPacker(
         operator fun invoke(fragments: List<ContextFragment>): Boolean =
             tokens.count(ContextMarkdown.blocks(task, fragments, emptyList(), blocks::fragment)).value <= budget.value
     }
-
-    private data class Packing(
-        val packed: List<ContextFragment> = emptyList(),
-        val skipped: List<ContextFragment> = emptyList(),
-    )
 }

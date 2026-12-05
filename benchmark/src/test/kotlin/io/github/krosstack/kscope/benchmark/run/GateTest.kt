@@ -1,12 +1,25 @@
 package io.github.krosstack.kscope.benchmark.run
 
 import io.github.krosstack.kscope.benchmark.score.Score
+import io.github.krosstack.kscope.service.FailedUnitEntry
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class GateTest {
     private val measured = ConformanceFixture.default
+
+    @Test
+    fun `an incomplete index fails the gate even without errors and names its failed units in the report`() {
+        val units = listOf(FailedUnitEntry("kotlin", "source-set", ":app@main"))
+        val failed = measured.copy(scan = measured.scan.copy(errors = 0, failedUnits = units))
+
+        assertEquals(
+            listOf("the index is incomplete: 1 failed units"),
+            failed.checkGate(FileSelection.WITHOUT_ANDROID).failures,
+        )
+        assertTrue(MarkdownReport(failed).render().contains("kotlin source-set :app@main"))
+    }
 
     @Test
     fun `a result that measured no declaration and no edge does not pass`() {

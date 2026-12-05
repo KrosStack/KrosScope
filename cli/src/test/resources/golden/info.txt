@@ -42,4 +42,4 @@ Settings
   Level        resolved (default)
   Trust        not trusted on this machine
   Workers      automatic (default)
-  Worker heap  2,048 MiB (default)
+  Worker heap  automatic (default)

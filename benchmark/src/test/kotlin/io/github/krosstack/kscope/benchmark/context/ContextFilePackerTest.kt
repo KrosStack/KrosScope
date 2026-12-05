@@ -1,8 +1,11 @@
 package io.github.krosstack.kscope.benchmark.context
 
+import io.github.krosstack.kscope.benchmark.graph.WorkspaceNames
 import io.github.krosstack.kscope.model.ArtifactRef
 import io.github.krosstack.kscope.model.RepoPath
+import io.github.krosstack.kscope.model.Repository
 import io.github.krosstack.kscope.model.RepositoryId
+import io.github.krosstack.kscope.model.WorkspaceLocations
 import io.github.krosstack.kscope.model.context.TokenCount
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -53,5 +56,23 @@ class ContextFilePackerTest {
         assertNull(unreachable.tokens90)
         assertNull(unreachable.tokens100)
         assertNotNull(unreachable.reason100)
+    }
+
+    @Test
+    fun `baseline headings and costs name files by their repository directory`() {
+        fun repository(id: String) = Repository(RepositoryId(id), id, null, null, RepoPath(id))
+        val names = WorkspaceNames(WorkspaceLocations(listOf(repository("api"), repository("app"))))
+        val api = ArtifactRef(RepositoryId("api"), RepoPath("src/main/kotlin/Entry.kt"))
+        val app = ArtifactRef(RepositoryId("app"), RepoPath("src/main/kotlin/Entry.kt"))
+        val documents = mapOf(api to SourceDocument(api, "api source"), app to SourceDocument(app, "app source"))
+        val packer = ContextFilePacker(documents, estimator, names)
+        val paths = listOf("api/src/main/kotlin/Entry.kt", "app/src/main/kotlin/Entry.kt")
+
+        val pack = packer.pack("task", paths, TokenCount(2_000))
+        val costs = packer.costs("task", paths, setOf(api, app))
+
+        assertTrue(pack.markdown.contains("api/src/main/kotlin/Entry.kt"))
+        assertTrue(pack.markdown.contains("app/src/main/kotlin/Entry.kt"))
+        assertEquals(pack.totalTokens, costs.tokens100)
     }
 }

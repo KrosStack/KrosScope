@@ -9,6 +9,7 @@ public enum class UnmappedReason(public val code: String) {
     FILE_NOT_INDEXED("file-not-indexed"),
     NO_SYMBOL_IN_FILE("no-symbol-in-file"),
     NO_MATCHING_SYMBOL("no-matching-symbol"),
+    JVM_OVERLOAD_PARAMETERS_UNRESOLVED("jvm-overload-parameters-unresolved"),
     AMBIGUOUS("ambiguous"),
     GENERATED_SURFACE_NOT_PRODUCED("generated-surface-not-produced"),
     MODULE_NOT_FOUND("module-not-found"),

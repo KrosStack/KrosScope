@@ -67,6 +67,46 @@ internal class FragmentMergeTest {
         assertEquals(text, selected.fragments.single().text)
     }
 
+    @Test
+    fun `merged adjacent spans keep the strongest role and combined evidence`() {
+        val text = "fun first() = 7\nfun second() = 8\n"
+        val file = sourceArtifact("source/Sample", text)
+        val first = declaration("first", file, TextRange(1, 1, 1, 16), "fun first()")
+        val second = declaration("second", file, TextRange(2, 1, 2, 17), "fun second()")
+        val fixture = ContextFixture(listOf(file), listOf(first, second), mapOf(file.ref to text))
+        val reading = fragment(file, NodeRef.OfSymbol(first.id), "fun first() = 7", first.declaration?.range)
+            .copy(evidenceNote = "probable build_model evidence")
+        val editing = fragment(file, NodeRef.OfSymbol(second.id), "fun second() = 8", second.declaration?.range)
+            .copy(role = ContextRole.EDIT, evidenceNote = "heuristic convention evidence")
+        val merge = FragmentMerge(ContextGraph(fixture), SourceDocuments(fixture), TokenCosts(CharacterEstimator()))
+
+        val merged = merge.normalize(listOf(reading, editing)).single()
+
+        assertEquals(ContextRole.EDIT, merged.role)
+        assertEquals("heuristic convention evidence\nprobable build_model evidence", merged.evidenceNote)
+    }
+
+    @Test
+    fun `a whole file keeps absorbed metadata without changing its source or count`() {
+        val text = "fun first() = 7\n"
+        val file = sourceArtifact("source/Sample", text)
+        val symbol = declaration("first", file, TextRange(1, 1, 1, 16), "fun first()")
+        val fixture = ContextFixture(listOf(file), listOf(symbol), mapOf(file.ref to text))
+        val whole = fragment(file, NodeRef.OfArtifact(file.ref), text, TextRange(1, 1, 2, 1), ContextRendering.FILE)
+            .copy(evidenceNote = "source evidence")
+        val editing = fragment(file, NodeRef.OfSymbol(symbol.id), text, symbol.declaration?.range)
+            .copy(role = ContextRole.EDIT, evidenceNote = "heuristic convention evidence")
+        val merge = FragmentMerge(ContextGraph(fixture), SourceDocuments(fixture), TokenCosts(CharacterEstimator()))
+
+        val merged = merge.normalize(listOf(whole, editing)).single()
+
+        assertEquals(ContextRendering.FILE, merged.rendering)
+        assertEquals(ContextRole.EDIT, merged.role)
+        assertEquals("heuristic convention evidence\nsource evidence", merged.evidenceNote)
+        assertEquals(text, merged.text)
+        assertEquals(whole.tokens, merged.tokens)
+    }
+
     private fun fragment(
         file: Artifact,
         node: NodeRef,

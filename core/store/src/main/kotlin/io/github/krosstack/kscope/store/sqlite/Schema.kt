@@ -5,7 +5,7 @@ import io.github.krosstack.kscope.store.search.SymbolIndexer
 import io.github.krosstack.kscope.store.table.FactTables
 
 internal object Schema {
-    const val VERSION = 6
+    const val VERSION = 7
 
     private val coreStatements = listOf(
         "CREATE TABLE producer (" +

@@ -1,6 +1,7 @@
 # Semantic ranking measurement protocol
 
-This protocol defines measurements and decision boundaries. It contains no measured results.
+This protocol defines measurements and decision boundaries. It contains no measured results except the replay of the
+frozen development lists at the end.
 Keep raw queries, source packages, process samples and task records in a private output directory.
 Publish only scrubbed aggregates together with the complete method and identity checklist.
 
@@ -139,3 +140,36 @@ values by ascending repository identifier, then in the task order of the run.
   cores of the Windows reference machine inside a virtual machine. Report it as such. Measure the
   CPU used by everything outside the virtual machine during each step, state the acceptance rule
   for that load before the run, and discard steps that break it. A separate machine stays NOT RUN.
+
+## Replay of the frozen development lists
+
+The protocol requires the saved development top-ten lists to be reproduced through the product before quality is
+measured. For release 0.2.0 the replay was run on the final build, on the GPU with the frozen fp16 export, over 120
+development tasks in four repositories (Anuken.Arc, ReactiveX.RxAndroid, guardianproject.tor-android and
+rmtheis.android-ocr), each with its original and its paraphrased query.
+
+The build reproduces 1,184 of the 1,200 saved top-ten lists exactly (ten lists per task: five rankings for each of
+the two queries), and every list of 110 of the 120 tasks. In the ten other tasks some lists differ: seven tasks in
+Anuken.Arc and three in guardianproject.tor-android. They differ because of analyzer changes in this release; the lists that differ are mostly the structural
+rankings and the combinations built on them. Two runs of the replay on the final build gave identical lists, so
+the difference is not noise. The ranking method itself is unchanged, and the recorded development and test results
+([decision record](../decisions/0023-semantic-search.md#test)) were not measured again.
+
+Over the 120 tasks, hit@10 and recall@10 are the same for every ranking, and so is NDCG@10 on the paraphrased queries.
+NDCG@10 on the original queries moved by less than 0.005:
+
+| NDCG@10 on the original queries | Saved lists | Release 0.2.0 |
+|---|---:|---:|
+| Lexical search | 0.4088 | 0.4119 |
+| Structural ranking | 0.4504 | 0.4546 |
+| Semantic ranking alone | 0.4163 | 0.4163 |
+| Hybrid search | 0.5051 | 0.5020 |
+| Structural and semantic ranking | 0.5251 | 0.5219 |
+
+For reference, the two shipped combinations on all three metrics (hit@10, recall@10, NDCG@10), original and
+paraphrased queries:
+
+| Ranking | Original queries | Paraphrased queries |
+|---|---|---|
+| Structural and semantic, release 0.2.0 | 0.8083, 0.7162, 0.5219 | 0.8417, 0.7527, 0.5344 |
+| Hybrid search, release 0.2.0 | 0.7917, 0.7042, 0.5020 | 0.8500, 0.7545, 0.5283 |

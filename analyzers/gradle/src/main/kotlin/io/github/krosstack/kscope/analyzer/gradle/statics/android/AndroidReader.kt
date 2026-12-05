@@ -4,35 +4,21 @@ import io.github.krosstack.kscope.analyzer.gradle.catalog.CatalogLookup
 import io.github.krosstack.kscope.analyzer.gradle.catalog.CatalogResolver
 import io.github.krosstack.kscope.analyzer.gradle.catalog.CatalogSection
 import io.github.krosstack.kscope.analyzer.gradle.script.blocks
-import io.github.krosstack.kscope.analyzer.gradle.script.bodies
 import io.github.krosstack.kscope.analyzer.gradle.script.child
-import io.github.krosstack.kscope.analyzer.gradle.script.flagSetting
+import io.github.krosstack.kscope.analyzer.gradle.script.latestSettingValue
 import io.github.krosstack.kscope.analyzer.gradle.script.setting
+import io.github.krosstack.kscope.analyzer.gradle.script.settingValue
 import io.github.krosstack.kscope.analyzer.gradle.script.stringSetting
 import io.github.krosstack.kscope.analyzer.gradle.statics.ScriptDiagnostics
 import io.github.krosstack.kscope.analyzer.gradle.statics.ScriptSource
 import io.github.krosstack.kscope.model.Diagnostic
+import io.github.krosstack.kscope.spi.worker.ScriptArgument
 import io.github.krosstack.kscope.spi.worker.ScriptCall
-
-internal class Flavor(val name: String, val dimension: String?)
-
-/** What the `android` blocks of a project declare, merged over the scripts that configure it. */
-internal data class AndroidConfig(
-    val namespace: String?,
-    val compileSdk: String?,
-    val features: Set<String>,
-    val buildTypes: List<String>,
-    val dimensions: List<String>,
-    val flavors: List<Flavor>,
-    val hasComputedFlavors: Boolean,
-    val buildConfigFields: Map<String, String>,
-    val problems: List<Diagnostic>,
-)
+import io.github.krosstack.kscope.spi.worker.ScriptExpression
 
 private val booleanFeatures = listOf("viewBinding", "aidl", "buildConfig", "compose")
 private val kotlinAndroidBlocks = setOf("android", "androidLibrary")
 private val extensionReceivers = setOf(null, "extensions")
-private val releaseSdk = Regex("""release\(\s*(\d+)[^)]*\)""")
 
 /**
  * Reads the Android configuration of a project from the `android { }` block, the `android { }` block inside
@@ -48,22 +34,33 @@ internal class AndroidReader(private val catalogs: CatalogResolver) {
         val sdks = blocks.map(::sdkOf)
         val namespaces = blocks.map(::namespaceOf)
         return AndroidConfig(
-            namespace = namespaces.mapNotNull { it.first }.lastOrNull(),
-            compileSdk = sdks.mapNotNull { it.first }.lastOrNull(),
+            namespace = namespaces.effective(),
+            compileSdk = sdks.effective(),
             features = enabledFeatures(calls),
             buildTypes = AndroidDeclarations.buildTypes(calls),
             dimensions = AndroidDeclarations.dimensions(calls),
             flavors = AndroidDeclarations.flavors(calls),
             hasComputedFlavors = AndroidDeclarations.hasComputedFlavors(calls),
             buildConfigFields = AndroidDeclarations.buildConfigFields(calls),
-            problems = (sdks + namespaces).mapNotNull { it.second },
+            problems = listOfNotNull(sdks.effectiveProblem()) + namespaces.mapNotNull { it.second },
+            unresolvedSettings = listOfNotNull(
+                sdks.effectiveProblem()?.let { "android.compileSdk" to it.code.value },
+            ).toMap(),
         )
     }
 
-    private fun androidBlocks(source: ScriptSource): List<ScriptCall> {
-        val inKotlin = source.calls.bodies("kotlin").filter { it.receiver == null && it.name in kotlinAndroidBlocks }
-        val configured = source.calls.filter { it.name == "configure" && it.receiver in extensionReceivers }
-        return source.calls.blocks("android") + inKotlin + configured.filter { it.body.isNotEmpty() }
+    private fun androidBlocks(source: ScriptSource): List<ScriptCall> = source.calls.flatMap { call ->
+        when {
+            call.name == "android" && call.receiver == null -> listOf(call)
+
+            call.name == "kotlin" && call.receiver == null ->
+                call.body.filter { it.receiver == null && it.name in kotlinAndroidBlocks }
+
+            call.name == "configure" && call.receiver in extensionReceivers ->
+                listOf(call).filter { it.body.isNotEmpty() || it.assignments.isNotEmpty() }
+
+            else -> emptyList()
+        }
     }
 
     private fun namespaceOf(block: Block): Pair<String?, Diagnostic?> {
@@ -73,28 +70,43 @@ internal class AndroidReader(private val catalogs: CatalogResolver) {
     }
 
     private fun sdkOf(block: Block): Pair<String?, Diagnostic?> {
-        val raw = block.call.setting("compileSdk") ?: block.call.setting("compileSdkVersion")
-            ?: block.call.child("compileSdk")?.setting("version") ?: return null to null
-        val value = sdkValue(raw)
-        return value to if (value == null) problem("compileSdk", raw, block) else null
+        val argument = listOfNotNull(
+            block.call.settingValue("compileSdk"),
+            block.call.settingValue("compileSdkVersion"),
+            block.call.child("compileSdk")?.settingValue("version"),
+        ).latestSettingValue()?.value ?: return null to null
+        val value = sdkValue(argument)
+        return value to if (value == null) problem("compileSdk", argument.expression, block) else null
     }
 
-    private fun sdkValue(raw: String): String? {
-        val text = raw.trim().trim('"', '\'').removePrefix("android-")
-        val release = releaseSdk.matchEntire(raw.trim())?.groupValues?.get(1)
-        val entry = (catalogs.lookup(raw) as? CatalogLookup.Found)?.reference?.entry
+    private fun sdkValue(argument: ScriptArgument): String? {
+        val literal = argument.literal?.removePrefix("android-")
+        val call = argument.structure as? ScriptExpression.Call
+        val release = call?.call?.takeIf { call.receiver == null && it.name == "release" && it.body.isEmpty() }
+            ?.arguments?.firstOrNull()?.literal
+        val entry = (catalogs.lookup(argument.structure) as? CatalogLookup.Found)?.reference?.entry
         val fromCatalog = entry?.takeIf { it.section == CatalogSection.VERSIONS }?.value
-        return listOfNotNull(text.takeIf { it.isNotEmpty() && it.all(Char::isDigit) }, release, fromCatalog)
-            .firstOrNull { value -> value.all(Char::isDigit) }
+        return listOfNotNull(literal, release, fromCatalog).firstOrNull { it.isNotEmpty() && it.all(Char::isDigit) }
     }
 
     private fun problem(property: String, raw: String, block: Block) =
         ScriptDiagnostics.valueNotAnalysed(property, raw, block.source.location(block.call))
 
-    private fun enabledFeatures(blocks: List<ScriptCall>): Set<String> =
-        booleanFeatures.filter { feature -> blocks.mapNotNull { flagOf(it, feature) }.lastOrNull() == true }.toSet()
+    private fun List<Pair<String?, Diagnostic?>>.effective(): String? =
+        lastOrNull { it.first != null || it.second != null }?.first
 
-    // `buildFeatures { viewBinding = true }` and the dotted `buildFeatures.viewBinding = true` of the `android` block.
-    private fun flagOf(block: ScriptCall, feature: String): Boolean? =
-        block.child("buildFeatures")?.flagSetting(feature) ?: block.flagSetting("buildFeatures.$feature")
+    private fun List<Pair<String?, Diagnostic?>>.effectiveProblem(): Diagnostic? =
+        lastOrNull { it.first != null || it.second != null }?.second
+
+    private fun enabledFeatures(blocks: List<ScriptCall>): Set<String> =
+        booleanFeatures.filter { feature -> blocks.mapNotNull { flagOf(it, feature) }.lastOrNull() == "true" }.toSet()
+
+    private fun flagOf(block: ScriptCall, feature: String): String? {
+        val dotted = block.setting("buildFeatures.$feature")
+        return if (dotted != null) {
+            block.child("buildFeatures")?.setting(feature) ?: dotted
+        } else {
+            block.body.blocks("buildFeatures").mapNotNull { it.setting(feature) }.lastOrNull()
+        }
+    }
 }

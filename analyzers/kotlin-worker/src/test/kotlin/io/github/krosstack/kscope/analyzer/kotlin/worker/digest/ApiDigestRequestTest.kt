@@ -6,6 +6,7 @@ import io.github.krosstack.kscope.spi.AnalyzerCapability
 import io.github.krosstack.kscope.spi.worker.WorkerResponse
 import org.junit.jupiter.api.io.TempDir
 import java.io.StringWriter
+import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
 import java.util.HexFormat
@@ -15,7 +16,7 @@ import kotlin.test.assertTrue
 
 class ApiDigestRequestTest {
     @Test
-    fun `invalid scripts Java and unreadable sources are answered without a digest`(@TempDir root: Path) {
+    fun `invalid scripts are answered without a digest and unreadable sources are not answered`(@TempDir root: Path) {
         val fixture = DigestFixture(root)
         val valid = fixture.file("Valid.kt", "fun f() {}")
         val sources = listOf(
@@ -28,10 +29,22 @@ class ApiDigestRequestTest {
         )
         val responses = fixture.responses(sources)
         val answers = responses.filterIsInstance<WorkerResponse.ApiDigest>()
-        assertEquals(sources.map { it.ref }, answers.map { it.ref })
+        assertEquals(sources.take(3).map { it.ref } + valid.ref, answers.map { it.ref })
         assertEquals(listOf(valid.ref), answers.filter { it.digest != null }.map { it.ref })
         assertEquals(WorkerResponse.Completed("d-1"), responses.last())
-        assertEquals(sources.size + 1, responses.size)
+        assertEquals(answers.size + 1, responses.size)
+    }
+
+    @Test
+    fun `a source whose content is no longer the content of its hash is not answered`(@TempDir root: Path) {
+        val fixture = DigestFixture(root)
+        val inventoried = fixture.file("Library.kt", "fun f() {}")
+        Files.writeString(root.resolve("Library.kt"), "fun f(changed: Int) {}")
+        val other = fixture.file("Other.kt", "fun g() {}")
+
+        val answers = fixture.responses(listOf(inventoried, other)).filterIsInstance<WorkerResponse.ApiDigest>()
+
+        assertEquals(listOf(other.ref), answers.map { it.ref })
     }
 
     @Test
@@ -69,9 +82,9 @@ class ApiDigestRequestTest {
     }
 
     @Test
-    fun `the handshake advertises protocol four and API digests`() {
+    fun `the handshake advertises protocol six and API digests`() {
         val ready = WorkerService(ResponseWriter(StringWriter())).ready()
-        assertEquals(4, ready.protocolVersion)
+        assertEquals(6, ready.protocolVersion)
         assertTrue(AnalyzerCapability.API_DIGEST in ready.capabilities)
     }
 }

@@ -48,7 +48,9 @@ internal class FixedOrderCoverageCosts(
     }
 
     private fun cost(task: String, ordered: List<SourceDocument>, index: Int?): TokenCount? = index?.let {
-        estimator.count(ContextMarkdown.renderContents(task, ordered.take(it + 1).map(::fragment)))
+        estimator.count(
+            ContextMarkdown.renderContents(task, ordered.take(it + 1).map(::fragment), locations = names.locations),
+        )
     }
 
     private fun fragment(document: SourceDocument): ContextFragment = ContextFragment(

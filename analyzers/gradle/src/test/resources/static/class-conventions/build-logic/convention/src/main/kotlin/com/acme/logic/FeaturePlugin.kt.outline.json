@@ -73,7 +73,30 @@
                                 {
                                     "name": null,
                                     "literal": null,
-                                    "expression": "project(\":ui\")"
+                                    "expression": "project(\":ui\")",
+                                    "structure": {
+                                        "type": "call",
+                                        "call": {
+                                            "name": "project",
+                                            "receiver": null,
+                                            "arguments": [
+                                                {
+                                                    "name": null,
+                                                    "literal": ":ui",
+                                                    "expression": "\":ui\""
+                                                }
+                                            ],
+                                            "body": [],
+                                            "assignments": {},
+                                            "range": {
+                                                "startLine": 12,
+                                                "startColumn": 34,
+                                                "endLine": 12,
+                                                "endColumn": 48
+                                            }
+                                        },
+                                        "receiver": null
+                                    }
                                 }
                             ],
                             "body": [],
@@ -92,7 +115,30 @@
                                 {
                                     "name": null,
                                     "literal": null,
-                                    "expression": "project(\":core\")"
+                                    "expression": "project(\":core\")",
+                                    "structure": {
+                                        "type": "call",
+                                        "call": {
+                                            "name": "project",
+                                            "receiver": null,
+                                            "arguments": [
+                                                {
+                                                    "name": null,
+                                                    "literal": ":core",
+                                                    "expression": "\":core\""
+                                                }
+                                            ],
+                                            "body": [],
+                                            "assignments": {},
+                                            "range": {
+                                                "startLine": 13,
+                                                "startColumn": 23,
+                                                "endLine": 13,
+                                                "endColumn": 39
+                                            }
+                                        },
+                                        "receiver": null
+                                    }
                                 }
                             ],
                             "body": [],
@@ -111,7 +157,8 @@
                         "startColumn": 13,
                         "endLine": 14,
                         "endColumn": 14
-                    }
+                    },
+                    "hasLambda": true
                 }
             ],
             "range": {

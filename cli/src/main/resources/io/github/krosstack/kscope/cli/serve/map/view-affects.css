@@ -1,0 +1,4 @@
+.affects-group { margin-bottom: 16px; }
+.affects-rows { list-style: none; padding: 0; margin: 3px 0; }
+.affects-rows .row-facts { margin-left: auto; }
+.affects-rows .counts { font: 12px var(--ui); color: var(--ink-2); }

@@ -5,9 +5,10 @@ import io.github.krosstack.kscope.analyzer.gradle.catalog.CatalogReference
 import io.github.krosstack.kscope.analyzer.gradle.catalog.CatalogResolver
 import io.github.krosstack.kscope.analyzer.gradle.script.blocks
 import io.github.krosstack.kscope.analyzer.gradle.script.bodies
-import io.github.krosstack.kscope.analyzer.gradle.script.firstExpression
 import io.github.krosstack.kscope.analyzer.gradle.script.firstLiteral
+import io.github.krosstack.kscope.analyzer.gradle.script.isControlMarker
 import io.github.krosstack.kscope.analyzer.gradle.script.namedArgument
+import io.github.krosstack.kscope.analyzer.gradle.script.positional
 import io.github.krosstack.kscope.analyzer.gradle.statics.ScriptDiagnostics
 import io.github.krosstack.kscope.analyzer.gradle.statics.ScriptSource
 import io.github.krosstack.kscope.model.Diagnostic
@@ -40,8 +41,11 @@ internal class PluginReader(private val catalogs: CatalogResolver) {
         return PluginReading(uses, problems)
     }
 
-    private fun aliasOf(call: ScriptCall): CatalogLookup =
-        if (call.name == "alias") catalogs.lookup(call.firstExpression().orEmpty()) else CatalogLookup.NotACatalog
+    private fun aliasOf(call: ScriptCall): CatalogLookup = if (call.name == "alias") {
+        call.positional().firstOrNull()?.structure?.let(catalogs::lookup) ?: CatalogLookup.NotACatalog
+    } else {
+        CatalogLookup.NotACatalog
+    }
 
     private fun useOf(call: ScriptCall, lookup: CatalogLookup, source: ScriptSource): PluginUse? {
         val reference = (lookup as? CatalogLookup.Found)?.reference
@@ -51,9 +55,14 @@ internal class PluginReader(private val catalogs: CatalogResolver) {
 
     private fun idOf(call: ScriptCall, reference: CatalogReference?): String? = when (call.name) {
         "id" -> call.firstLiteral()
+
         "alias" -> reference?.entry?.value
+
         "kotlin" -> call.firstLiteral()?.let { "org.jetbrains.kotlin.$it" }
-        else -> call.name.takeIf { call.arguments.isEmpty() && call.body.isEmpty() && call.receiver == null }
+
+        else -> call.name.takeIf {
+            call.arguments.isEmpty() && call.body.isEmpty() && call.receiver == null && !call.isControlMarker()
+        }
     }
 
     private fun legacyUses(source: ScriptSource): List<PluginUse> = source.calls.blocks("apply").mapNotNull { call ->

@@ -47,6 +47,8 @@ internal sealed interface Role {
 }
 
 private val incrementTokens = setOf(KtTokens.PLUSPLUS, KtTokens.MINUSMINUS)
+private val compoundTokens =
+    setOf(KtTokens.PLUSEQ, KtTokens.MINUSEQ, KtTokens.MULTEQ, KtTokens.DIVEQ, KtTokens.PERCEQ)
 private val dottedName = Regex("""[A-Za-z_]\w*(\.[A-Za-z_]\w*)*""")
 
 /** Classifies a name reference by the syntax around it. */
@@ -72,6 +74,13 @@ internal object KotlinRoles {
             else -> false
         }
         return if (isWritten) Access.WRITE else Access.READ
+    }
+
+    /** The compound assignment such as `+=` that [name] is the target of, if it is. */
+    fun compoundAssignmentOf(name: KtNameReferenceExpression): KtBinaryExpression? {
+        val expression = outermostExpressionOf(name)
+        return (expression.parent as? KtBinaryExpression)
+            ?.takeIf { it.left === expression && it.operationToken in compoundTokens }
     }
 
     /** The dotted path that ends at [name] when it qualifies something longer, as a package prefix does. */

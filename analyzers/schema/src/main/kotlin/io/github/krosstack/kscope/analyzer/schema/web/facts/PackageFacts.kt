@@ -23,10 +23,17 @@ internal class PackageFacts(private val view: RepositoryView) {
         val placement = view.placementOf(manifest)
         return when {
             text == null -> listOf(WebNotes.unreadable(manifest))
+
             parsed == null -> listOf(WebNotes.invalidManifest(manifest))
+
             parsed.name == null -> emptyList()
+
             placement == null -> listOf(WebNotes.moduleUnknown(manifest))
-            else -> listOf(Fact.OfSymbol(symbolOf(manifest, text, parsed, parsed.name, placement)))
+
+            else -> listOfNotNull(
+                Fact.OfSymbol(symbolOf(manifest, text, parsed, parsed.name, placement)),
+                view.outputs.computedConfigOf(manifest)?.let(WebNotes::computedOutput),
+            )
         }
     }
 

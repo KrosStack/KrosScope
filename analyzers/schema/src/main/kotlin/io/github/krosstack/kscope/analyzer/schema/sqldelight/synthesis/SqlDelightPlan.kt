@@ -1,6 +1,7 @@
 package io.github.krosstack.kscope.analyzer.schema.sqldelight.synthesis
 
 import io.github.krosstack.kscope.analyzer.schema.Placement
+import io.github.krosstack.kscope.analyzer.schema.fileNote
 import io.github.krosstack.kscope.analyzer.schema.sqldelight.SqSource
 import io.github.krosstack.kscope.analyzer.schema.sqldelight.SqlDelightDatabase
 import io.github.krosstack.kscope.analyzer.schema.sqldelight.SqlDelightNaming
@@ -14,7 +15,10 @@ import io.github.krosstack.kscope.analyzer.schema.stub.StubFunction
 import io.github.krosstack.kscope.analyzer.schema.stub.StubParameter
 import io.github.krosstack.kscope.analyzer.schema.stub.StubProperty
 import io.github.krosstack.kscope.analyzer.schema.stub.StubTruth
+import io.github.krosstack.kscope.analyzer.schema.stub.VirtualPaths
 import io.github.krosstack.kscope.model.Certainty
+import io.github.krosstack.kscope.model.DiagnosticSeverity
+import io.github.krosstack.kscope.model.Fact
 
 private const val TRANSACTER = "app.cash.sqldelight.Transacter"
 private const val SQL_DRIVER = "app.cash.sqldelight.db.SqlDriver"
@@ -39,6 +43,10 @@ internal class SqlDelightPlan(private val sources: List<SqSource>) {
     private val tableClasses = TableClasses(sources)
     private val schemas: Map<String?, SqlSchema> =
         sources.groupBy { it.database?.name }.mapValues { (_, group) -> SqlSchema(group.flatMap { it.tables }) }
+    private val shapesBySource = sources.associateWith { source ->
+        val analyzer = QueryAnalyzer(schemas.getValue(source.database?.name))
+        source.file.queries.map(analyzer::shapeOf)
+    }
     private val queriesBySource = sources.associateWith(::queriesOf)
     private val byPath = sources.sortedBy { it.artifact.ref.path.value }
     private val rowClassOwners = byPath.flatMap { source ->
@@ -73,6 +81,18 @@ internal class SqlDelightPlan(private val sources: List<SqSource>) {
         RepeatedDeclaration(source, SqlDelightNaming.qualified(database.packageName, "${database.name}.$property"))
     }
 
+    val diagnostics: List<Fact> = byPath.flatMap { source ->
+        source.file.queries.zip(shapesBySource.getValue(source)).filter { it.second.isGuess }.map { (statement, _) ->
+            fileNote(
+                source.artifact,
+                DiagnosticSeverity.INFO,
+                "sqldelight.query-shape-uncertain",
+                "${statement.label}: the query signature is heuristic because its sources, result shape, " +
+                    "expression types or parameters are not fully inferred",
+            )
+        }
+    }
+
     fun stubs(): List<PlannedStub> = sources.mapNotNull(::fileStub) + databaseStubs()
 
     private fun owns(source: SqSource, stubClass: StubClass): Boolean =
@@ -81,17 +101,16 @@ internal class SqlDelightPlan(private val sources: List<SqSource>) {
     private fun fileStub(source: SqSource): PlannedStub? {
         val classes = tableClassesBySource.getValue(source).filter { owns(source, it) } + ownedRowClasses(source) +
             listOfNotNull(queriesClassBySource.getValue(source)?.takeIf { owns(source, it) })
-        val virtualPath = "sqldelight/${source.artifact.ref.path.value.replace('/', '_')}.kt"
+        val virtualPath = "sqldelight/${VirtualPaths.flat(source.artifact.ref.path.value)}.kt"
         val file = classes.takeIf { it.isNotEmpty() }?.let { StubFile(source.packageName, it) }
         return file?.let { PlannedStub(source.placement, virtualPath, it) }
     }
 
     private fun queriesOf(source: SqSource): List<QueryStubs> {
-        val analyzer = QueryAnalyzer(schemas.getValue(source.database?.name))
-        val queryStubs = SqlDelightQueryStubs(tableClasses, source.packageName)
-        return source.file.queries.map { statement ->
+        val queryStubs = SqlDelightQueryStubs(tableClasses, source.packageName, source.database?.name)
+        return source.file.queries.zip(shapesBySource.getValue(source)).map { (statement, shape) ->
             val label = checkNotNull(statement.label)
-            queryStubs.of(label, analyzer.shapeOf(statement), source.ids.queryId(source.path.baseName, label))
+            queryStubs.of(label, shape, source.ids.queryId(source.path.baseName, label))
         }
     }
 

@@ -1,6 +1,7 @@
 package io.github.krosstack.kscope.analyzer.kotlin.linking
 
 import io.github.krosstack.kscope.model.Platform
+import io.github.krosstack.kscope.model.RelationKind
 import io.github.krosstack.kscope.model.SourceSetRole
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,5 +24,21 @@ internal class TestSubjectAcrossModulesTest : TestSubjectBase() {
 
         assertEquals(greeter.node, targetOf(greeterTest))
         assertNull(targetOf(pingerTest))
+    }
+
+    @Test
+    fun `two dependencies at the same distance are told apart by what the test uses`() {
+        val first = draft.sourceSet(":a", "main")
+        val second = draft.sourceSet(":b", "main")
+        draft.dependency(":app", ":a")
+        draft.dependency(":app", ":b")
+        draft.type(first, "p.a.Greeter")
+        val used = draft.type(second, "p.b.Greeter")
+        val greet = draft.function(second, "p.b.Greeter.greet", container = used)
+        val greeterTest = testClass("p.app.GreeterTest")
+        val method = draft.function(test, "p.app.GreeterTest.greets", testFlag, greeterTest)
+        draft.relate(method, RelationKind.CALLS, greet)
+
+        assertEquals(used.node, targetOf(greeterTest))
     }
 }

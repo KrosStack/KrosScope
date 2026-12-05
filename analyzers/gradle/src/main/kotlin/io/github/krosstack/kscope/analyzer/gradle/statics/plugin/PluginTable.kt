@@ -34,6 +34,8 @@ internal object PluginTable {
 
     val publishingPlugins = setOf("maven-publish", "com.vanniktech.maven.publish", "com.vanniktech.maven.publish.base")
 
+    val implicitPublishers = setOf("com.vanniktech.maven.publish", KOTLIN_MULTIPLATFORM)
+
     private val understood = androidPlugins + jvmPlugins + publishingPlugins + setOf(
         ANDROID_KOTLIN_LIBRARY,
         KOTLIN_MULTIPLATFORM,

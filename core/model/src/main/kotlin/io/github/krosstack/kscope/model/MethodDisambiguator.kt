@@ -8,6 +8,9 @@ public data class DeclaredParameterType(public val simpleName: String, public va
  * producers that resolve agree on identity. An extension receiver comes first as `this:<Type>`, a vararg parameter is
  * written `vararg:<Type>` and function types are written [FUNCTION_TYPE].
  *
+ * Parentheses, which a segment cannot hold but an escaped Kotlin name may, are written as `%28` and `%29`, and `%`
+ * itself as `%25`. A comma inside a type name is written as `%2C` so it cannot separate parameters.
+ *
  * An extension property is identified like a method that takes only its receiver, `name(this:Receiver).`, because
  * extension properties with the same name may exist on different receivers.
  */
@@ -18,8 +21,11 @@ public object MethodDisambiguator {
     private const val VARARG_PREFIX = "vararg:"
 
     public fun render(receiver: String?, parameters: List<DeclaredParameterType>): String {
-        val receiverPart = listOfNotNull(receiver?.let { RECEIVER_PREFIX + it })
-        val parameterParts = parameters.map { if (it.isVararg) VARARG_PREFIX + it.simpleName else it.simpleName }
+        val receiverPart = listOfNotNull(receiver?.let { RECEIVER_PREFIX + encoded(it) })
+        val parameterParts = parameters.map { (if (it.isVararg) VARARG_PREFIX else "") + encoded(it.simpleName) }
         return (receiverPart + parameterParts).joinToString(",")
     }
+
+    private fun encoded(typeName: String): String = typeName.replace("%", "%25")
+        .replace("(", "%28").replace(")", "%29").replace(",", "%2C")
 }

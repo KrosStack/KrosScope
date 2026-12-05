@@ -29,6 +29,8 @@ internal class MaterializedGraph(
 
     override fun symbol(id: SymbolId): Symbol? = symbols.firstOrNull { it.id == id }
 
+    override fun symbolsById(ids: List<SymbolId>): List<Symbol> = ids.distinct().mapNotNull(::symbol)
+
     override fun symbols(query: SymbolQuery): List<Symbol> = symbols.filter { query.accepts(it) }.take(query.limit)
 
     override fun outgoing(node: NodeRef, kinds: Set<RelationKind>): List<Relationship> =

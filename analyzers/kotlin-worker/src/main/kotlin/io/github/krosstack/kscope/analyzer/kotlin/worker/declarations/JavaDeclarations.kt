@@ -15,16 +15,17 @@ import io.github.krosstack.kscope.model.SymbolKind
 
 private class JavaContainer(val id: SymbolId)
 
-/** Extracts the declarations of Java files from their syntax trees, independent of any resolution. */
-internal class JavaDeclarations {
+/** Reads Java declaration syntax and attaches the supplied parameter resolution evidence. */
+internal class JavaDeclarations(private val parameters: (PsiElement) -> Map<String, String>) {
     fun extract(file: PsiJavaFile, context: FileContext, out: MutableList<Symbol>) {
-        JavaFileWalker(context, JavaAnnotations(file), out).walk(file)
+        JavaFileWalker(context, JavaAnnotations(file), parameters, out).walk(file)
     }
 }
 
 private class JavaFileWalker(
     private val context: FileContext,
     private val annotations: JavaAnnotations,
+    private val parameters: (PsiElement) -> Map<String, String>,
     private val out: MutableList<Symbol>,
 ) {
     fun walk(file: PsiJavaFile) {
@@ -77,7 +78,7 @@ private class JavaFileWalker(
             declaration = declarationOffsets(member),
             nameRange = (member as? PsiNameIdentifierOwner)?.nameIdentifier?.offsets(),
             documentation = (member as? PsiDocCommentOwner)?.docComment?.let { firstSentence(it.text) },
-            attributes = annotationAttributes(uses),
+            attributes = annotationAttributes(uses) + parameters(member),
         )
     }
 

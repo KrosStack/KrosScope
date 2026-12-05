@@ -29,6 +29,13 @@ class ComposeResSynthesizerTest {
         "compose.resources.publicResClass" to "true",
     )
 
+    @Test
+    fun `the Res synthesizer invalidates stored output after resource parsing changes`() {
+        val producer = synthesizer.descriptor.producer
+
+        assertEquals("kscope.compose.res" to "0.1.5", producer.id to producer.version)
+    }
+
     private fun tree(spec: ModuleSpec = ModuleSpec(attributes = explicit), vararg extra: Pair<String, String>) =
         ComposeTree(
             spec,

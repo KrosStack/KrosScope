@@ -1,6 +1,6 @@
 package sample.droid.app.databinding;
 
-public final class ActivityMainBinding {
+public final class ActivityMainBinding implements androidx.viewbinding.ViewBinding {
     public final sample.droid.app.databinding.ViewBadgeBinding badge = null;
     public final android.view.View divider = null;
     public final androidx.recyclerview.widget.RecyclerView entries = null;

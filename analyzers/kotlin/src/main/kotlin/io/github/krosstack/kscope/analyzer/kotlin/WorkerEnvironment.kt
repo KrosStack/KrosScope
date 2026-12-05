@@ -10,7 +10,6 @@ import io.github.krosstack.kscope.analyzer.kotlin.process.WorkerConcurrency
 public object WorkerEnvironment {
     public const val WORKERS_VARIABLE: String = "KSCOPE_WORKERS"
     public const val HEAP_VARIABLE: String = "KSCOPE_WORKER_HEAP"
-    public const val DEFAULT_HEAP_MEBIBYTES: Int = 2048
 
     public fun workers(environment: (String) -> String?): Int? = environment(WORKERS_VARIABLE)
         ?.trim()

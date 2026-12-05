@@ -39,11 +39,16 @@ import org.jetbrains.kotlin.psi.KtFile
  * relationships found before the failure and gets a diagnostic.
  */
 internal class RelationshipPass {
-    fun factsOf(workspace: AnalysisWorkspace, sourceSet: SourceSetFiles, collisions: IdentityCollisions): List<Fact> {
+    fun factsOf(
+        workspace: AnalysisWorkspace,
+        sourceSet: SourceSetFiles,
+        collisions: IdentityCollisions,
+        onFileDone: () -> Unit = {},
+    ): List<Fact> {
         val factory = SymbolIdFactory(workspace.owners)
         val javaPackages = workspace.javaPackages
         return sourceSet.files.flatMap { owned ->
-            factsOf(owned, factory, collisions, sourceSet.hasClasspath, javaPackages)
+            factsOf(owned, factory, collisions, sourceSet.hasClasspath, javaPackages).also { onFileDone() }
         }
     }
 

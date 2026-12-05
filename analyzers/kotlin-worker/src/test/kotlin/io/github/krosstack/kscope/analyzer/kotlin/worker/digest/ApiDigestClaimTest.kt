@@ -8,7 +8,6 @@ import io.github.krosstack.kscope.model.Platform
 import io.github.krosstack.kscope.spi.worker.WorkerFile
 import io.github.krosstack.kscope.spi.worker.WorkerModule
 import org.junit.jupiter.api.io.TempDir
-import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,8 +32,8 @@ class ApiDigestClaimTest {
         val digest = fixture.digests(listOf(source)).getValue(source.ref)
 
         SameApiSamples.mutations().forEach { mutation ->
-            Files.writeString(root.resolve("Api.kt"), mutation.after)
-            assertEquals(digest, fixture.digests(listOf(source)).getValue(source.ref), mutation.name)
+            val mutated = fixture.file("Api.kt", mutation.after)
+            assertEquals(digest, fixture.digests(listOf(mutated)).getValue(source.ref), mutation.name)
             val actual = analyzeAll(modules).flatMap { it.facts }
             assertEquals(baseline, actual, difference(mutation.name, baseline, actual))
         }

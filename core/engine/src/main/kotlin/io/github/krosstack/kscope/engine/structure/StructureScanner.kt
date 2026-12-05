@@ -3,7 +3,6 @@ package io.github.krosstack.kscope.engine.structure
 import io.github.krosstack.kscope.engine.discovery.GitAccess
 import java.io.IOException
 import java.nio.file.FileVisitResult
-import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.SimpleFileVisitor
 import java.nio.file.attribute.BasicFileAttributes
@@ -35,7 +34,7 @@ public class StructureScanner internal constructor(
         val enclosing = checkouts.enclosing(root)
         val ignored = GitIgnoreRules.load(root, enclosing?.first, bounds, gitExecutable, gitRunner)
         val walk = Walk(root, checkouts, bounds.maxDirectories, ignored)
-        Files.walkFileTree(root, emptySet(), bounds.maxDepth + 1, walk)
+        OrderedWalk.walk(root, bounds.maxDepth + 1, walk)
         return StructureFindings(
             checkout = enclosing?.second,
             worktrees = enclosing?.let { (checkoutDirectory, found) ->
@@ -119,7 +118,15 @@ private class Walk(
         return FileVisitResult.CONTINUE
     }
 
-    override fun visitFileFailed(file: Path, exc: IOException): FileVisitResult = FileVisitResult.CONTINUE
+    override fun visitFileFailed(file: Path, exc: IOException): FileVisitResult {
+        truncated = true
+        return FileVisitResult.CONTINUE
+    }
+
+    override fun postVisitDirectory(dir: Path, exc: IOException?): FileVisitResult {
+        if (exc != null) truncated = true
+        return FileVisitResult.CONTINUE
+    }
 
     private fun hidden(marker: Path): Boolean {
         if (ignored.reached(marker)) return ignored.contains(marker)

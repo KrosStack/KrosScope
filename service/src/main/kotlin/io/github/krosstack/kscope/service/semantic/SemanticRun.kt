@@ -6,7 +6,6 @@ import io.github.krosstack.kscope.model.Symbol
 import io.github.krosstack.kscope.retrieval.SemanticState
 import io.github.krosstack.kscope.retrieval.SemanticStatus
 import io.github.krosstack.kscope.semantic.SemanticIndexer
-import io.github.krosstack.kscope.semantic.chunk.Chunk
 import io.github.krosstack.kscope.semantic.chunk.ChunkBuilder
 import io.github.krosstack.kscope.semantic.chunk.ChunkCursor
 import io.github.krosstack.kscope.semantic.store.GenerationStore
@@ -79,8 +78,10 @@ internal class SemanticRun(
     private val records = mutableListOf<SemanticChunkCache.ArtifactKeys>()
     private val missing = ArrayDeque<Artifact>()
     private var cursor: ChunkCursor? = null
+    private var pending: PendingKeys? = null
     private var prepared: PreparedGeneration? = null
     private var retryAt = 0L
+    private var publicationAttempts = 0
 
     fun lostReservation(): String? = ready.lost()
 
@@ -91,34 +92,43 @@ internal class SemanticRun(
     }
 
     private fun prepareNext() {
+        val open = pending ?: begin() ?: return
+        open.takeBatch(MAX_BATCH_CHUNKS, MAX_BATCH_BYTES)
+        pending = open.takeUnless { it.complete }
+        if (open.complete) record(open.artifact, open.keys())
+    }
+
+    private fun begin(): PendingKeys? {
         val artifact = artifacts.removeFirstOrNull()
-        if (artifact == null) {
+        return if (artifact == null) {
             behind = (currentKeys - storedKeys).size
             cache.write(provider.identity, records)
             phase = if (missing.isEmpty()) Phase.PUBLISHING else Phase.EMBEDDING
-            return
+            null
+        } else {
+            beginKeys(artifact)
         }
+    }
+
+    private fun beginKeys(artifact: Artifact): PendingKeys? {
         val symbols = symbolsOf(artifact)
         val digest = SemanticChunkCache.symbolDigest(symbols)
         val known = cached[artifact.ref]?.takeIf { it.matches(artifact, digest) }
-        val keys = known ?: SemanticChunkCache.ArtifactKeys.of(
-            artifact.ref,
-            artifact.contentHash.value,
-            digest,
-            keysOf(cursorOf(artifact, symbols)),
-        )
+        return if (known != null) {
+            record(artifact, known)
+            null
+        } else {
+            PendingKeys(artifact, digest, cursorOf(artifact, symbols)).also { pending = it }
+        }
+    }
+
+    private fun record(artifact: Artifact, keys: SemanticChunkCache.ArtifactKeys) {
         records += keys
         currentKeys += keys.chunks.map { it.key }
         if (keys.chunks.all { it.key in storedKeys }) {
             keys.toChunks().chunked(MAX_BATCH_CHUNKS).forEach(session::accept)
         } else {
             missing += artifact
-        }
-    }
-
-    private fun keysOf(cursor: ChunkCursor?): List<Chunk> = buildList {
-        while (cursor != null && !cursor.complete) {
-            addAll(cursor.next(MAX_BATCH_CHUNKS, MAX_BATCH_BYTES).map { it.copy(text = "") })
         }
     }
 
@@ -165,7 +175,11 @@ internal class SemanticRun(
 
             is PublishResult.Deferred -> {
                 deferredReason = result.reason
-                retryAt = now() + RETRY_MILLIS
+                publicationAttempts++
+                check(publicationAttempts < MAX_PUBLICATION_ATTEMPTS) {
+                    "Semantic publication retry limit reached: ${result.reason}"
+                }
+                retryAt = now() + RETRY_MILLIS * (1L shl (publicationAttempts - 1))
                 Outcome.WAITING
             }
         }
@@ -184,5 +198,6 @@ internal class SemanticRun(
         private const val MAX_BATCH_CHUNKS = 16
         private const val MAX_BATCH_BYTES = 256 * 1024
         private const val RETRY_MILLIS = 1_000L
+        private const val MAX_PUBLICATION_ATTEMPTS = 3
     }
 }

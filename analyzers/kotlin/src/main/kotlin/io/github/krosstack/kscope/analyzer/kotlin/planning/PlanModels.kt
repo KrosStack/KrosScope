@@ -21,7 +21,8 @@ internal class PlanInput(
 
 /**
  * [dependenciesAssumed] is true when the build model said nothing about dependencies and they were guessed. The
- * assumption is announced by one source set only, the first in id order, so that a scan reports it once. [reach]
+ * assumption is announced by one source set only, the first in id order among those that emit facts, so that a scan
+ * reports it once. [reach]
  * tells which modules a module sees only through heuristic dependencies.
  */
 internal class AnalysisPlan(
@@ -33,5 +34,9 @@ internal class AnalysisPlan(
     val fingerprints: Map<SourceSetId, Fingerprint> =
         modules.flatMap { it.sourceSets }.filter { it.sourceSet in ownedSourceSets }
             .associate { it.sourceSet to it.fingerprint }
-    val assumptionAnnouncer: SourceSetId? = fingerprints.keys.minByOrNull { it.value }.takeIf { dependenciesAssumed }
+    val assumptionAnnouncer: SourceSetId? = modules.flatMap { it.sourceSets }
+        .filter { it.emitFactsFor && it.sourceSet in ownedSourceSets }
+        .map { it.sourceSet }
+        .minByOrNull { it.value }
+        .takeIf { dependenciesAssumed }
 }

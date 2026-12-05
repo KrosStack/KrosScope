@@ -104,7 +104,8 @@ a JAR. This is the `mavenLocal` and Gradle-cache row of the table below.
 - **Linking.** The modules of other repositories that build `artifact-version.jar` or `artifact-version.aar` are found
   by archive name, as for a `files(...)` dependency. When exactly one does, the archive from the first folder that has
   it is compared with that module as a JAR on a file path is: its class list against the sources of the module,
-  `content` evidence and `exact` when they match, otherwise `build-model` and heuristic. If that archive cannot be read,
+  `content` evidence when they match, and `exact` only if neither the dependency declaration nor the producer module
+  is heuristic; without a match, `build-model` and heuristic. If that archive cannot be read,
   the build outputs of the module are read instead. Several such modules give `artifact.ambiguous-producer`. A module
   whose archive no registered folder holds gives `artifact.output-missing`, until it is published. An archive that no
   module builds is a library of someone else and stays an external dependency, as a JAR on a file path does.
@@ -113,8 +114,9 @@ a JAR. This is the `mavenLocal` and Gradle-cache row of the table below.
   outputs of a module, `build/libs`
   is joined by `build/outputs/aar`: an AAR there whose name starts with the name of the module, of its directory or of
   the archive confirms a link by content, for a coordinate and for a JAR on a file path alike.
-- **Incremental scans.** The registered folders, and the path, size and modified time of every archive that was looked
-  up in them, are inputs of the unit that stores these links, with its facts. A scan after a new `publishToMavenLocal`,
+- **Incremental scans.** The registered folders, and the path, size, modified time and full SHA-256 content digest of
+  every archive looked up in them, are inputs of the unit that stores these links, with its facts. Every scan streams
+  the archive bytes again, including when metadata is unchanged. A scan after a new `publishToMavenLocal`,
   after a folder is registered or after one is removed gives what a rebuild gives. A change takes effect at the next
   scan, as for repositories.
 
@@ -135,7 +137,8 @@ a JAR. This is the `mavenLocal` and Gradle-cache row of the table below.
 
 ### 3. What users see
 
-- `info` lists the repositories and their origin.
+- `info` text lists repository directories, short ids and module counts; JSON lists ids, names, directories and
+  head revisions.
 - `impact`, `related`, `analyze` and `context` follow the new links.
 - JSON names the link kind and its evidence.
 - Each link class gets a row in the [support matrix](../support-matrix.md) once a gold-backed test proves it, as for

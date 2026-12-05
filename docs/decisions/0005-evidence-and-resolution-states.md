@@ -49,8 +49,9 @@ looked at.
 
 ## Consequences
 
-- Every producer must choose an evidence class and report what it skipped. A failed analyzer yields
-  `NotAnalysed` facts, not a failed scan.
+- Every producer must choose an evidence class and report what it skipped. A worker that fails or cannot start
+  leaves error diagnostics for unanswered units. Those units are recorded as failed and retried on the next scan;
+  the scan commits an incomplete index and the CLI exits with 4.
 - Ranking and impact logic can weight or filter by class and certainty.
 - A claim of exactness is valid only if corpus tests against gold sets support it.
 - Changing the `Resolution` shape touches every producer.

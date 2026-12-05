@@ -1,0 +1,430 @@
+{
+    "$ref": "#/$defs/io_github_krosstack_kscope_diagram_flow_Flow",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "urn:kscope:flow:1",
+    "$defs": {
+        "io_github_krosstack_kscope_diagram_flow_Flow": {
+            "type": "object",
+            "properties": {
+                "arrows": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/io_github_krosstack_kscope_diagram_flow_FlowArrow"
+                    },
+                    "description": "Relationships between the main boxes, without reciprocal duplicates."
+                },
+                "bands": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/io_github_krosstack_kscope_diagram_flow_FlowBand"
+                    },
+                    "description": "Module bands in display order, optionally qualified by repository."
+                },
+                "boxes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/io_github_krosstack_kscope_diagram_flow_FlowBox"
+                    },
+                    "description": "Declaration or type boxes, with their band and computed row."
+                },
+                "counts": {
+                    "$ref": "#/$defs/io_github_krosstack_kscope_diagram_flow_FlowCounts",
+                    "description": "What was drawn, counted but not drawn, or left unread."
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "declaration",
+                        "type"
+                    ],
+                    "description": "Declaration flow or aggregated flow at the level of types."
+                },
+                "order": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/io_github_krosstack_kscope_diagram_flow_FlowOrderStep"
+                    },
+                    "description": "Depth-first call-site steps, including repeats and names that leave the project."
+                },
+                "root": {
+                    "type": "string",
+                    "description": "Key of the selected box, always retained in the picture."
+                },
+                "state": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/io_github_krosstack_kscope_diagram_flow_FlowState"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "description": "State boxes and arrows when requested for a declaration; may be empty."
+                },
+                "schemaVersion": {
+                    "const": 1
+                },
+                "indexLevel": {
+                    "type": "string",
+                    "enum": [
+                        "syntax",
+                        "resolved",
+                        "exact"
+                    ]
+                },
+                "indexLocation": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "kind",
+                "root",
+                "bands",
+                "boxes",
+                "arrows",
+                "order",
+                "counts",
+                "schemaVersion",
+                "indexLevel"
+            ],
+            "additionalProperties": false
+        },
+        "io_github_krosstack_kscope_diagram_flow_FlowArrow": {
+            "type": "object",
+            "properties": {
+                "from": {
+                    "type": "string",
+                    "description": "Key of the source box."
+                },
+                "how": {
+                    "type": "string",
+                    "enum": [
+                        "calls",
+                        "passes",
+                        "native",
+                        "serves",
+                        "loads",
+                        "generates",
+                        "from",
+                        "implemented",
+                        "reads",
+                        "queries"
+                    ],
+                    "description": "Relationship kind; presentation words are shared by chart and sequence."
+                },
+                "to": {
+                    "type": "string",
+                    "description": "Key of the target box."
+                }
+            },
+            "required": [
+                "from",
+                "to",
+                "how"
+            ],
+            "additionalProperties": false
+        },
+        "io_github_krosstack_kscope_diagram_flow_FlowBand": {
+            "type": "object",
+            "properties": {
+                "key": {
+                    "type": "string",
+                    "description": "Stable identity of the module band."
+                },
+                "label": {
+                    "type": "string",
+                    "description": "Module label, displayed without shortening."
+                },
+                "repository": {
+                    "anyOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "description": "Repository label when needed to distinguish the band; absent otherwise."
+                }
+            },
+            "required": [
+                "key",
+                "label"
+            ],
+            "additionalProperties": false
+        },
+        "io_github_krosstack_kscope_diagram_flow_FlowBox": {
+            "type": "object",
+            "properties": {
+                "band": {
+                    "type": "integer",
+                    "description": "Zero-based index into bands."
+                },
+                "depth": {
+                    "type": "integer",
+                    "description": "Distance below the selection, or -1 for an entry-only starter."
+                },
+                "home": {
+                    "anyOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "description": "Declaring type, source file or generator label; absent for boxes without a separate home."
+                },
+                "homeKey": {
+                    "anyOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "description": "Stable home identity: declaring type id, repository and file path, or generator name."
+                },
+                "homeKind": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "enum": [
+                                "TYPE",
+                                "FILE",
+                                "GENERATOR"
+                            ]
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "description": "Home category, serialized by enum name: TYPE, FILE or GENERATOR; absent without a home."
+                },
+                "isPassedOn": {
+                    "type": "boolean",
+                    "description": "True when the declaration is only passed on, so its body was not walked."
+                },
+                "isSelected": {
+                    "type": "boolean",
+                    "description": "True for the selected box, drawn with a heavier border."
+                },
+                "isStarter": {
+                    "type": "boolean",
+                    "description": "True for a drawn production entry into the selected declaration."
+                },
+                "key": {
+                    "type": "string",
+                    "description": "Identity used by arrows, ordered steps and the selected root."
+                },
+                "moreCalls": {
+                    "type": "integer",
+                    "description": "Read outgoing steps not drawn because the picture or depth was limited."
+                },
+                "name": {
+                    "type": "string",
+                    "description": "Declaration or type name, without its home or overload suffix."
+                },
+                "outside": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Names written at call sites whose targets leave the indexed project."
+                },
+                "proof": {
+                    "type": "string",
+                    "description": "Stored fact or kind that establishes the role; naming alone is not proof."
+                },
+                "role": {
+                    "type": "string",
+                    "enum": [
+                        "ui-function",
+                        "view-model",
+                        "database",
+                        "interface",
+                        "class",
+                        "function",
+                        "property",
+                        "test",
+                        "generated"
+                    ],
+                    "description": "Role established from stored facts, determining the box shape."
+                },
+                "row": {
+                    "type": "integer",
+                    "description": "Computed display row within the layout."
+                },
+                "suffix": {
+                    "anyOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "description": "Parameter suffix that distinguishes overloaded declarations in this picture."
+                },
+                "symbol": {
+                    "anyOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "description": "Indexed symbol id when the box represents an indexed declaration."
+                },
+                "testDoubles": {
+                    "type": "integer",
+                    "description": "Implementations in test-support modules counted here but not walked."
+                }
+            },
+            "required": [
+                "key",
+                "name",
+                "role",
+                "proof",
+                "band",
+                "row",
+                "depth"
+            ],
+            "additionalProperties": false
+        },
+        "io_github_krosstack_kscope_diagram_flow_FlowCounts": {
+            "type": "object",
+            "properties": {
+                "boxes": {
+                    "type": "integer",
+                    "description": "Number of main boxes drawn, including the selection and drawn starters."
+                },
+                "isCutByReadLimit": {
+                    "type": "boolean",
+                    "description": "True when the counted reader exhausted its limit; unread work has no exact count."
+                },
+                "members": {
+                    "type": "integer",
+                    "description": "Member functions available to the type walk, excluding constructors."
+                },
+                "membersWalked": {
+                    "type": "integer",
+                    "description": "Selected type's member functions walked before aggregation."
+                },
+                "moreStarters": {
+                    "type": "integer",
+                    "description": "Production starters found but not drawn within the starter or box cap."
+                },
+                "stateNotDrawn": {
+                    "type": "integer",
+                    "description": "Found state properties not drawn within the returning-state limits."
+                },
+                "stateNotSearched": {
+                    "type": "integer",
+                    "description": "State properties whose return paths were not searched within the limits."
+                },
+                "stateProperties": {
+                    "type": "integer",
+                    "description": "State properties found for the returning-state search."
+                },
+                "testStarters": {
+                    "type": "integer",
+                    "description": "Tests that start the selected declaration, counted but not drawn."
+                }
+            },
+            "required": [
+                "boxes"
+            ],
+            "additionalProperties": false
+        },
+        "io_github_krosstack_kscope_diagram_flow_FlowOrderStep": {
+            "type": "object",
+            "properties": {
+                "depth": {
+                    "type": "integer",
+                    "description": "Depth-first walk depth of the step, with starter entries at zero."
+                },
+                "from": {
+                    "type": "string",
+                    "description": "Key of the calling box, or the box whose call leaves the project."
+                },
+                "how": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "enum": [
+                                "calls",
+                                "passes",
+                                "native",
+                                "serves",
+                                "loads",
+                                "generates",
+                                "from",
+                                "implemented",
+                                "reads",
+                                "queries"
+                            ]
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "description": "Relationship kind; absent for a step leaving the project."
+                },
+                "isRepeat": {
+                    "type": "boolean",
+                    "description": "True when the target was already visited; the step does not expand it again."
+                },
+                "outside": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Names that leave the project at this position; empty for an internal step."
+                },
+                "to": {
+                    "anyOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "description": "Key of the target box; absent for a step leaving the project."
+                }
+            },
+            "required": [
+                "from",
+                "depth"
+            ],
+            "additionalProperties": false
+        },
+        "io_github_krosstack_kscope_diagram_flow_FlowState": {
+            "type": "object",
+            "properties": {
+                "arrows": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/io_github_krosstack_kscope_diagram_flow_FlowArrow"
+                    },
+                    "description": "Additional return-path and property-read arrows, including links to main boxes."
+                },
+                "boxes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/io_github_krosstack_kscope_diagram_flow_FlowBox"
+                    },
+                    "description": "Additional returning-state boxes, displayed with the state class."
+                }
+            },
+            "required": [
+                "boxes",
+                "arrows"
+            ],
+            "additionalProperties": false
+        }
+    }
+}

@@ -1,12 +1,8 @@
 package io.github.krosstack.kscope.analyzer.jni.libraries
 
+private const val ESCAPED_CRLF = "\\\r\n"
+private val escapes = Regex("\\\\(\r?\n|[^A-Za-z0-9;])")
 private val invocationStart = Regex("[A-Za-z_][A-Za-z0-9_]*\\s*\\(")
-
-/** An argument of a CMake command: its text without quotes, and where it lies in the file. */
-internal class CMakeArgument(val value: String, val start: Int, val end: Int)
-
-/** A call of a CMake command: where its name starts, where its closing parenthesis ends, and its arguments. */
-internal class CMakeCall(val name: String, val start: Int, val end: Int, val arguments: List<CMakeArgument>)
 
 /**
  * Reads the command calls of CMake text, which stand one after another, so that a call inside a quoted argument of
@@ -68,21 +64,34 @@ internal class CMakeCommands(text: String) {
     private fun bracketArgument(start: Int, openerLength: Int): CMakeArgument {
         val end = CMakeComments.afterBracket(code, start, openerLength)
         val body = code.substring(start + openerLength, end).removeSuffix(CMakeComments.bracketCloser(openerLength))
-        return CMakeArgument(body, start, end)
+        val value = if (body.startsWith("\r\n")) body.drop(2) else body.removePrefix("\n")
+        return CMakeArgument(value, start, end)
     }
 
     private fun plainArgument(start: Int): CMakeArgument {
         var end = start
-        while (end < code.length && !isArgumentEnd(code[end])) end += if (code[end] == '\\') 2 else 1
+        while (end < code.length && !isArgumentEnd(code[end])) end += escapedLength(end)
         end = minOf(end, code.length)
-        return CMakeArgument(code.substring(start, end), start, end)
+        return CMakeArgument(unescaped(code.substring(start, end)), start, end)
     }
 
     private fun quotedArgument(start: Int): CMakeArgument {
         var close = start + 1
-        while (close < code.length && code[close] != '"') close += if (code[close] == '\\') 2 else 1
+        while (close < code.length && code[close] != '"') close += escapedLength(close)
         close = minOf(close, code.length)
-        return CMakeArgument(code.substring(start + 1, close), start, minOf(close + 1, code.length))
+        return CMakeArgument(unescapedQuoted(code.substring(start + 1, close)), start, minOf(close + 1, code.length))
+    }
+
+    private fun unescaped(text: String): String = escapes.replace(text) { it.groupValues[1] }
+
+    private fun unescapedQuoted(text: String): String = escapes.replace(text) {
+        if (it.groupValues[1].endsWith('\n')) "" else it.groupValues[1]
+    }
+
+    private fun escapedLength(index: Int): Int = when {
+        code.startsWith(ESCAPED_CRLF, index) -> ESCAPED_CRLF.length
+        code[index] == '\\' -> 2
+        else -> 1
     }
 
     private fun isArgumentEnd(character: Char) =

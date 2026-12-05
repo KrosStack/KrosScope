@@ -97,7 +97,9 @@ internal class SymbolCommand : CliktCommand(name = "symbol") {
         scope.requireIndex()
         val narrowing = scope.narrowingFor(options.askedFrom())
         val narrowedResolution = scope.resolveWithin(target, options.askedFrom(), narrowing)
-        val answer = scope.answerAbout(narrowedResolution.resolution) { scope.symbolWithin(target, it, narrowing) }
+        val answer = scope.answerAbout(narrowedResolution.resolution, options) {
+            scope.symbolWithin(target, it, narrowing)
+        }
         return when (answer) {
             is NodeAnswer.Found -> {
                 val found = NodeAnswer.Found(answer.value.result, answer.locations, answer.level, answer.chosenIn)

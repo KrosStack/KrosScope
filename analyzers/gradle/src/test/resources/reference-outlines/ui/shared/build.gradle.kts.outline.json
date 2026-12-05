@@ -31,7 +31,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.compose.multiplatform"
+                            "expression": "libs.plugins.compose.multiplatform",
+                            "structure": {
+                                "type": "access",
+                                "name": "multiplatform",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "compose",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "plugins",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -50,7 +67,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.kotlin.compose"
+                            "expression": "libs.plugins.kotlin.compose",
+                            "structure": {
+                                "type": "access",
+                                "name": "compose",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "kotlin",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "plugins",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -69,7 +103,8 @@
                 "startColumn": 1,
                 "endLine": 5,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "kotlin",
@@ -94,7 +129,28 @@
                                 "startColumn": 9,
                                 "endLine": 12,
                                 "endColumn": 10
-                            }
+                            },
+                            "assignedValues": {
+                                "enable": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": "true",
+                                        "expression": "true",
+                                        "structure": {
+                                            "type": "literal",
+                                            "value": "true",
+                                            "kind": "BOOLEAN"
+                                        }
+                                    },
+                                    "range": {
+                                        "startLine": 11,
+                                        "startColumn": 13,
+                                        "endLine": 11,
+                                        "endColumn": 26
+                                    }
+                                }
+                            },
+                            "hasLambda": true
                         }
                     ],
                     "assignments": {
@@ -105,7 +161,23 @@
                         "startColumn": 5,
                         "endLine": 13,
                         "endColumn": 6
-                    }
+                    },
+                    "assignedValues": {
+                        "namespace": {
+                            "value": {
+                                "name": null,
+                                "literal": "sample.tasktide.ui.shared",
+                                "expression": "\"sample.tasktide.ui.shared\""
+                            },
+                            "range": {
+                                "startLine": 9,
+                                "startColumn": 9,
+                                "endLine": 9,
+                                "endColumn": 48
+                            }
+                        }
+                    },
+                    "hasLambda": true
                 },
                 {
                     "name": "sourceSets",
@@ -124,7 +196,30 @@
                                         {
                                             "name": null,
                                             "literal": null,
-                                            "expression": "project(\":core:model\")"
+                                            "expression": "project(\":core:model\")",
+                                            "structure": {
+                                                "type": "call",
+                                                "call": {
+                                                    "name": "project",
+                                                    "receiver": null,
+                                                    "arguments": [
+                                                        {
+                                                            "name": null,
+                                                            "literal": ":core:model",
+                                                            "expression": "\":core:model\""
+                                                        }
+                                                    ],
+                                                    "body": [],
+                                                    "assignments": {},
+                                                    "range": {
+                                                        "startLine": 17,
+                                                        "startColumn": 17,
+                                                        "endLine": 17,
+                                                        "endColumn": 39
+                                                    }
+                                                },
+                                                "receiver": null
+                                            }
                                         }
                                     ],
                                     "body": [],
@@ -143,7 +238,20 @@
                                         {
                                             "name": null,
                                             "literal": null,
-                                            "expression": "libs.compose.runtime"
+                                            "expression": "libs.compose.runtime",
+                                            "structure": {
+                                                "type": "access",
+                                                "name": "runtime",
+                                                "receiver": {
+                                                    "type": "access",
+                                                    "name": "compose",
+                                                    "receiver": {
+                                                        "type": "access",
+                                                        "name": "libs",
+                                                        "receiver": null
+                                                    }
+                                                }
+                                            }
                                         }
                                     ],
                                     "body": [],
@@ -162,7 +270,20 @@
                                         {
                                             "name": null,
                                             "literal": null,
-                                            "expression": "libs.compose.foundation"
+                                            "expression": "libs.compose.foundation",
+                                            "structure": {
+                                                "type": "access",
+                                                "name": "foundation",
+                                                "receiver": {
+                                                    "type": "access",
+                                                    "name": "compose",
+                                                    "receiver": {
+                                                        "type": "access",
+                                                        "name": "libs",
+                                                        "receiver": null
+                                                    }
+                                                }
+                                            }
                                         }
                                     ],
                                     "body": [],
@@ -181,7 +302,24 @@
                                         {
                                             "name": null,
                                             "literal": null,
-                                            "expression": "libs.compose.components.resources"
+                                            "expression": "libs.compose.components.resources",
+                                            "structure": {
+                                                "type": "access",
+                                                "name": "resources",
+                                                "receiver": {
+                                                    "type": "access",
+                                                    "name": "components",
+                                                    "receiver": {
+                                                        "type": "access",
+                                                        "name": "compose",
+                                                        "receiver": {
+                                                            "type": "access",
+                                                            "name": "libs",
+                                                            "receiver": null
+                                                        }
+                                                    }
+                                                }
+                                            }
                                         }
                                     ],
                                     "body": [],
@@ -200,7 +338,8 @@
                                 "startColumn": 9,
                                 "endLine": 21,
                                 "endColumn": 10
-                            }
+                            },
+                            "hasLambda": true
                         }
                     ],
                     "assignments": {},
@@ -209,7 +348,8 @@
                         "startColumn": 5,
                         "endLine": 22,
                         "endColumn": 6
-                    }
+                    },
+                    "hasLambda": true
                 }
             ],
             "assignments": {},
@@ -218,7 +358,8 @@
                 "startColumn": 1,
                 "endLine": 23,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "resources",
@@ -234,7 +375,41 @@
                 "startColumn": 1,
                 "endLine": 28,
                 "endColumn": 2
-            }
+            },
+            "assignedValues": {
+                "packageOfResClass": {
+                    "value": {
+                        "name": null,
+                        "literal": "sample.tasktide.ui.shared.resources",
+                        "expression": "\"sample.tasktide.ui.shared.resources\""
+                    },
+                    "range": {
+                        "startLine": 26,
+                        "startColumn": 5,
+                        "endLine": 26,
+                        "endColumn": 62
+                    }
+                },
+                "publicResClass": {
+                    "value": {
+                        "name": null,
+                        "literal": "true",
+                        "expression": "true",
+                        "structure": {
+                            "type": "literal",
+                            "value": "true",
+                            "kind": "BOOLEAN"
+                        }
+                    },
+                    "range": {
+                        "startLine": 27,
+                        "startColumn": 5,
+                        "endLine": 27,
+                        "endColumn": 26
+                    }
+                }
+            },
+            "hasLambda": true
         }
     ]
 }

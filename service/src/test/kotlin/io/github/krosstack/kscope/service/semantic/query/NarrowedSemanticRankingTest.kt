@@ -1,5 +1,6 @@
 package io.github.krosstack.kscope.service.semantic.query
 
+import io.github.krosstack.kscope.model.NodeRef
 import io.github.krosstack.kscope.retrieval.MlMode
 import io.github.krosstack.kscope.retrieval.RetrievalStage
 import io.github.krosstack.kscope.retrieval.SemanticState
@@ -7,6 +8,7 @@ import io.github.krosstack.kscope.retrieval.TaskRetrieval
 import io.github.krosstack.kscope.service.KrosScope
 import io.github.krosstack.kscope.service.OpenOptions
 import io.github.krosstack.kscope.service.TestGit
+import io.github.krosstack.kscope.service.contextInput
 import io.github.krosstack.kscope.service.lookup.narrowingFor
 import io.github.krosstack.kscope.service.semantic.FakeSemanticComponents
 import io.github.krosstack.kscope.service.semantic.SemanticIndexingMode
@@ -35,6 +37,26 @@ class NarrowedSemanticRankingTest {
             assertTrue(everywhere.files.any { it.artifact.repository != first })
             assertTrue(inside.files.isNotEmpty())
             assertTrue(inside.files.all { it.artifact.repository == first })
+        }
+    }
+
+    @Test
+    fun `the context input rebuilt from a narrowed analysis stays inside the repository`() {
+        fixture { scope ->
+            val first = assertNotNull(scope.narrowingFor("first")).repository
+            val inside = scope.analyze("anchor", includeContextEstimates = false, within = first)
+            val graph = scope.graph()
+
+            val repositories = scope.contextInput(inside, first).candidates.map { candidate ->
+                when (val node = candidate.node) {
+                    is NodeRef.OfArtifact -> node.ref.repository
+                    is NodeRef.OfSymbol -> assertNotNull(graph.symbol(node.id)?.declaration).artifact.repository
+                    else -> first
+                }
+            }
+
+            assertEquals(SemanticState.USED, inside.semantic.state)
+            assertEquals(setOf(first), repositories.toSet())
         }
     }
 

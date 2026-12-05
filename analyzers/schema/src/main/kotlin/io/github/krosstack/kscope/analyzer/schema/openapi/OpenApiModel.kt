@@ -6,12 +6,12 @@ import io.github.krosstack.kscope.analyzer.schema.document.DocEntry
 /**
  * The type of a schema as far as a client generated from the document needs it: a [Scalar] of the types `string`,
  * `integer`, `number` and `boolean` with its format, a list, a reference to a schema of the document by name, or
- * [Unknown] for anything else.
+ * [Unknown] for anything else. A scalar and a list say whether the schema admits null.
  */
 internal sealed interface OpenApiType {
-    data class Scalar(val type: String, val format: String?) : OpenApiType
+    data class Scalar(val type: String, val format: String?, val isNullable: Boolean = false) : OpenApiType
 
-    data class ListOf(val items: OpenApiType) : OpenApiType
+    data class ListOf(val items: OpenApiType, val isNullable: Boolean = false) : OpenApiType
 
     data class Reference(val schema: String) : OpenApiType
 
@@ -50,12 +50,15 @@ internal data class OpenApiOperation(
  * are those of a plain object schema, with no enumeration and no composition; any other schema has none.
  */
 internal class OpenApiSchema(
-    val name: String,
     val section: String,
-    val declaration: Span,
-    val nameSpan: Span,
+    entry: DocEntry,
     val properties: List<OpenApiProperty> = emptyList(),
-)
+    val isNullable: Boolean = false,
+) {
+    val name: String = entry.key
+    val declaration: Span = entry.span
+    val nameSpan: Span = entry.keySpan
+}
 
 /**
  * What the analysis keeps of an OpenAPI document: the entry that [version] declares it with, its [title], the paths of

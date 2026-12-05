@@ -27,7 +27,7 @@ internal class GitProcess(
                 .redirectError(ProcessBuilder.Redirect.DISCARD)
                 .start()
         } catch (failure: IOException) {
-            return GitResult.Incomplete("$executable could not be started: ${failure.message}")
+            return GitResult.Incomplete("$executable could not be started: ${failure::class.simpleName}")
         }
         process.outputStream.close()
         val output = CompletableFuture.supplyAsync { process.inputStream.readAllBytes() }

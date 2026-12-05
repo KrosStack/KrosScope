@@ -75,7 +75,8 @@ internal class DependencyMapper(private val knownModules: Set<ModuleId>, private
         evidenceClass = EvidenceClass.BUILD_MODEL,
         site = null,
         scope = Scope(sourceSet = sourceSetOf(configuration, sourceSets)),
-        attributes = mapOf("configuration" to configuration) + extra,
+        attributes = mapOf("configuration" to configuration) +
+            ConfigurationScopes.dependencyAttributes(configuration) + extra,
     )
 
     private fun sourceSetOf(configuration: String, sourceSets: List<SourceSet>): SourceSetId? =

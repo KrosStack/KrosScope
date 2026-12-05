@@ -35,6 +35,7 @@ awk -v heading="## $version" '$0 == heading || index($0, heading " ") == 1 { fou
 if [ "$mode" = --tagged ]; then
     commit=$(git rev-parse -q --verify "refs/tags/$tag^{commit}") || fail "The tag $tag does not exist."
     git merge-base --is-ancestor "$commit" origin/main || fail "The commit of $tag is not on main."
+    [ "$(git rev-parse HEAD)" = "$commit" ] || fail "The checked out commit is not the commit of $tag."
 else
     if git rev-parse -q --verify "refs/tags/$tag" > /dev/null || [ -n "$(git ls-remote --tags origin "refs/tags/$tag")" ]; then
         fail "The tag $tag exists already."

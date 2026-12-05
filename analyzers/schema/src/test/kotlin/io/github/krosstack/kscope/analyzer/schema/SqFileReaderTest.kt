@@ -84,4 +84,21 @@ class SqFileReaderTest {
         assertEquals("SELECT 1", file.queries.single().text)
         assertNull(SqFileReader.read("  \n").statements.firstOrNull())
     }
+
+    @Test
+    fun `a query whose common table name is quoted is still a query`() {
+        val file = SqFileReader.read("""q: WITH "d" AS (SELECT 1 AS id) SELECT id FROM "d";""")
+
+        assertEquals(listOf("q"), file.queries.map { it.label })
+        assertEquals(SqKind.SELECT, file.queries.single().kind)
+    }
+
+    @Test
+    fun `a quoted common table name with spaces and a column list is skipped to reach the statement`() {
+        val file = SqFileReader.read(
+            """q: WITH "my d"(id) AS (SELECT 1), `e` AS (SELECT 2) DELETE FROM t WHERE id IN (SELECT 1 FROM "my d");""",
+        )
+
+        assertEquals(SqKind.DELETE, file.queries.single().kind)
+    }
 }

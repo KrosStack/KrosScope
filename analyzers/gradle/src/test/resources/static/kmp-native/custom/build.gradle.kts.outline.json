@@ -31,7 +31,8 @@
                 "startColumn": 1,
                 "endLine": 3,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "kotlin",
@@ -84,7 +85,16 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "KotlinHierarchyTemplate.default"
+                            "expression": "KotlinHierarchyTemplate.default",
+                            "structure": {
+                                "type": "access",
+                                "name": "default",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "KotlinHierarchyTemplate",
+                                    "receiver": null
+                                }
+                            }
                         }
                     ],
                     "body": [
@@ -114,7 +124,8 @@
                         "startColumn": 5,
                         "endLine": 12,
                         "endColumn": 6
-                    }
+                    },
+                    "hasLambda": true
                 }
             ],
             "assignments": {},
@@ -123,7 +134,8 @@
                 "startColumn": 1,
                 "endLine": 13,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         }
     ]
 }

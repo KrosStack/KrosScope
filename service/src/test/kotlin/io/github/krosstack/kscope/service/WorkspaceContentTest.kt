@@ -1,6 +1,7 @@
 package io.github.krosstack.kscope.service
 
 import io.github.krosstack.kscope.model.ArtifactRef
+import io.github.krosstack.kscope.model.DirectoryLinks
 import io.github.krosstack.kscope.model.RepoPath
 import io.github.krosstack.kscope.model.RepositoryId
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -103,6 +104,27 @@ class WorkspaceContentTest {
             Files.writeString(base.resolve("secret"), "secret")
             linkOrSkip(outside.resolve("source"), base.resolve("secret"))
             val content = WorkspaceContent(root, setOf(ref), external = mapOf(ref.repository to outside))
+
+            assertFailsWith<IOException> { content.read(ref) }
+        } finally {
+            base.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `a directory replaced by a link after a first read is not followed outside the checkout`() {
+        val base = Files.createTempDirectory("kscope-content")
+        try {
+            val ref = ArtifactRef(RepositoryId("repo"), RepoPath("src/secret.txt"))
+            val root = Files.createDirectories(base.resolve("workspace"))
+            Files.createDirectories(root.resolve("src"))
+            Files.writeString(root.resolve("src/secret.txt"), "declaration")
+            val outside = Files.createDirectories(base.resolve("outside"))
+            Files.writeString(outside.resolve("secret.txt"), "secret")
+            val content = WorkspaceContent(root, setOf(ref))
+            assertEquals("declaration", content.read(ref).decodeToString())
+            root.resolve("src").toFile().deleteRecursively()
+            assumeTrue(DirectoryLinks.create(root.resolve("src"), outside))
 
             assertFailsWith<IOException> { content.read(ref) }
         } finally {

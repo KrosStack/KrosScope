@@ -44,7 +44,8 @@
                 "startColumn": 1,
                 "endLine": 4,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "dependencies",
@@ -63,7 +64,50 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "catalog.findLibrary(\"junit\").get()"
+                            "expression": "catalog.findLibrary(\"junit\").get()",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "get",
+                                    "receiver": null,
+                                    "arguments": [],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 9,
+                                        "startColumn": 60,
+                                        "endLine": 9,
+                                        "endColumn": 65
+                                    }
+                                },
+                                "receiver": {
+                                    "type": "call",
+                                    "call": {
+                                        "name": "findLibrary",
+                                        "receiver": null,
+                                        "arguments": [
+                                            {
+                                                "name": null,
+                                                "literal": "junit",
+                                                "expression": "\"junit\""
+                                            }
+                                        ],
+                                        "body": [],
+                                        "assignments": {},
+                                        "range": {
+                                            "startLine": 9,
+                                            "startColumn": 39,
+                                            "endLine": 9,
+                                            "endColumn": 59
+                                        }
+                                    },
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "catalog",
+                                        "receiver": null
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -82,7 +126,30 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "kotlin(\"test\")"
+                            "expression": "kotlin(\"test\")",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "kotlin",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": "test",
+                                            "expression": "\"test\""
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 10,
+                                        "startColumn": 24,
+                                        "endLine": 10,
+                                        "endColumn": 38
+                                    }
+                                },
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -101,7 +168,8 @@
                 "startColumn": 1,
                 "endLine": 11,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         }
     ]
 }

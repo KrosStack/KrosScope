@@ -1,5 +1,6 @@
 package io.github.krosstack.kscope.analyzer.kotlin.linking
 
+import io.github.krosstack.kscope.model.Certainty
 import io.github.krosstack.kscope.model.EvidenceClass
 import io.github.krosstack.kscope.model.NodeRef
 import io.github.krosstack.kscope.model.RelationKind
@@ -19,9 +20,9 @@ private val usageKinds = setOf(
 
 /**
  * One use that a test makes of the workspace: [chain] is the declaration it reaches followed by the declarations that
- * contain it, so that the outermost one is last.
+ * contain it, so that the outermost one is last, and [certainty] is how sure the resolution of the use is.
  */
-internal class Reached(val chain: List<Symbol>) {
+internal class Reached(val chain: List<Symbol>, val certainty: Certainty) {
     val outermost: Symbol get() = chain.last()
 }
 
@@ -32,10 +33,13 @@ internal class TestReferences(private val graph: GraphReader) {
     fun reachedBy(test: Symbol): List<Reached> = withMembers(test).flatMap { member ->
         graph.outgoing(NodeRef.OfSymbol(member.id), usageKinds)
             .filter { it.evidenceClass == EvidenceClass.COMPILER }
-            .mapNotNull { ((it.resolution as? Resolution.Resolved)?.target as? NodeRef.OfSymbol)?.id }
-            .map { chainOf(it) }
-            .filter { it.isNotEmpty() }
-            .map { Reached(it) }
+            .mapNotNull { it.resolution as? Resolution.Resolved }
+            .mapNotNull { resolved -> reachedOf(resolved) }
+    }
+
+    private fun reachedOf(resolved: Resolution.Resolved): Reached? {
+        val id = (resolved.target as? NodeRef.OfSymbol)?.id ?: return null
+        return chainOf(id).takeIf { it.isNotEmpty() }?.let { Reached(it, resolved.certainty) }
     }
 
     private fun withMembers(symbol: Symbol, reached: MutableSet<SymbolId> = mutableSetOf(symbol.id)): List<Symbol> =

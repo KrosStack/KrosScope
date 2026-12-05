@@ -19,12 +19,10 @@ import io.github.krosstack.kscope.spi.FactSink
 import io.github.krosstack.kscope.spi.ProduceRequest
 import io.github.krosstack.kscope.spi.ProducerDescriptor
 import io.github.krosstack.kscope.spi.SurfaceSynthesizer
+import io.github.krosstack.kscope.spi.SynthesisResult
 import io.github.krosstack.kscope.spi.SyntheticSource
 
 private const val GENERATOR = "sqldelight"
-
-/** The stubs of one module and the facts about the symbols they declare. */
-private class ModuleStubs(val sources: List<SyntheticSource>, val facts: List<Fact>)
 
 /**
  * Makes the Kotlin that the SQLDelight plugin generates from the `.sq` files of a module that declares databases, from
@@ -33,18 +31,19 @@ private class ModuleStubs(val sources: List<SyntheticSource>, val facts: List<Fa
  */
 internal class SqlDelightSynthesizer : SurfaceSynthesizer {
     override val descriptor = ProducerDescriptor(
-        producer = ProducerRef("kscope.schema.sqldelight-stubs", "0.1.2"),
+        producer = ProducerRef("kscope.schema.sqldelight-stubs", "0.1.12"),
         consumes = setOf(SchemaArtifactTypes.sqldelight),
         capabilities = setOf(AnalyzerCapability.DECLARATIONS),
         granularity = OwnershipKind.MODULE,
     )
 
-    override fun synthesize(request: ProduceRequest, sink: FactSink): List<SyntheticSource> =
-        request.units.flatMap { unit ->
+    override fun synthesize(request: ProduceRequest, sink: FactSink): SynthesisResult = SynthesisResult(
+        request.units.associate { unit ->
             val stubs = stubsOf(unit, request)
             sink.accept(FactBatch(descriptor.producer, unit.owner, Fingerprint(""), stubs.facts))
-            stubs.sources
-        }
+            unit.owner to stubs.sources
+        },
+    )
 
     private fun stubsOf(unit: AnalysisUnit, request: ProduceRequest): ModuleStubs {
         val databases = unit.module?.let(SqlDelightDatabases::of).orEmpty()
@@ -66,7 +65,9 @@ internal class SqlDelightSynthesizer : SurfaceSynthesizer {
         }
         val unassigned = if (databases.isEmpty()) emptyList() else sources.filter { it.database == null }
         val notes = listOfNotNull(databaseNote(unit, databases.isEmpty() && sources.isNotEmpty())) +
-            unassigned.sortedBy { it.artifact.ref.path.value }.map(::unassignedNote) + plan.repeated.map(::repeatedNote)
+            unassigned.sortedBy { it.artifact.ref.path.value }.map(::unassignedNote) +
+            plan.repeated.map(::repeatedNote) +
+            plan.diagnostics
         return ModuleStubs(generated.map { it.first }, generated.flatMap { it.second } + notes)
     }
 

@@ -3,9 +3,7 @@ package io.github.krosstack.kscope.engine
 import io.github.krosstack.kscope.engine.discovery.GitAccess
 import io.github.krosstack.kscope.engine.discovery.WorkspaceRepositories
 import io.github.krosstack.kscope.engine.incremental.ApiDigestCache
-import io.github.krosstack.kscope.engine.incremental.StoreContent
 import io.github.krosstack.kscope.engine.incremental.SyntheticSourceCache
-import io.github.krosstack.kscope.engine.incremental.VerifyComparator
 import io.github.krosstack.kscope.engine.pipeline.PipelineResult
 import io.github.krosstack.kscope.engine.pipeline.ScanContext
 import io.github.krosstack.kscope.engine.pipeline.ScanPipeline
@@ -18,7 +16,6 @@ import io.github.krosstack.kscope.spi.search.SearchIndex
 import io.github.krosstack.kscope.store.IndexProbe
 import io.github.krosstack.kscope.store.SqliteGraphStore
 import io.github.krosstack.kscope.store.dataVersion
-import java.nio.file.Files
 import java.nio.file.Path
 
 /**
@@ -73,6 +70,11 @@ public class ScanEngine internal constructor(
         return runUpdate(verify)
     }
 
+    /**
+     * Creates the index directory with its ignore file when it does not exist. Existing directories stay as they are.
+     */
+    public fun createIndexDirectory(): Unit = files.createDirectory()
+
     /** Whether the index file holds a current index with files in it; looking does not create or change anything. */
     public fun hasIndexedFiles(): Boolean = IndexProbe.hasArtifacts(files.database)
 
@@ -113,21 +115,8 @@ public class ScanEngine internal constructor(
         ).run()
         fixed.checkoutsAccepted(layout.registeredCheckouts())
         val verification = if (verify) VerifyRun(context).compareWith(store) else null
-        return reportOf(result, verification, store)
-    }
-
-    private fun reportOf(result: PipelineResult, verification: VerifyReport?, store: GraphStore): UpdateReport {
         val carried = carriedNotices.toList().also { carriedNotices.clear() }
-        val diagnostics = (store.diagnostics() + carried + result.notices).distinct().sortedWith(diagnosticOrder)
-        return UpdateReport(
-            unitsProduced = result.unitsProduced,
-            unitsSkipped = result.unitsSkipped,
-            unitsRemoved = result.unitsRemoved,
-            artifacts = result.artifacts,
-            diagnostics = diagnostics,
-            verify = verification,
-            stageMillis = result.stageMillis,
-        )
+        return reportOf(result, verification, store, carried)
     }
 
     private fun store(): SqliteGraphStore {
@@ -137,26 +126,27 @@ public class ScanEngine internal constructor(
         openStore = opened.store
         return opened.store
     }
-
-    private companion object {
-        val diagnosticOrder = compareByDescending<Diagnostic> { it.severity }
-            .thenBy { it.code.value }
-            .thenBy { it.message }
-    }
 }
 
-/** A scan from scratch into a throwaway store, to check an incrementally updated store against. */
-internal class VerifyRun(private val context: ScanContext) {
-    fun compareWith(incremental: GraphStore): VerifyReport {
-        val directory = Files.createTempDirectory("kscope-verify")
-        try {
-            val rebuilt = IndexStore.open(IndexFiles(directory)).store.use { fresh ->
-                ScanPipeline(context.forVerification(), fresh, SyntheticSourceCache(null), ApiDigestCache(null)).run()
-                StoreContent(fresh.batches(), fresh.searchDocuments())
-            }
-            return VerifyComparator.compare(StoreContent(incremental.batches(), incremental.searchDocuments()), rebuilt)
-        } finally {
-            directory.toFile().deleteRecursively()
-        }
-    }
+private fun reportOf(
+    result: PipelineResult,
+    verification: VerifyReport?,
+    store: GraphStore,
+    carried: List<Diagnostic>,
+): UpdateReport {
+    val diagnostics = (store.diagnostics() + carried + result.notices).distinct().sortedWith(diagnosticOrder)
+    return UpdateReport(
+        unitsProduced = result.unitsProduced,
+        unitsSkipped = result.unitsSkipped,
+        unitsRemoved = result.unitsRemoved,
+        artifacts = result.artifacts,
+        diagnostics = diagnostics,
+        verify = verification,
+        stageMillis = result.stageMillis,
+        failedUnits = result.failedUnits,
+    )
 }
+
+private val diagnosticOrder = compareByDescending<Diagnostic> { it.severity }
+    .thenBy { it.code.value }
+    .thenBy { it.message }

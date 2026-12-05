@@ -4,6 +4,16 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
+/**
+ * A module, repository or collapsed group in a structural picture.
+ *
+ * @property id Local drawing identity used by edges and groups.
+ * @property label Full display name, qualified when another node has the same name.
+ * @property kind One of module, repository or group.
+ * @property group Local group identity, or null when the node is ungrouped.
+ * @property selected Whether the request named this node.
+ * @property modules Number of modules represented by a collapsed group; zero for other nodes.
+ */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 public data class DiagramNode(
@@ -14,5 +24,5 @@ public data class DiagramNode(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     public val selected: Boolean = false,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
-    public val symbolId: String? = null,
+    public val modules: Int = 0,
 )

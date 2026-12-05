@@ -15,8 +15,18 @@ import org.gradle.api.file.ConfigurableFileTree
  * model is used.
  */
 internal object DependenciesSection {
-    // implementation, commonMainApi, debugCompileOnly: the configurations a build script declares into
-    private val dependencyScopes = listOf("api", "implementation", "compileOnly", "compileOnlyApi", "runtimeOnly")
+    // implementation, commonMainApi, debugCompileOnly, debugAnnotationProcessor: where a build script declares into
+    private val suffixScopes = listOf(
+        "api",
+        "implementation",
+        "compileOnly",
+        "compileOnlyApi",
+        "runtimeOnly",
+        "annotationProcessor",
+    )
+
+    // kapt, kaptDebug, ksp, kspCommonMainMetadata
+    private val prefixScopes = listOf("kapt", "ksp")
 
     fun describe(project: Project): Map<String, Any?> {
         val declared = project.configurations.filter(::isDeclarable)
@@ -37,8 +47,10 @@ internal object DependenciesSection {
         return declarable && isScriptDeclarationScope(configuration.name)
     }
 
-    private fun isScriptDeclarationScope(name: String): Boolean = dependencyScopes.any { scope ->
-        name == scope || name.endsWith(scope.replaceFirstChar { it.uppercase() })
+    private fun isScriptDeclarationScope(name: String): Boolean {
+        val suffixed = suffixScopes.any { name == it || name.endsWith(it.replaceFirstChar { c -> c.uppercase() }) }
+        val prefixed = prefixScopes.any { name == it || (name.startsWith(it) && name[it.length].isUpperCase()) }
+        return suffixed || prefixed
     }
 
     private fun projectEdges(project: Project, configuration: Configuration) =

@@ -8,7 +8,7 @@ import io.github.krosstack.kscope.spi.SyntheticSource
 /**
  * Runs the surface synthesizers. A synthesizer whose units are all current is not run: its synthetic sources come
  * from the cache. When any unit is stale it runs over all its units, because it returns the sources of all of them,
- * and only the stale units are stored.
+ * and only stale or incomplete units are stored. Incomplete owners retain their last good sources and facts and retry.
  */
 internal class SynthesisStage(
     private val synthesizers: List<SurfaceSynthesizer>,
@@ -27,8 +27,7 @@ internal class SynthesisStage(
         val cached = cache.lookup(descriptor.producer, work.map { it.unit })
         if (stale.isEmpty() && cached != null) return cached
         val job = CapabilityJob(descriptor.producer, work, stale)
-        val sources = runner.run(job, emptyList()) { request, sink -> synthesizer.synthesize(request, sink) }
-        cache.remember(descriptor.producer, work.map { it.unit }, sources)
-        return sources
+        val result = runner.synthesize(job) { request, sink -> synthesizer.synthesize(request, sink) }
+        return cache.remember(descriptor.producer, work.map { it.unit }, result)
     }
 }

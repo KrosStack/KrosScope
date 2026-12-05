@@ -10,8 +10,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class ScopedListingTest {
-    private fun listed(workspace: TestWorkspace, scope: ScanScope): List<String> =
-        FileLister(workspace.root, workspace.indexDirectory, GitAccess.probe(workspace.root), scope).list().paths
+    private fun listed(workspace: TestWorkspace, scope: ScanScope): List<String> {
+        val git = GitAccess.probe(workspace.root)
+        return FileLister(workspace.root, workspace.indexDirectory, git, ScopeFilter(scope)).list().paths
+    }
 
     @Test
     fun `outside git the scope narrows the walk and never adds a skipped directory`() =
@@ -46,7 +48,7 @@ class ScopedListingTest {
                 workspace.root,
                 workspace.indexDirectory,
                 GitAccess.probe(workspace.root),
-                ScanScope(include = listOf("nowhere"), exclude = listOf("src")),
+                ScopeFilter(ScanScope(include = listOf("nowhere"), exclude = listOf("src"))),
             )
 
             val listing = lister.list()

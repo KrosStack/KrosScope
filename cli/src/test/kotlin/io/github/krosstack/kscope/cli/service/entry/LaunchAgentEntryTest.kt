@@ -1,5 +1,6 @@
 package io.github.krosstack.kscope.cli.service.entry
 
+import io.github.krosstack.kscope.cli.service.entry.result.Installation
 import io.github.krosstack.kscope.cli.service.home.ServiceDirectory
 import java.nio.file.Files
 import java.nio.file.Path

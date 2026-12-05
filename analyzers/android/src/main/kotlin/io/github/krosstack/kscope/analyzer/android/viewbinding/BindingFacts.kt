@@ -37,8 +37,9 @@ private data class StubDeclaration(
 
 /**
  * The symbols of the stub of one binding class, and the `GENERATES` relationships from the layout resources to the
- * class and from the id resources to the fields. Each id is the one that the analyzer computes for the same
- * declaration in the stub: the module and source set of the stub, and the descriptor of its package, class and members.
+ * class and its methods and from the id resources to the fields. Each id is the one that the analyzer computes for
+ * the same declaration in the stub: the module and source set of the stub, and the descriptor of its package, class
+ * and members.
  */
 internal class BindingFacts(private val plan: BindingPlan, private val binding: BindingClass) {
     private val scope = Scope(sourceSet = plan.host.id)
@@ -48,7 +49,8 @@ internal class BindingFacts(private val plan: BindingPlan, private val binding: 
     private val classId = idOf(classDescriptor)
     private val layoutSource = binding.layoutSymbols.first()
 
-    fun facts(): List<Fact> = classFacts() + binding.fields.flatMap(::fieldFacts) + binding.methods().map(::methodFact)
+    fun facts(): List<Fact> =
+        classFacts() + binding.fields.flatMap(::fieldFacts) + binding.methods().flatMap(::methodFacts)
 
     private fun classFacts(): List<Fact> {
         val declaration = StubDeclaration(classDescriptor, classKind, binding.name, binding.classSignature, null)
@@ -68,7 +70,7 @@ internal class BindingFacts(private val plan: BindingPlan, private val binding: 
         return listOf<Fact>(Fact.OfSymbol(symbolOf(declaration, field.sources.firstOrNull() ?: layoutSource))) + edges
     }
 
-    private fun methodFact(method: MethodSpec): Fact {
+    private fun methodFacts(method: MethodSpec): List<Fact> {
         val declaration = StubDeclaration(
             descriptor = classDescriptor.method(method.name, method.disambiguator),
             kind = methodKind,
@@ -77,7 +79,8 @@ internal class BindingFacts(private val plan: BindingPlan, private val binding: 
             container = classId,
             flags = if (method.isStatic) setOf(SymbolFlag.STATIC) else emptySet(),
         )
-        return Fact.OfSymbol(symbolOf(declaration, layoutSource))
+        val edges = binding.layoutSymbols.map { Fact.OfRelationship(generates(it, idOf(declaration.descriptor))) }
+        return listOf<Fact>(Fact.OfSymbol(symbolOf(declaration, layoutSource))) + edges
     }
 
     private fun generates(source: SymbolId, target: SymbolId) = Relationship(

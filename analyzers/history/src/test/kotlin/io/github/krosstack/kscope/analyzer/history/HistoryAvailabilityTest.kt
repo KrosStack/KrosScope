@@ -8,10 +8,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class HistoryAvailabilityTest {
-    private fun Emitted.assertUnavailable(reasonPart: String) {
+    private fun Emitted.assertUnavailable(reasonPart: String, severity: DiagnosticSeverity = DiagnosticSeverity.INFO) {
         val diagnostic = diagnostics.single()
         assertEquals("history.not-available", diagnostic.code.value)
-        assertEquals(DiagnosticSeverity.INFO, diagnostic.severity)
+        assertEquals(severity, diagnostic.severity)
         assertTrue(reasonPart in diagnostic.message, diagnostic.message)
         assertEquals(1, facts.size)
     }
@@ -49,10 +49,12 @@ class HistoryAvailabilityTest {
     }
 
     @Test
-    fun `a missing git executable is reported as not available`() = SyntheticRepository().use { repository ->
-        repeat(2) { repository.commit("alice", "Core.kt" to "$it") }
-        val producer = GitHistoryProducer(GitProcess("git-that-does-not-exist-kscope", Duration.ofSeconds(5)))
-        produceHistory(repository.files(), repository.directory, repository.head(), producer)
-            .assertUnavailable("could not be started")
+    fun `a missing git executable is reported as a retryable failure`() {
+        SyntheticRepository().use { repository ->
+            repeat(2) { repository.commit("alice", "Core.kt" to "$it") }
+            val producer = GitHistoryProducer(GitProcess("git-that-does-not-exist-kscope", Duration.ofSeconds(5)))
+            produceHistory(repository.files(), repository.directory, repository.head(), producer)
+                .assertUnavailable("could not be started", DiagnosticSeverity.ERROR)
+        }
     }
 }

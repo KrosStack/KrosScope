@@ -52,8 +52,18 @@ internal class ScriptText private constructor(private val text: String, private 
         closeCode()
         val start = position + quote.length
         val end = literalEnd(start, quote)
-        pieces += ScriptPiece(text.substring(start, end), literal = true)
-        position = if (text.startsWith(quote, end)) end + quote.length else end
+        val content = text.substring(start, end)
+        val closed = text.startsWith(quote, end)
+        val raw = nestedComments && quote == "\"\"\""
+        val constant = closed && (raw || '\\' !in content) && (quote.startsWith("'") || !hasInterpolation(content))
+        pieces += ScriptPiece(content, literal = true, constant = constant)
+        position = if (closed) end + quote.length else end
+    }
+
+    private fun hasInterpolation(content: String): Boolean = if (nestedComments) {
+        kotlinInterpolation.containsMatchIn(content)
+    } else {
+        '$' in content
     }
 
     private fun literalEnd(start: Int, quote: String): Int {
@@ -75,6 +85,7 @@ internal class ScriptText private constructor(private val text: String, private 
 
     companion object {
         private val QUOTES = listOf("\"\"\"", "'''", "\"", "'")
+        private val kotlinInterpolation = Regex("""\$[{\p{L}_`]""")
 
         fun pieces(text: String, nestedComments: Boolean): List<ScriptPiece> = ScriptText(text, nestedComments).read()
     }

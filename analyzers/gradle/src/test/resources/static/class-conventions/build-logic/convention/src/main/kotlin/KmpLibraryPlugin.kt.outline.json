@@ -86,7 +86,8 @@
                     },
                     "typeArguments": [
                         "KotlinMultiplatformExtension"
-                    ]
+                    ],
+                    "hasLambda": true
                 }
             ],
             "range": {

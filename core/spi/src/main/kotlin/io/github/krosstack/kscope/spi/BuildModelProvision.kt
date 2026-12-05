@@ -33,7 +33,8 @@ public sealed interface BuildModelResult {
      * [facts] are facts about the build that are not part of the [model], such as the symbols of version catalog
      * entries and the references to them; the engine stores them with the model. [classpaths] holds the absolute
      * compile classpath entries of source sets. They are runtime data of this process, never part of the model, and
-     * are not serialized.
+     * are not serialized, so the engine uses them only from a provider that [BuildModelProvider.requiresTrust]: the
+     * model of any other provider is reused from the index, without classpaths.
      */
     @Serializable
     @SerialName("provided")

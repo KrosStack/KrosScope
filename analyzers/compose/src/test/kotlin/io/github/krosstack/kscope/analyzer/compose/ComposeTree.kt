@@ -47,6 +47,7 @@ internal class ModuleSpec(
     val plugins: List<String> = listOf("org.jetbrains.compose"),
     val attributes: Map<String, String> = emptyMap(),
     val sourceSets: List<String> = listOf("commonMain", "androidMain", "desktopMain"),
+    val unresolvedSettings: Map<String, String> = emptyMap(),
 ) {
     val directory: String get() = path.removePrefix(":").replace(':', '/').ifEmpty { "root" }
     val moduleId: ModuleId get() = ModuleId("repo//$path")
@@ -65,6 +66,7 @@ internal class ComposeTree(private val spec: ModuleSpec, private val contents: M
         evidenceClass = EvidenceClass.BUILD_MODEL,
         certainty = Certainty.EXACT,
         attributes = spec.attributes,
+        unresolvedSettings = spec.unresolvedSettings,
     )
     val model = BuildModel(
         buildRoots = listOf(BuildRoot(BuildRootId("repo//"), repository, RepoPath(""), BuildSystem.GRADLE)),
@@ -133,7 +135,7 @@ internal class ComposeTree(private val spec: ModuleSpec, private val contents: M
         val units = if (consumed.isEmpty()) emptyList() else listOf(AnalysisUnit(owner, consumed, null, module))
         val batches = mutableListOf<FactBatch>()
         val sources = synthesizer.synthesize(request(units)) { batches += it }
-        return Synthesis(batches.flatMap { it.facts }, sources)
+        return Synthesis(batches.flatMap { it.facts }, sources.sourcesByOwner.values.flatten())
     }
 
     private fun request(units: List<AnalysisUnit>) =

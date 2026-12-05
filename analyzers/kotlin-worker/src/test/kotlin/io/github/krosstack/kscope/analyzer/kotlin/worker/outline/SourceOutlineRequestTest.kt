@@ -2,6 +2,7 @@ package io.github.krosstack.kscope.analyzer.kotlin.worker.outline
 
 import io.github.krosstack.kscope.analyzer.kotlin.worker.ResponseWriter
 import io.github.krosstack.kscope.analyzer.kotlin.worker.SampleWorkspace
+import io.github.krosstack.kscope.analyzer.kotlin.worker.Sha256
 import io.github.krosstack.kscope.analyzer.kotlin.worker.WorkerLoop
 import io.github.krosstack.kscope.analyzer.kotlin.worker.WorkerService
 import io.github.krosstack.kscope.model.ArtifactRef
@@ -15,6 +16,7 @@ import io.github.krosstack.kscope.spi.worker.WorkerResponse
 import java.io.BufferedReader
 import java.io.StringReader
 import java.io.StringWriter
+import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -23,7 +25,7 @@ class SourceOutlineRequestTest {
     private fun file(path: String, sample: String) = WorkerFile(
         ArtifactRef(RepositoryId("r"), RepoPath(path)),
         SampleWorkspace.samplesRoot.resolve(sample).toString(),
-        ContentHash("0".repeat(64)),
+        ContentHash(Sha256.hex(Files.readAllBytes(SampleWorkspace.samplesRoot.resolve(sample)))),
     )
 
     private fun convention(path: String): WorkerFile {

@@ -1,5 +1,7 @@
 package io.github.krosstack.kscope.model
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -62,11 +64,16 @@ public enum class ModuleTrait {
 
 /**
  * [attributes] are build facts that later phases consume, such as `android.compileSdk`, serialized sorted by key.
+ * [unresolvedSettings] maps setting names to reason codes. These settings are explicitly unknown, so their absence
+ * from [attributes] or a nullable field never authorizes a default.
  * `maven.publications` lists every coordinate the module publishes as `group:artifact:version`, sorted and separated
  * by commas; `maven.heuristic` is `true` when they were read from a convention plugin or when the version of one of
  * them could not be read and is recorded as `unspecified`.
+ * `kscope.source-kinds.<sourceSet>` is a JSON array of root kinds whose directories the build script clears
+ * explicitly; these suppress the convention roots of those kinds. Unresolved values do not establish a clearing.
  */
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
 public data class Module(
     public val id: ModuleId,
     public val buildRoot: BuildRootId,
@@ -80,6 +87,9 @@ public data class Module(
     public val certainty: Certainty,
     @Serializable(with = SortedAttributesSerializer::class)
     public val attributes: Map<String, String> = emptyMap(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @Serializable(with = SortedAttributesSerializer::class)
+    public val unresolvedSettings: Map<String, String> = emptyMap(),
 )
 
 @Serializable

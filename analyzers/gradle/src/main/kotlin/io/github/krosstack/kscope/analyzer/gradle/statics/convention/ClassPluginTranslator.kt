@@ -42,7 +42,11 @@ internal class ClassPluginTranslator(private val classes: PluginClassLookup) {
         fun visit(plugin: PluginClass) {
             visiting += plugin.outline.name
             statements(plugin.outline.apply, Env.none, null)
-            output.becauseNotInlined(plugin.outline.notInlined)
+            val unknownEntry = plugin.outline.apply.isEmpty() && "apply" in plugin.outline.notInlined
+            if (unknownEntry) {
+                output.because("the Plugin.apply entry point cannot be established")
+            }
+            output.becauseNotInlined(plugin.outline.notInlined.filterNot { unknownEntry && it == "apply" })
             visiting.removeLast()
         }
 
@@ -104,14 +108,18 @@ internal class ClassPluginTranslator(private val classes: PluginClassLookup) {
             val block = DependencyForms.read(call, env)
             output.because(block.reasons)
             if (block.declarations.isNotEmpty()) {
-                output.emit(call.copy(body = block.declarations, assignments = emptyMap()))
+                output.emit(call.copy(body = block.declarations, assignments = emptyMap(), assignedValues = emptyMap()))
             }
         }
 
         private fun inlined(call: ScriptCall, env: Env, block: BlockBuilder?) {
             val bindings = call.body.takeWhile { it.name == "val" }
             val inner = bindings.fold(Env.none) { scoped, binding -> scoped.declare(binding, env) }
-            val function = call.copy(body = call.body.drop(bindings.size), assignments = emptyMap())
+            val function = call.copy(
+                body = call.body.drop(bindings.size),
+                assignments = emptyMap(),
+                assignedValues = emptyMap(),
+            )
             enter(inner.current, function, inner, block)
         }
 
@@ -136,7 +144,7 @@ internal class ClassPluginTranslator(private val classes: PluginClassLookup) {
             val reused = enclosing?.takeIf { it.scope == scope }
             val target = reused ?: output.open(scope, at)
             if (member == null) {
-                target?.assign(at.assignments)
+                target?.assign(at)
                 if (scope == Scope.PROJECT) PublicationForms.assignments(at).forEach(output::emit)
                 statements(at.body, env, target)
             } else {

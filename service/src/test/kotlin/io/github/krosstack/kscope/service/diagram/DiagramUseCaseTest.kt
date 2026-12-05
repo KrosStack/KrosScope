@@ -1,22 +1,31 @@
 package io.github.krosstack.kscope.service.diagram
 
+import io.github.krosstack.kscope.diagram.DiagramBuilder
 import io.github.krosstack.kscope.diagram.DiagramKind
 import io.github.krosstack.kscope.diagram.DiagramRequest
 import io.github.krosstack.kscope.diagram.DiagramResult
+import io.github.krosstack.kscope.diagram.flow.FlowKind
+import io.github.krosstack.kscope.diagram.flow.FlowRequest
+import io.github.krosstack.kscope.diagram.flow.FlowResult
+import io.github.krosstack.kscope.diagram.flow.FlowStepKind
 import io.github.krosstack.kscope.service.KrosScope
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 
 class DiagramUseCaseTest {
-    private fun <T> scanned(block: (KrosScope) -> T): T {
+    private fun <T> scanned(
+        source: String = "class Lib { fun first() = second(); fun second() = 1 }\n",
+        block: (KrosScope) -> T,
+    ): T {
         val workspace = Files.createTempDirectory("kscope-diagram-api")
         try {
             write(workspace, "settings.gradle.kts", "include(\":lib\")\n")
             write(workspace, "lib/build.gradle.kts", "")
-            write(workspace, "lib/src/main/kotlin/Lib.kt", "class Lib\n")
+            write(workspace, "lib/src/main/kotlin/Lib.kt", source)
             return KrosScope.open(workspace).use { scope ->
                 scope.scan()
                 block(scope)
@@ -67,6 +76,52 @@ class DiagramUseCaseTest {
                 DiagramRequest(DiagramKind.MODULES),
             )
             requests.forEach { assertIs<DiagramResult.Built>(scope.diagram(it), it.toString()) }
+        }
+    }
+
+    @Test
+    fun `flow resolves a type and a declaration`() {
+        scanned { scope ->
+            val type = assertIs<FlowResult.Built>(scope.flow(FlowRequest("Lib"))).flow
+            val declaration = assertIs<FlowResult.Built>(scope.flow(FlowRequest("first"))).flow
+            assertEquals(FlowKind.TYPE, type.kind)
+            assertEquals(FlowKind.DECLARATION, declaration.kind)
+            assertEquals(2, declaration.boxes.size)
+        }
+    }
+
+    @Test
+    fun `the flow service returns the walk cap unchanged and preserves not found`() {
+        scanned { scope ->
+            val flow = assertIs<FlowResult.Built>(scope.flow(FlowRequest("first", boxes = 1))).flow
+            assertEquals(1, flow.boxes.size)
+            assertEquals(1, flow.boxes.single().moreCalls)
+            val built = assertIs<FlowResult.Built>(DiagramBuilder(scope.graph()).flow(FlowRequest("first", boxes = 1)))
+            assertEquals(built.flow, flow)
+            assertEquals(FlowResult.NotFound("Absent"), scope.flow(FlowRequest("Absent")))
+        }
+    }
+
+    @Test
+    fun `a passed callback is not a repeat when its body is first called in a capped service flow`() {
+        val source = "class Lib {\n" +
+            "    fun root() { consume(::callback); runner() }\n" +
+            "    fun consume(action: () -> Unit) = Unit\n" +
+            "    fun runner() = callback()\n" +
+            "    fun callback() = tail()\n" +
+            "    fun tail() = Unit\n}\n"
+        scanned(source) { scope ->
+            val request = FlowRequest("root", boxes = 4)
+            val built = assertIs<FlowResult.Built>(DiagramBuilder(scope.graph()).flow(request)).flow
+            val flow = assertIs<FlowResult.Built>(scope.flow(request)).flow
+            assertEquals(built, flow)
+            val callback = flow.boxes.single { it.name == "callback" }.key
+            val passing = flow.order.single { it.to == callback && it.how == FlowStepKind.PASSES }
+            val calling = flow.order.single { it.to == callback && it.how == FlowStepKind.CALLS }
+            assertFalse(passing.isRepeat)
+            assertFalse(calling.isRepeat)
+            assertEquals(4, flow.boxes.size)
+            assertEquals(1, flow.boxes.single { it.key == callback }.moreCalls)
         }
     }
 }

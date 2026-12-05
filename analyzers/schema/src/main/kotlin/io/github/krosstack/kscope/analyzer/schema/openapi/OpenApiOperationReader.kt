@@ -13,7 +13,9 @@ private val methods = setOf("get", "put", "post", "delete", "options", "head", "
  */
 internal class OpenApiOperationReader(root: DocMapping) {
     private val paths = root.mapping("paths")
-    private val parameters = OpenApiParameterReader(root)
+    private val references = OpenApiReferences(root)
+    private val parameters = OpenApiParameterReader(references)
+    private val payloads = OpenApiPayloads(references)
 
     fun operations(): List<OpenApiOperation> =
         paths?.entries.orEmpty().filterNot { it.key.startsWith("x-") }.flatMap(::operationsOf)
@@ -38,8 +40,8 @@ internal class OpenApiOperationReader(root: DocMapping) {
             nameSpan = named?.span ?: method.keySpan,
             tags = tagsOf(body),
             parameters = given.parameters,
-            body = OpenApiPayloads.requestBody(body) ?: given.body,
-            response = OpenApiPayloads.response(body),
+            body = payloads.requestBody(body) ?: given.body,
+            response = payloads.response(body),
         )
     }
 

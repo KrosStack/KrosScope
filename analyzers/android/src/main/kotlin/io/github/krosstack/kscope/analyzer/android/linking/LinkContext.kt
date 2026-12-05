@@ -19,15 +19,19 @@ internal class LinkContext(graph: GraphReader) {
     private val modules = ModuleGraph(
         structure.sourceSets,
         graph.relationships(RelationshipQuery(kinds = setOf(RelationKind.DEPENDS_ON), limit = ALL)),
+        structure.variants,
     )
-    private val closures = HashMap<ModuleId, List<ModuleId>>()
+    private val closures = HashMap<SourceSetId, List<ModuleId>>()
 
     val precedence = SourcePrecedence(structure.sourceSets, structure.variants)
 
     fun sourceSet(id: SourceSetId): SourceSet? = sourceSets[id]
 
-    /** The modules [module] depends on, directly or not, nearest first. */
-    fun dependencies(module: ModuleId): List<ModuleId> = closures.getOrPut(module) { modules.closure(module) }
+    /** The modules that [origin] depends on, directly or not, nearest first, as far as some variant of it sees them. */
+    fun dependencies(origin: SourceSet): List<ModuleId> = closures.getOrPut(origin.id) {
+        val variants = origin.variants.toSet().ifEmpty { null }
+        modules.closure(origin.module, variants) { precedence.appliesToSome(it, origin.id) }
+    }
 
     /** The module a workspace symbol is declared in, taken from its identity. */
     fun candidateOf(symbol: Symbol): LinkCandidate? {

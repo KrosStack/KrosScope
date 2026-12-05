@@ -23,8 +23,11 @@ internal object AndroidDeclarations {
 
     fun flavors(blocks: List<ScriptCall>): List<Flavor> = blocks
         .flatMap { NamedObjects.entries(it.child("productFlavors")) }
-        .map { (name, call) -> Flavor(name, call.stringSetting("dimension")) }
-        .distinctBy { it.name }
+        .groupBy({ it.first }, { it.second })
+        .map { (name, calls) ->
+            val dimension = calls.mapNotNull { it.stringSetting("dimension") }.lastOrNull()
+            Flavor(name, dimension)
+        }
 
     /** Whether a `productFlavors` block has statements that declare flavors under names the script computes. */
     fun hasComputedFlavors(blocks: List<ScriptCall>): Boolean =

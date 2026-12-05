@@ -33,8 +33,15 @@ public class MarkdownReport(private val result: ConformanceResult) {
                 listOf("Symbols", result.coverage.symbols.toString()),
                 listOf("Relationships", result.coverage.relationships.toString()),
                 listOf("Diagnostics", "${scan.errors} errors, ${scan.warnings} warnings, ${scan.infos} infos"),
-            ),
+            ) + failedUnits(),
         )
+    }
+
+    private fun failedUnits(): List<List<String>> {
+        val units = result.scan.failedUnits
+        if (units.isEmpty()) return emptyList()
+        val names = units.joinToString(", ") { "${it.producer} ${it.ownerKind} ${it.ownerKey}" }
+        return listOf(listOf("Index incomplete", "${units.size} failed units: $names; next scan retries them"))
     }
 
     private fun gateSection(): String {

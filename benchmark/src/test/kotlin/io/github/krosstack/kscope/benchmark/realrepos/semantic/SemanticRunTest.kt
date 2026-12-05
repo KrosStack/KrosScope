@@ -62,6 +62,17 @@ class SemanticRunTest {
         assertTrue(records.all { it.queries.getValue("original").metrics.size == 5 })
     }
 
+    @Test
+    fun `a paraphrase that is neither a string nor null is rejected`() = scenario { manifest, options ->
+        val queries = root.resolve("paraphrases/DEV/sample.jsonl")
+        for (value in listOf("false", "7")) {
+            val rows = manifest.tasks.map { "{\"id\":\"${it.id}\",\"paraphrase\":$value}" }
+            Files.writeString(queries, rows.joinToString("\n"))
+
+            assertFailsWith<IllegalArgumentException> { SemanticRun(options, FakeSemanticProvider()).run(manifest) }
+        }
+    }
+
     private fun scenario(check: (RealRepositoryManifest, SemanticOptions) -> Unit) {
         CorpusRepository("sample").use { repo ->
             val parent = repo.commit(

@@ -38,13 +38,16 @@ public class GenerationFile(public val header: GenerationHeader, public val chun
         output.writeUTF(entry.chunk.key)
         output.writeUTF(entry.chunk.kind.name)
         output.writeUTF(KscopeJson.encodeToString(entry.chunk.artifact))
-        output.writeUTF(KscopeJson.encodeToString(entry.chunk.nodes.sortedBy { KscopeJson.encodeToString(it) }))
+        val nodes = KscopeJson.encodeToString(entry.chunk.nodes.sortedBy { KscopeJson.encodeToString(it) })
+            .toByteArray(Charsets.UTF_8)
+        output.writeInt(nodes.size)
+        output.write(nodes)
         output.writeFloat(entry.vector.scale)
         output.write(entry.vector.bytes)
     }
 
     public companion object {
-        private const val VERSION = 1
+        private const val VERSION = 2
         private const val DIGEST_BYTES = 32
         private const val MAX_DIMENSIONS = 100_000
 
@@ -90,12 +93,18 @@ public class GenerationFile(public val header: GenerationHeader, public val chun
             header.identity.dimensions == header.dimensions && header.chunkCount >= 0 &&
             header.chunkCount <= remaining / header.dimensions
 
+        private fun readBlock(input: DataInputStream): String {
+            val length = input.readInt()
+            require(length in 0..input.available())
+            return String(ByteArray(length).also(input::readFully), Charsets.UTF_8)
+        }
+
         private fun readEntry(input: DataInputStream, dimensions: Int): ScoredChunk {
             val key = input.readUTF()
             require(key.matches(Regex("[0-9a-f]{64}")))
             val kind = ChunkKind.valueOf(input.readUTF())
             val artifact = KscopeJson.decodeFromString<ArtifactRef>(input.readUTF())
-            val nodes = KscopeJson.decodeFromString<List<NodeRef>>(input.readUTF())
+            val nodes = KscopeJson.decodeFromString<List<NodeRef>>(readBlock(input))
             val scale = input.readFloat()
             val vector = Quantized(ByteArray(dimensions).also(input::readFully), scale)
             return ScoredChunk(Chunk(key, kind, "", nodes, artifact), vector)

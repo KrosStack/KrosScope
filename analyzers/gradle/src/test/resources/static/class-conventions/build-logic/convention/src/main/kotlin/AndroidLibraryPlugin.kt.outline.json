@@ -147,7 +147,28 @@
                                                 "startColumn": 17,
                                                 "endLine": 11,
                                                 "endColumn": 39
-                                            }
+                                            },
+                                            "assignedValues": {
+                                                "minSdk": {
+                                                    "value": {
+                                                        "name": null,
+                                                        "literal": "24",
+                                                        "expression": "24",
+                                                        "structure": {
+                                                            "type": "literal",
+                                                            "value": "24",
+                                                            "kind": "NUMBER"
+                                                        }
+                                                    },
+                                                    "range": {
+                                                        "startLine": 17,
+                                                        "startColumn": 13,
+                                                        "endLine": 17,
+                                                        "endColumn": 24
+                                                    }
+                                                }
+                                            },
+                                            "hasLambda": true
                                         },
                                         {
                                             "name": "apply",
@@ -162,7 +183,28 @@
                                                 "startColumn": 17,
                                                 "endLine": 11,
                                                 "endColumn": 39
-                                            }
+                                            },
+                                            "assignedValues": {
+                                                "buildConfig": {
+                                                    "value": {
+                                                        "name": null,
+                                                        "literal": "true",
+                                                        "expression": "true",
+                                                        "structure": {
+                                                            "type": "literal",
+                                                            "value": "true",
+                                                            "kind": "BOOLEAN"
+                                                        }
+                                                    },
+                                                    "range": {
+                                                        "startLine": 21,
+                                                        "startColumn": 13,
+                                                        "endLine": 21,
+                                                        "endColumn": 31
+                                                    }
+                                                }
+                                            },
+                                            "hasLambda": true
                                         }
                                     ],
                                     "assignments": {
@@ -173,7 +215,28 @@
                                         "startColumn": 17,
                                         "endLine": 11,
                                         "endColumn": 39
-                                    }
+                                    },
+                                    "assignedValues": {
+                                        "compileSdk": {
+                                            "value": {
+                                                "name": null,
+                                                "literal": "35",
+                                                "expression": "35",
+                                                "structure": {
+                                                    "type": "literal",
+                                                    "value": "35",
+                                                    "kind": "NUMBER"
+                                                }
+                                            },
+                                            "range": {
+                                                "startLine": 14,
+                                                "startColumn": 9,
+                                                "endLine": 14,
+                                                "endColumn": 24
+                                            }
+                                        }
+                                    },
+                                    "hasLambda": true
                                 },
                                 {
                                     "name": "dependencies",
@@ -187,7 +250,50 @@
                                                 {
                                                     "name": null,
                                                     "literal": null,
-                                                    "expression": "libs.findLibrary(\"desugar.jdk.libs\").get()"
+                                                    "expression": "libs.findLibrary(\"desugar.jdk.libs\").get()",
+                                                    "structure": {
+                                                        "type": "call",
+                                                        "call": {
+                                                            "name": "get",
+                                                            "receiver": null,
+                                                            "arguments": [],
+                                                            "body": [],
+                                                            "assignments": {},
+                                                            "range": {
+                                                                "startLine": 26,
+                                                                "startColumn": 70,
+                                                                "endLine": 26,
+                                                                "endColumn": 75
+                                                            }
+                                                        },
+                                                        "receiver": {
+                                                            "type": "call",
+                                                            "call": {
+                                                                "name": "findLibrary",
+                                                                "receiver": null,
+                                                                "arguments": [
+                                                                    {
+                                                                        "name": null,
+                                                                        "literal": "desugar.jdk.libs",
+                                                                        "expression": "\"desugar.jdk.libs\""
+                                                                    }
+                                                                ],
+                                                                "body": [],
+                                                                "assignments": {},
+                                                                "range": {
+                                                                    "startLine": 26,
+                                                                    "startColumn": 38,
+                                                                    "endLine": 26,
+                                                                    "endColumn": 69
+                                                                }
+                                                            },
+                                                            "receiver": {
+                                                                "type": "access",
+                                                                "name": "libs",
+                                                                "receiver": null
+                                                            }
+                                                        }
+                                                    }
                                                 }
                                             ],
                                             "body": [],
@@ -206,7 +312,8 @@
                                         "startColumn": 17,
                                         "endLine": 11,
                                         "endColumn": 39
-                                    }
+                                    },
+                                    "hasLambda": true
                                 }
                             ],
                             "assignments": {},
@@ -230,7 +337,28 @@
                     },
                     "typeArguments": [
                         "LibraryExtension"
-                    ]
+                    ],
+                    "assignedValues": {
+                        "defaultConfig.targetSdk": {
+                            "value": {
+                                "name": null,
+                                "literal": "35",
+                                "expression": "35",
+                                "structure": {
+                                    "type": "literal",
+                                    "value": "35",
+                                    "kind": "NUMBER"
+                                }
+                            },
+                            "range": {
+                                "startLine": 12,
+                                "startColumn": 17,
+                                "endLine": 12,
+                                "endColumn": 45
+                            }
+                        }
+                    },
+                    "hasLambda": true
                 },
                 {
                     "name": "dependencies",
@@ -244,7 +372,50 @@
                                 {
                                     "name": null,
                                     "literal": null,
-                                    "expression": "libs.findLibrary(\"junit\").get()"
+                                    "expression": "libs.findLibrary(\"junit\").get()",
+                                    "structure": {
+                                        "type": "call",
+                                        "call": {
+                                            "name": "get",
+                                            "receiver": null,
+                                            "arguments": [],
+                                            "body": [],
+                                            "assignments": {},
+                                            "range": {
+                                                "startLine": 15,
+                                                "startColumn": 64,
+                                                "endLine": 15,
+                                                "endColumn": 69
+                                            }
+                                        },
+                                        "receiver": {
+                                            "type": "call",
+                                            "call": {
+                                                "name": "findLibrary",
+                                                "receiver": null,
+                                                "arguments": [
+                                                    {
+                                                        "name": null,
+                                                        "literal": "junit",
+                                                        "expression": "\"junit\""
+                                                    }
+                                                ],
+                                                "body": [],
+                                                "assignments": {},
+                                                "range": {
+                                                    "startLine": 15,
+                                                    "startColumn": 43,
+                                                    "endLine": 15,
+                                                    "endColumn": 63
+                                                }
+                                            },
+                                            "receiver": {
+                                                "type": "access",
+                                                "name": "libs",
+                                                "receiver": null
+                                            }
+                                        }
+                                    }
                                 }
                             ],
                             "body": [],
@@ -263,7 +434,50 @@
                                 {
                                     "name": null,
                                     "literal": null,
-                                    "expression": "libs.findLibrary(\"androidx.tracing.ktx\").get()"
+                                    "expression": "libs.findLibrary(\"androidx.tracing.ktx\").get()",
+                                    "structure": {
+                                        "type": "call",
+                                        "call": {
+                                            "name": "get",
+                                            "receiver": null,
+                                            "arguments": [],
+                                            "body": [],
+                                            "assignments": {},
+                                            "range": {
+                                                "startLine": 16,
+                                                "startColumn": 75,
+                                                "endLine": 16,
+                                                "endColumn": 80
+                                            }
+                                        },
+                                        "receiver": {
+                                            "type": "call",
+                                            "call": {
+                                                "name": "findLibrary",
+                                                "receiver": null,
+                                                "arguments": [
+                                                    {
+                                                        "name": null,
+                                                        "literal": "androidx.tracing.ktx",
+                                                        "expression": "\"androidx.tracing.ktx\""
+                                                    }
+                                                ],
+                                                "body": [],
+                                                "assignments": {},
+                                                "range": {
+                                                    "startLine": 16,
+                                                    "startColumn": 39,
+                                                    "endLine": 16,
+                                                    "endColumn": 74
+                                                }
+                                            },
+                                            "receiver": {
+                                                "type": "access",
+                                                "name": "libs",
+                                                "receiver": null
+                                            }
+                                        }
+                                    }
                                 }
                             ],
                             "body": [],
@@ -287,7 +501,50 @@
                                 {
                                     "name": null,
                                     "literal": null,
-                                    "expression": "libs.findBundle(\"testing\").get()"
+                                    "expression": "libs.findBundle(\"testing\").get()",
+                                    "structure": {
+                                        "type": "call",
+                                        "call": {
+                                            "name": "get",
+                                            "receiver": null,
+                                            "arguments": [],
+                                            "body": [],
+                                            "assignments": {},
+                                            "range": {
+                                                "startLine": 17,
+                                                "startColumn": 70,
+                                                "endLine": 17,
+                                                "endColumn": 75
+                                            }
+                                        },
+                                        "receiver": {
+                                            "type": "call",
+                                            "call": {
+                                                "name": "findBundle",
+                                                "receiver": null,
+                                                "arguments": [
+                                                    {
+                                                        "name": null,
+                                                        "literal": "testing",
+                                                        "expression": "\"testing\""
+                                                    }
+                                                ],
+                                                "body": [],
+                                                "assignments": {},
+                                                "range": {
+                                                    "startLine": 17,
+                                                    "startColumn": 48,
+                                                    "endLine": 17,
+                                                    "endColumn": 69
+                                                }
+                                            },
+                                            "receiver": {
+                                                "type": "access",
+                                                "name": "libs",
+                                                "receiver": null
+                                            }
+                                        }
+                                    }
                                 }
                             ],
                             "body": [],
@@ -306,7 +563,8 @@
                         "startColumn": 13,
                         "endLine": 18,
                         "endColumn": 14
-                    }
+                    },
+                    "hasLambda": true
                 }
             ],
             "range": {

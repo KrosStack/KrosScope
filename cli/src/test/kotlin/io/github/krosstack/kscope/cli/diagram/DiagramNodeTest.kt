@@ -24,9 +24,9 @@ class DiagramNodeTest {
                 assertEquals(0, it.statusCode, it.output)
             }
             assertEquals(byId.stdout, byQualifiedName.stdout)
-            assertEquals("other.Lib", labelOf(selectedNode(parseJson(byId.stdout))))
-            assertEquals("Lib", labelOf(selectedNode(parseJson(byLocation.stdout))))
-            assertEquals("hello.Greeter", labelOf(selectedNode(parseJson(bySimpleName.stdout))))
+            assertEquals("Lib", selectedBox(parseJson(byId.stdout)).getValue("name").jsonPrimitive.content)
+            assertEquals("Lib", selectedBox(parseJson(byLocation.stdout)).getValue("name").jsonPrimitive.content)
+            assertEquals("Greeter", selectedBox(parseJson(bySimpleName.stdout)).getValue("name").jsonPrimitive.content)
         }
     }
 

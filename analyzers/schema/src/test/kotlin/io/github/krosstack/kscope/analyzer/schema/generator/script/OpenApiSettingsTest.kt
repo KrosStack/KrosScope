@@ -50,4 +50,11 @@ class OpenApiSettingsTest {
         assertNull(partly.packages())
         assertEquals("p.a" to "p.m", fixed.packages()?.let { it.api to it.model })
     }
+
+    @Test
+    fun `only the last inputSpec of a block is an input`() {
+        val script = "openApiGenerate {\n    inputSpec.set(\"a.yaml\")\n    inputSpec.set(\"b.yaml\")\n}\n"
+
+        assertEquals(listOf("b.yaml"), BuildScriptReader(script).inputs().map { it.path.text })
+    }
 }

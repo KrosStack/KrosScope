@@ -85,4 +85,13 @@ class SourceMapNotesTest {
         assertEquals(listOf("web.unreadable"), batches.notes().map { it.code.value })
         assertEquals(emptyList(), batches.facts().relationships())
     }
+
+    @Test
+    fun `a source that cannot be read gets no link from the map that names it`() {
+        val workspace = WebWorkspace(tasktideWeb, listOf("dist"))
+        val batches = producedWithFailures(workspace) { it == "src/main.ts" }
+
+        assertEquals(listOf("web.unreadable"), batches.notes().map { it.code.value })
+        assertEquals(1, batches.facts().relationships().size)
+    }
 }

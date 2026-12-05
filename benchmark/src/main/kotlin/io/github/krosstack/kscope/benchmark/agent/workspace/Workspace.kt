@@ -2,7 +2,7 @@ package io.github.krosstack.kscope.benchmark.agent.workspace
 
 import java.nio.file.Path
 
-internal class Workspace(val root: Path, private val git: GitCli) {
+internal class Workspace(val root: Path, private val git: GitCli, val baseFingerprint: String = "") {
     fun baseFiles(): Set<String> =
         git.output(root, "ls-files", "-z").split('\u0000').filter { it.isNotEmpty() }.toSortedSet()
 
@@ -13,7 +13,7 @@ internal class Workspace(val root: Path, private val git: GitCli) {
             .split('\u0000').filter { it.isNotEmpty() && it.substringBefore('/') !in AGENT_STATE_DIRECTORIES }.sorted()
     }
 
-    fun applyPatch(patch: Path): Boolean = git.run(root, "apply", "--whitespace=nowarn", patch.toString()).exitCode == 0
+    fun applyPatch(patch: Path): Boolean = git.run(root, "apply", "--whitespace=nowarn", patch.toString()).succeeded
 
     fun restoreBase() {
         git.requireRoot(root)

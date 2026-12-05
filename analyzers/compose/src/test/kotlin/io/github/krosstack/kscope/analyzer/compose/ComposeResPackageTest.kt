@@ -63,4 +63,44 @@ class ComposeResPackageTest {
         val note = synthesis.facts.filterIsInstance<Fact.OfDiagnostic>().single().value
         assertEquals("compose.res.name-skipped", note.code.value)
     }
+
+    @Test
+    fun `unresolved resource settings never synthesize an earlier value or a default`() {
+        val settings = listOf("packageOfResClass", "publicResClass", "group")
+        val sources = settings.map { setting ->
+            val spec = ModuleSpec(
+                unresolvedSettings = mapOf("compose.resources.$setting" to "gradle.static.value-not-analysed"),
+            )
+            tree(spec).synthesize(synthesizer).sources
+        }
+
+        assertTrue(sources.all { it.isEmpty() })
+    }
+
+    @Test
+    fun `unresolved resource settings leave a note that names them`() {
+        val settings = listOf("packageOfResClass", "publicResClass", "group")
+
+        for (setting in settings) {
+            val spec = ModuleSpec(
+                unresolvedSettings = mapOf("compose.resources.$setting" to "gradle.static.value-not-analysed"),
+            )
+
+            val note = tree(spec).synthesize(synthesizer).facts.filterIsInstance<Fact.OfDiagnostic>().single().value
+
+            assertEquals("compose.res.setting-unresolved", note.code.value)
+            assertTrue("compose.resources.$setting" in note.message)
+        }
+    }
+
+    @Test
+    fun `an explicit package does not depend on an unresolved group`() {
+        val spec = ModuleSpec(
+            attributes = explicit,
+            unresolvedSettings = mapOf("compose.resources.group" to "gradle.static.value-not-analysed"),
+        )
+        val sources = tree(spec).synthesize(synthesizer).sources
+
+        assertTrue(sources.single().text.startsWith("package sample.ui.resources"))
+    }
 }

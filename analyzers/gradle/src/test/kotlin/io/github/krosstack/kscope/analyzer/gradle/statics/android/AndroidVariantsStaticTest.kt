@@ -93,4 +93,43 @@ class AndroidVariantsStaticTest {
         assertEquals(Resolution.Resolved(target, Certainty.EXACT), edge.resolution)
         assertEquals(mapOf("configuration" to "implementation", "version" to "1.18.0"), edge.attributes)
     }
+
+    @Test
+    fun `an unrepresented Groovy statement does not declare a product flavor`() {
+        StaticWorkspace("android-groovy").use { tree ->
+            tree.write(
+                "app/build.gradle",
+                """
+                plugins { id 'com.android.application' }
+                android {
+                    flavorDimensions 'tier'
+                    productFlavors { assert true; free { dimension "tier" } }
+                }
+                """.trimIndent(),
+            )
+
+            val variants = tree.provided().model.variants
+
+            assertEquals(listOf("free"), variants.flatMap { it.flavors }.distinct())
+            assertEquals(listOf("freeDebug", "freeRelease"), variants.map { it.name })
+        }
+    }
+
+    @Test
+    fun `an unrepresented Groovy statement does not declare a build type`() {
+        StaticWorkspace("android-groovy").use { tree ->
+            tree.write(
+                "app/build.gradle",
+                """
+                plugins { id 'com.android.application' }
+                android { buildTypes { assert true; free { dimension "tier" } } }
+                """.trimIndent(),
+            )
+
+            val variants = tree.provided().model.variants
+
+            assertEquals(listOf("debug", "free", "release"), variants.map { it.buildType })
+            assertEquals(listOf("debug", "free", "release"), variants.map { it.name })
+        }
+    }
 }

@@ -14,8 +14,8 @@ internal class ResourceMentionScan(private val document: XmlDocument) {
         }
         val resources = tokens.mapNotNull { (attribute, token) ->
             (token as? ReferenceToken.Resource)?.let {
-                val begin = attribute.valueStart + it.start
-                ResourceMention(it.key, document.range(begin, begin + attribute.value.trim().length))
+                val end = attribute.offsetOf(it.start + attribute.value.trim().length)
+                ResourceMention(it.key, document.range(attribute.offsetOf(it.start), end))
             }
         }
         return ResourceMentions(resources, tokens.count { it.second == ReferenceToken.External })

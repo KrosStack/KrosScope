@@ -3,7 +3,6 @@ package io.github.krosstack.kscope.engine
 import io.github.krosstack.kscope.engine.build.StructuralBuildModelProvider
 import io.github.krosstack.kscope.model.ArtifactCategory
 import io.github.krosstack.kscope.model.ArtifactType
-import io.github.krosstack.kscope.model.Certainty
 import io.github.krosstack.kscope.model.Diagnostic
 import io.github.krosstack.kscope.model.DiagnosticSeverity
 import io.github.krosstack.kscope.model.EvidenceClass
@@ -17,7 +16,6 @@ import io.github.krosstack.kscope.model.ProducerRef
 import io.github.krosstack.kscope.model.ReasonCode
 import io.github.krosstack.kscope.model.RelationKind
 import io.github.krosstack.kscope.model.Relationship
-import io.github.krosstack.kscope.model.Resolution
 import io.github.krosstack.kscope.model.Samples
 import io.github.krosstack.kscope.model.Scope
 import io.github.krosstack.kscope.model.SourceLocation
@@ -41,6 +39,7 @@ import io.github.krosstack.kscope.spi.ProduceRequest
 import io.github.krosstack.kscope.spi.ProducerDescriptor
 import io.github.krosstack.kscope.spi.RepositoryCheckout
 import io.github.krosstack.kscope.spi.SurfaceSynthesizer
+import io.github.krosstack.kscope.spi.SynthesisResult
 import io.github.krosstack.kscope.spi.SyntheticSource
 import io.github.krosstack.kscope.spi.graph.GraphReader
 
@@ -100,7 +99,7 @@ internal class MisbehavingProducer(id: String) : FactProducer {
     }
 }
 
-internal class RecordingLinker(id: String) : BoundaryLinker {
+internal class RecordingLinker(id: String, override val inputProducers: Set<String> = emptySet()) : BoundaryLinker {
     override val descriptor = descriptorOf(id, kotlinSource, OwnershipKind.WORKSPACE)
     var linkCalls = 0
         private set
@@ -118,9 +117,13 @@ internal class RecordingSynthesizer(private val id: String) : SurfaceSynthesizer
     var synthesizeCalls = 0
         private set
 
-    override fun synthesize(request: ProduceRequest, sink: FactSink): List<SyntheticSource> {
+    override fun synthesize(request: ProduceRequest, sink: FactSink): SynthesisResult {
         synthesizeCalls++
-        return request.units.mapNotNull { unit -> stubFor(request, unit)?.also { announce(unit, sink) } }
+        return SynthesisResult(
+            request.units.associate { unit ->
+                unit.owner to listOfNotNull(stubFor(request, unit)?.also { announce(unit, sink) })
+            },
+        )
     }
 
     private fun announce(unit: AnalysisUnit, sink: FactSink) {
@@ -133,29 +136,6 @@ internal class RecordingSynthesizer(private val id: String) : SurfaceSynthesizer
         if (module == null || sourceSet == null) return null
         val text = "// stub " + unit.artifacts.joinToString { it.contentHash.value }
         return SyntheticSource("synthetic/${module.path.trim(':')}/Generated.kt", "kotlin", text, sourceSet.id, id)
-    }
-}
-
-/** The structural model plus an edge that makes the `:app` module depend on the `:core` module. */
-internal class AppDependsOnCoreProvider(
-    private val delegate: StructuralBuildModelProvider = StructuralBuildModelProvider(),
-) : BuildModelProvider {
-    override val producer = ProducerRef("test.app-depends-on-core", "1")
-    override val requiresTrust = false
-
-    override fun provide(request: BuildModelRequest): BuildModelResult {
-        val result = delegate.provide(request) as? BuildModelResult.Provided ?: return BuildModelResult.NotApplicable
-        val modules = result.model.modules.associateBy { it.path }
-        val edge = Relationship(
-            from = NodeRef.OfModule(modules.getValue(":app").id),
-            kind = RelationKind.DEPENDS_ON,
-            subKind = null,
-            resolution = Resolution.Resolved(NodeRef.OfModule(modules.getValue(":core").id), Certainty.EXACT),
-            evidenceClass = EvidenceClass.BUILD_MODEL,
-            site = null,
-            scope = Scope(),
-        )
-        return result.copy(model = result.model.copy(dependencies = listOf(edge)))
     }
 }
 

@@ -4,6 +4,7 @@ import io.github.krosstack.kscope.context.ContextCompiler
 import io.github.krosstack.kscope.context.TokenCountStore
 import io.github.krosstack.kscope.context.TokenEstimators
 import io.github.krosstack.kscope.model.NodeRef
+import io.github.krosstack.kscope.model.RepositoryId
 import io.github.krosstack.kscope.model.context.ContextCandidate
 import io.github.krosstack.kscope.model.context.ContextInput
 import io.github.krosstack.kscope.model.context.ContextLevel
@@ -64,15 +65,17 @@ internal fun KrosScope.withContextEstimates(
 
 private fun KrosScope.countStore(): TokenCountStore = tokenCounts ?: TokenCountStore.NONE
 
-public fun KrosScope.contextInput(result: AnalysisResult): ContextInput = contextInput(result, null)
+public fun KrosScope.contextInput(result: AnalysisResult, within: RepositoryId? = null): ContextInput =
+    contextInput(result, null, within = within)
 
 internal fun KrosScope.contextInput(
     result: AnalysisResult,
     retrieval: TaskRetrieval?,
     baseline: AnalysisResult? = null,
+    within: RepositoryId? = null,
 ): ContextInput = if (result.semantic.state == SemanticState.USED || result.semantic.state == SemanticState.BEHIND) {
     val canonical = retrieval ?: TaskRetrieval(graph(), searchIndex())
-    val structural = baseline ?: canonical.analyze(result.query.text, RetrievalStage.FULL, MlMode.OFF)
+    val structural = baseline ?: canonical.analyze(result.query.text, RetrievalStage.FULL, MlMode.OFF, within)
     SemanticContextCandidates.input(result, structural, canonical::canonicalFile)
 } else {
     result.contextInput()

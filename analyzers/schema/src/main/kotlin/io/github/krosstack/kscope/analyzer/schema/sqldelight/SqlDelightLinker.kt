@@ -15,6 +15,7 @@ import io.github.krosstack.kscope.model.ReasonCode
 import io.github.krosstack.kscope.model.Relationship
 import io.github.krosstack.kscope.model.Resolution
 import io.github.krosstack.kscope.model.Symbol
+import io.github.krosstack.kscope.model.SymbolId
 import io.github.krosstack.kscope.model.SymbolicReference
 import io.github.krosstack.kscope.spi.AnalyzerCapability
 import io.github.krosstack.kscope.spi.BoundaryLinker
@@ -26,6 +27,7 @@ import io.github.krosstack.kscope.spi.graph.SymbolQuery
 private const val NOT_FOUND = "sqldelight.table-not-found"
 private const val SCOPE_UNKNOWN = "sqldelight.scope-unknown"
 private const val CANDIDATES = "sqldelight.candidates"
+private const val DATABASE_UNKNOWN = "sqldelight.database-ambiguous"
 
 /**
  * Answers the references of queries to tables with the table of the module that has that name. The schema of a database
@@ -34,7 +36,7 @@ private const val CANDIDATES = "sqldelight.candidates"
  */
 internal class SqlDelightLinker : BoundaryLinker {
     override val descriptor = ProducerDescriptor(
-        producer = ProducerRef("kscope.schema.sqldelight-linker", "0.1.0"),
+        producer = ProducerRef("kscope.schema.sqldelight-linker", "0.1.1"),
         consumes = setOf(SchemaArtifactTypes.sqldelight),
         capabilities = setOf(AnalyzerCapability.CONTRACT_ENDPOINTS),
         granularity = OwnershipKind.WORKSPACE,
@@ -54,6 +56,9 @@ internal class SqlDelightLinker : BoundaryLinker {
 
 private class TableLookup(graph: GraphReader) {
     private val moduleOfSourceSet = graph.structure().sourceSets.associate { it.id to it.module }
+    private val queryDatabases: Map<SymbolId, String?> = graph
+        .symbols(SymbolQuery(kindId = SqlDelightKinds.query.id, limit = Int.MAX_VALUE))
+        .associate { it.id to it.attributes[SqlDelightReferences.DATABASE_ATTRIBUTE] }
     private val tables: Map<Pair<ModuleId, String>, List<Symbol>> = graph
         .symbols(SymbolQuery(kindId = SqlDelightKinds.table.id, limit = Int.MAX_VALUE))
         .mapNotNull { symbol -> moduleOf(symbol)?.let { (it to symbol.name.lowercase()) to symbol } }
@@ -61,8 +66,21 @@ private class TableLookup(graph: GraphReader) {
 
     fun answer(reference: SymbolicReference): Relationship {
         val module = reference.scope.sourceSet?.let(moduleOfSourceSet::get)
-            ?: return reference.answeredBy(Resolution.NotAnalysed(reference.key, ReasonCode(SCOPE_UNKNOWN)))
-        val candidates = tables[module to reference.key.lowercase()].orEmpty().sortedBy { it.id.value }
+        val database = (reference.from as? NodeRef.OfSymbol)?.let { queryDatabases[it.id] }
+        return when {
+            module == null -> reference.answeredBy(Resolution.NotAnalysed(reference.key, ReasonCode(SCOPE_UNKNOWN)))
+
+            database == null ->
+                reference.answeredBy(Resolution.NotAnalysed(reference.key, ReasonCode(DATABASE_UNKNOWN)))
+
+            else -> answerInDatabase(reference, module, database)
+        }
+    }
+
+    private fun answerInDatabase(reference: SymbolicReference, module: ModuleId, database: String): Relationship {
+        val candidates = tables[module to reference.key.lowercase()].orEmpty()
+            .filter { it.attributes[SqlDelightReferences.DATABASE_ATTRIBUTE] == database }
+            .sortedBy { it.id.value }
         val inSourceSet = candidates.firstOrNull { it.scope.sourceSet == reference.scope.sourceSet }
         val best = inSourceSet ?: candidates.firstOrNull()
         return when {

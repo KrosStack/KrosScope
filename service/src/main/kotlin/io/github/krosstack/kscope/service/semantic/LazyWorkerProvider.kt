@@ -2,6 +2,9 @@ package io.github.krosstack.kscope.service.semantic
 
 import io.github.krosstack.kscope.service.semantic.WorkerEmbeddingProvider.QueryResult
 import io.github.krosstack.kscope.service.semantic.WorkerEmbeddingProvider.Refusal
+import io.github.krosstack.kscope.service.semantic.process.WorkerDeadlineExpired
+import io.github.krosstack.kscope.service.semantic.process.WorkerOperationFailure
+import io.github.krosstack.kscope.service.semantic.process.WorkerStartupFailure
 import io.github.krosstack.kscope.service.semantic.query.QueryDeadline
 import io.github.krosstack.kscope.spi.embedding.EmbeddingProvider
 import io.github.krosstack.kscope.spi.embedding.ModelIdentity
@@ -33,14 +36,17 @@ internal class LazyWorkerProvider(
     private var started: Started? = null
     private var queryOwned = false
     private var closed = false
+    var startupFailure: String? = null
+        private set
+    val hasStarted: Boolean get() = lock.withLock { started != null }
 
     val lost: String? get() = lock.withLock { started?.lost?.invoke() }
 
-    override fun cap(text: String, maxTokens: Int): String = lock.withLock { worker() }.cap(text, maxTokens)
+    override fun cap(text: String, maxTokens: Int): String = worker { it.cap(text, maxTokens) }
 
-    override fun embed(texts: List<String>): List<FloatArray> = lock.withLock { worker() }.embed(texts)
+    override fun embed(texts: List<String>): List<FloatArray> = worker { it.embed(texts) }
 
-    override fun embedQuery(text: String): FloatArray = lock.withLock { worker() }.embedQuery(text)
+    override fun embedQuery(text: String): FloatArray = worker { it.embedQuery(text) }
 
     fun embedQuery(text: String, deadline: QueryDeadline, diagnostics: (String) -> Unit): QueryResult {
         if (deadline.expired()) return QueryResult.Refused(Refusal.DEADLINE_EXPIRED)
@@ -67,14 +73,25 @@ internal class LazyWorkerProvider(
         discard(deadline)
     }
 
-    private fun worker(): EmbeddingProvider {
-        check(!closed) { "Semantic worker is closed" }
-        queryOwned = false
-        val running = started ?: when (val result = start(null, null)) {
-            is Started -> result.also { started = it }
-            is Start.Refused -> throw IOException(result.result.detail)
+    private fun <T> worker(operation: (EmbeddingProvider) -> T): T {
+        val provider = lock.withLock {
+            check(!closed) { "Semantic worker is closed" }
+            queryOwned = false
+            when (val result = started ?: startWorker(null, null)) {
+                is Started -> result.also { started = it }.provider
+                is Start.Refused -> throw refusal(result, startupFailure != null)
+            }
         }
-        return running.provider
+        val failure: Exception = try {
+            return operation(provider)
+        } catch (failure: IOException) {
+            failure
+        } catch (failure: IllegalStateException) {
+            failure
+        } catch (failure: IllegalArgumentException) {
+            failure
+        }
+        throw WorkerOperationFailure(failure)
     }
 
     private fun queryLocked(text: String, deadline: QueryDeadline, diagnostics: (String) -> Unit): QueryResult = when {
@@ -82,7 +99,7 @@ internal class LazyWorkerProvider(
 
         closed -> QueryResult.Refused(Refusal.WORKER_FAILED, "Semantic worker is closed")
 
-        else -> when (val running = started ?: startQuery(deadline, diagnostics)) {
+        else -> when (val running = started ?: startWorker(deadline, diagnostics)) {
             is Start.Refused -> running.result
 
             is Started -> {
@@ -122,9 +139,9 @@ internal class LazyWorkerProvider(
         return timely
     }
 
-    private fun startQuery(deadline: QueryDeadline, diagnostics: (String) -> Unit): Start {
+    private fun startWorker(deadline: QueryDeadline?, diagnostics: ((String) -> Unit)?): Start {
         val failure = try {
-            return start(deadline, diagnostics)
+            return start(deadline, diagnostics).also { startupFailure = null }
         } catch (failure: IOException) {
             failure
         } catch (failure: IllegalArgumentException) {
@@ -134,9 +151,13 @@ internal class LazyWorkerProvider(
         } catch (failure: TimeoutException) {
             failure
         }
+        startupFailure = (failure as? WorkerStartupFailure)?.let { it.message.orEmpty() }
         return Start.Refused(
             QueryResult.Refused(
-                if (deadline.expired()) Refusal.DEADLINE_EXPIRED else Refusal.STARTUP_FAILED,
+                when (failure) {
+                    is WorkerDeadlineExpired, is TimeoutException -> Refusal.DEADLINE_EXPIRED
+                    else -> Refusal.STARTUP_FAILED
+                },
                 failure.message.orEmpty(),
             ),
         )
@@ -148,4 +169,10 @@ internal class LazyWorkerProvider(
         queryOwned = false
         running?.close?.invoke(deadline)
     }
+}
+
+private fun refusal(refused: LazyWorkerProvider.Start.Refused, latched: Boolean): IOException {
+    val failure = IOException(refused.result.detail)
+    val startup = refused.result.reason == Refusal.STARTUP_FAILED
+    return if (startup) WorkerOperationFailure(failure, latched) else failure
 }

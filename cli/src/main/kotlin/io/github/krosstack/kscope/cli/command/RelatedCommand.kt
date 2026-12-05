@@ -13,7 +13,6 @@ import io.github.krosstack.kscope.cli.forward
 import io.github.krosstack.kscope.cli.guarded
 import io.github.krosstack.kscope.cli.help.FormatGuide
 import io.github.krosstack.kscope.cli.help.SharedOption
-import io.github.krosstack.kscope.cli.lookup.askedFrom
 import io.github.krosstack.kscope.cli.lookup.fromFolder
 import io.github.krosstack.kscope.cli.lookup.parentIndex
 import io.github.krosstack.kscope.cli.noteChoice
@@ -59,7 +58,7 @@ internal class RelatedCommand : CliktCommand(name = "related") {
         val answer = guarded {
             withProgress(options) { listener ->
                 useService(options, OpenOptions(progress = listener)) { scope ->
-                    scope.answerAbout(target, options.askedFrom(), scope::related)
+                    scope.answerAbout(target, options, scope::related)
                 }
             }
         }

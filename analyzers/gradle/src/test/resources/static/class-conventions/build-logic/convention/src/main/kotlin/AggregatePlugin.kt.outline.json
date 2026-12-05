@@ -33,7 +33,14 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "SerializationPlugin::class.java"
+                            "expression": "SerializationPlugin::class.java",
+                            "structure": {
+                                "type": "access",
+                                "name": "java",
+                                "receiver": {
+                                    "type": "unknown"
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -94,7 +101,30 @@
                                 {
                                     "name": null,
                                     "literal": null,
-                                    "expression": "project(\":core\")"
+                                    "expression": "project(\":core\")",
+                                    "structure": {
+                                        "type": "call",
+                                        "call": {
+                                            "name": "project",
+                                            "receiver": null,
+                                            "arguments": [
+                                                {
+                                                    "name": null,
+                                                    "literal": ":core",
+                                                    "expression": "\":core\""
+                                                }
+                                            ],
+                                            "body": [],
+                                            "assignments": {},
+                                            "range": {
+                                                "startLine": 11,
+                                                "startColumn": 39,
+                                                "endLine": 11,
+                                                "endColumn": 55
+                                            }
+                                        },
+                                        "receiver": null
+                                    }
                                 }
                             ],
                             "body": [],
@@ -132,7 +162,8 @@
                         "startColumn": 13,
                         "endLine": 13,
                         "endColumn": 14
-                    }
+                    },
+                    "hasLambda": true
                 }
             ],
             "range": {

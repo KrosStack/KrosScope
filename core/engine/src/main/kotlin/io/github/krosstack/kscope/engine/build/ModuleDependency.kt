@@ -1,5 +1,6 @@
 package io.github.krosstack.kscope.engine.build
 
+import io.github.krosstack.kscope.model.Certainty
 import io.github.krosstack.kscope.model.ModuleId
 import io.github.krosstack.kscope.model.SourceSetId
 
@@ -13,13 +14,9 @@ internal data class ModuleDependency(
     val to: ModuleId,
     val sourceSet: SourceSetId?,
     val configuration: String?,
-    val heuristic: Boolean,
+    val certainty: Certainty,
 ) {
     val fingerprintParts: List<String>
         get() = listOf(from.value, to.value, sourceSet?.value.orEmpty(), configuration.orEmpty()) +
-            listOfNotNull(HEURISTIC.takeIf { heuristic })
-
-    private companion object {
-        const val HEURISTIC = "heuristic"
-    }
+            listOfNotNull(certainty.name.lowercase().takeIf { certainty != Certainty.EXACT })
 }

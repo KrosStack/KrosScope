@@ -64,7 +64,7 @@ internal class SampleTree(
         val request = requestFor(listOf(AnalysisUnit(owner, consumed, null, null)))
         val batches = mutableListOf<FactBatch>()
         val sources = synthesizer.synthesize(request) { batches += it }
-        return batches to sources
+        return batches to sources.sourcesByOwner.values.flatten()
     }
 
     /** Runs a synthesizer whose units are modules: each module with consumed artifacts is one unit. */
@@ -75,7 +75,7 @@ internal class SampleTree(
         }
         val batches = mutableListOf<FactBatch>()
         val sources = synthesizer.synthesize(requestFor(units)) { batches += it }
-        return batches to sources
+        return batches to sources.sourcesByOwner.values.flatten()
     }
 
     private fun moduleOf(artifact: Artifact): Module? {

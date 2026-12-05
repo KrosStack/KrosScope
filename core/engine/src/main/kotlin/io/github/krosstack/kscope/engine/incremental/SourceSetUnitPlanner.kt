@@ -12,9 +12,9 @@ import io.github.krosstack.kscope.spi.AnalysisUnit
 
 /**
  * Source set units change with their own content and the content or API of the other source sets in their scope.
- * Synthetic sources, classpaths and source set definitions always count in full. So do the dependencies between the
- * modules of the scope, with their configuration and source set, because they decide which of those modules a source
- * set can see.
+ * Synthetic sources, classpaths, source set definitions and the targets they compile for always count in full. So do
+ * the dependencies between the modules of the scope, with their configuration and source set, because they decide
+ * which of those modules a source set can see.
  */
 internal class SourceSetUnitPlanner(private val index: ModelIndex, private val digests: ScopeDigests) {
     fun plan(producer: ProducerRef, consumed: List<Artifact>, api: ProducerApiDigests? = null): List<PlannedWork> {
@@ -40,6 +40,7 @@ internal class SourceSetUnitPlanner(private val index: ModelIndex, private val d
             .apply { artifactDigests.version?.let { add(it) } }
             .add(sourceSet.id.value)
             .addAll(scope.map { it.value })
+            .apply { if (index.hasDependencyEdges) add("dependency-information") }
             .addAll(index.moduleDependenciesOf(scope).flatMap { it.fingerprintParts })
             .addAll(
                 scope.flatMap { module ->
@@ -50,7 +51,7 @@ internal class SourceSetUnitPlanner(private val index: ModelIndex, private val d
                             artifactDigests.digest(member.id, sourceSet.id),
                             digests.synthetic(member.id),
                             digests.classpath(member.id),
-                        )
+                        ) + index.targetsOf(member).map(digests::target)
                     }
                 },
             )

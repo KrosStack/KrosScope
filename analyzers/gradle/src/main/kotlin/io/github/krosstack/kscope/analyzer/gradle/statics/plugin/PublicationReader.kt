@@ -22,14 +22,17 @@ private class Resolved(
     val heuristic: Boolean,
     val unreadable: List<String>,
     val unspecified: List<String>,
-)
+) {
+    fun asHeuristic() = Resolved(coordinate, true, unreadable, unspecified)
+}
 
 /**
  * Reads the coordinates a module publishes, from string literals and from Gradle properties read by a literal key: the
  * `group` and `version` of its scripts or, failing that, of the `gradle.properties` of its build root, the artifact id
  * from the Gradle path, and the publications and coordinates the scripts declare. A module without declared
- * publications publishes one entry. A publication whose group and artifact id are read but whose version is computed
- * is recorded with the version `unspecified` and as heuristic, so that it is linked by group and artifact only.
+ * publications publishes one entry, which is heuristic unless a plugin is applied that publishes by itself. A
+ * publication whose group and artifact id are read but whose version is computed is recorded with the version
+ * `unspecified` and as heuristic, so that it is linked by group and artifact only.
  */
 internal class PublicationReader(private val values: ProjectValues, private val rootName: String?) {
     fun read(path: String, directory: String, ids: Set<String>, sources: List<ScriptSource>): PublicationFacts {
@@ -37,8 +40,11 @@ internal class PublicationReader(private val values: ProjectValues, private val 
         val group = values.of("group", sources, directory)
         val version = values.of(VERSION, sources, directory)
         val artifact = artifactIdOf(path)
-        val declared = PublicationDeclarations.read(sources).ifEmpty { listOf(Declared(null, null, null)) }
-        val resolved = declared.map { resolve(resolvedIn(it, directory, sources), group, artifact, version) }
+        val declared = PublicationDeclarations.read(sources)
+        val inferred = declared.isEmpty() && ids.none { it in PluginTable.implicitPublishers }
+        val resolved = declared.ifEmpty { listOf(Declared(null, null, null)) }
+            .map { resolve(resolvedIn(it, directory, sources), group, artifact, version) }
+            .map { if (inferred) it.asHeuristic() else it }
         val found = resolved.filter { it.coordinate != null }
         val attributes = PublicationAttributes.of(found.mapNotNull { it.coordinate }, found.any { it.heuristic })
         val unreadable = resolved.flatMap { it.unreadable }.distinct()

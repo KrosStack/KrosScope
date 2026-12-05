@@ -1,3 +1,5 @@
+import java.io.File
+
 plugins {
     id("kscope.kotlin-application")
 }
@@ -10,6 +12,7 @@ dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:spi"))
     implementation(libs.onnxruntime)
+    implementation(libs.jna)
 }
 
 val cudaRuntime = configurations.resolvable("cudaRuntime")
@@ -39,7 +42,7 @@ val nativeLibraries = tasks.register<Sync>("extractNatives") {
                 "osx-aarch64" to "macos-arm64",
             )
             val platform = platforms[relativePath.segments[3]]
-            if (platform == null) exclude() else path = "$platform/${name}"
+            if (platform == null) exclude() else path = "$platform/$name"
         }
         includeEmptyDirs = false
     }
@@ -82,6 +85,8 @@ tasks.named<Zip>("cudaDistZip") {
 
 tasks.register<Test>("cudaIntegrationTest") {
     description = "Compares optional CUDA inference with CPU float inference in child JVMs."
+    outputs.upToDateWhen { false }
+    outputs.doNotCacheIf("CUDA device availability must be checked on each run") { true }
     useJUnitPlatform()
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath
@@ -94,7 +99,11 @@ tasks.withType<Test>().configureEach {
     inputs.file(cudaArchive).withPropertyName("cudaArchive").withPathSensitivity(PathSensitivity.NONE)
     systemProperty("kscope.semantic.cuda.archive", cudaArchive.get().asFile.path)
     val cpuClasspath = sourceSets.main.get().runtimeClasspath
-    val gpuClasspath = files(sourceSets.main.get().output, cpuClasspath.filterNot { it.name.startsWith("onnxruntime-") }, cudaRuntime)
+    val gpuClasspath = files(
+        sourceSets.main.get().output,
+        cpuClasspath.filterNot { it.name.startsWith("onnxruntime-") },
+        cudaRuntime,
+    )
     doFirst {
         systemProperty("kscope.semantic.cpu.classpath", cpuClasspath.asPath)
         systemProperty("kscope.semantic.cuda.classpath", gpuClasspath.asPath)
@@ -103,6 +112,13 @@ tasks.withType<Test>().configureEach {
         val property = "kscope.semantic.cuda.$key"
         val value = providers.systemProperty(property)
         inputs.property(property, value.orElse("absent"))
+        if (key != "javaHome") {
+            val paths = value.map {
+                if (key == "libraries") it.split(File.pathSeparator) else listOf(it)
+            }.orElse(emptyList())
+            inputs.files(paths).withPropertyName("$property.contents")
+                .withPathSensitivity(PathSensitivity.RELATIVE)
+        }
         value.orNull?.let { systemProperty(property, it) }
     }
 }
@@ -114,5 +130,7 @@ tasks.test {
     systemProperty("kscope.semantic.archive", archive.get().asFile.path)
     val model = providers.environmentVariable("KSCOPE_SEMANTIC_MODEL")
     inputs.property("semanticModel", model.orElse("absent"))
+    inputs.files(model.map { listOf(it) }.orElse(emptyList())).withPropertyName("semanticModelContents")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     environment("KSCOPE_SEMANTIC_MODEL", model.orElse("").get())
 }

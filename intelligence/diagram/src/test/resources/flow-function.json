@@ -1,0 +1,200 @@
+{
+    "kind": "declaration",
+    "root": "b0",
+    "bands": [
+        {
+            "key": "app",
+            "label": ":app"
+        },
+        {
+            "key": "api",
+            "label": ":server",
+            "repository": "tasktide-api"
+        },
+        {
+            "key": "db",
+            "label": ":data"
+        }
+    ],
+    "boxes": [
+        {
+            "key": "b0",
+            "name": "updateTopicSelection",
+            "home": "ForYouViewModel",
+            "homeKey": "kscope gradle sample//:0 main ForYouViewModel#",
+            "homeKind": "TYPE",
+            "role": "view-model",
+            "proof": "fixture",
+            "band": 0,
+            "row": 0,
+            "depth": 0,
+            "isSelected": true
+        },
+        {
+            "key": "b1",
+            "name": "setTopics",
+            "home": "Topics",
+            "homeKey": "kscope gradle sample//:1 main Topics#",
+            "homeKind": "TYPE",
+            "role": "interface",
+            "proof": "fixture",
+            "band": 1,
+            "row": 1,
+            "depth": 1,
+            "testDoubles": 1
+        },
+        {
+            "key": "b2",
+            "name": "setTopics",
+            "home": "RemoteTopics",
+            "homeKey": "kscope gradle sample//:1 main RemoteTopics#",
+            "homeKind": "TYPE",
+            "role": "function",
+            "proof": "fixture",
+            "band": 1,
+            "row": 2,
+            "depth": 1
+        },
+        {
+            "key": "b3",
+            "name": "setTopics",
+            "home": "LocalTopics",
+            "homeKey": "kscope gradle sample//:2 main LocalTopics#",
+            "homeKind": "TYPE",
+            "role": "function",
+            "proof": "fixture",
+            "band": 2,
+            "row": 3,
+            "depth": 1,
+            "moreCalls": 7
+        },
+        {
+            "key": "b4",
+            "name": "onSaved",
+            "home": "ForYouViewModel",
+            "homeKey": "kscope gradle sample//:0 main ForYouViewModel#",
+            "homeKind": "TYPE",
+            "role": "function",
+            "proof": "fixture",
+            "band": 0,
+            "row": 4,
+            "depth": 1,
+            "isPassedOn": true
+        },
+        {
+            "key": "b5",
+            "name": "ForYouScreen",
+            "role": "ui-function",
+            "proof": "fixture",
+            "band": 0,
+            "row": 5,
+            "depth": -1,
+            "isStarter": true
+        },
+        {
+            "key": "b6",
+            "name": "write",
+            "home": "TopicsDatabase",
+            "homeKey": "kscope gradle sample//:2 main TopicsDatabase#",
+            "homeKind": "TYPE",
+            "role": "database",
+            "proof": "fixture",
+            "band": 2,
+            "row": 6,
+            "depth": 1,
+            "outside": [
+                "launch",
+                "put",
+                "close",
+                "flush",
+                "commit"
+            ]
+        }
+    ],
+    "arrows": [
+        {
+            "from": "b5",
+            "to": "b0",
+            "how": "calls"
+        },
+        {
+            "from": "b0",
+            "to": "b1",
+            "how": "calls"
+        },
+        {
+            "from": "b1",
+            "to": "b2",
+            "how": "implemented"
+        },
+        {
+            "from": "b1",
+            "to": "b3",
+            "how": "implemented"
+        },
+        {
+            "from": "b0",
+            "to": "b4",
+            "how": "passes"
+        },
+        {
+            "from": "b3",
+            "to": "b6",
+            "how": "calls"
+        }
+    ],
+    "order": [
+        {
+            "from": "b5",
+            "to": "b0",
+            "how": "calls",
+            "depth": 0
+        },
+        {
+            "from": "b0",
+            "to": "b1",
+            "how": "calls",
+            "depth": 1
+        },
+        {
+            "from": "b1",
+            "to": "b2",
+            "how": "implemented",
+            "depth": 2
+        },
+        {
+            "from": "b1",
+            "to": "b3",
+            "how": "implemented",
+            "depth": 2
+        },
+        {
+            "from": "b3",
+            "to": "b6",
+            "how": "calls",
+            "depth": 3
+        },
+        {
+            "from": "b6",
+            "depth": 4,
+            "outside": [
+                "launch",
+                "put",
+                "close",
+                "flush",
+                "commit"
+            ]
+        },
+        {
+            "from": "b0",
+            "to": "b4",
+            "how": "passes",
+            "depth": 1
+        }
+    ],
+    "counts": {
+        "boxes": 7,
+        "testStarters": 2,
+        "moreStarters": 3
+    }
+}

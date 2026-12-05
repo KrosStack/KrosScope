@@ -101,7 +101,7 @@ internal class GraphDraft {
         return id
     }
 
-    fun dependency(from: String, to: String) {
+    fun dependency(from: String, to: String, attributes: Map<String, String> = emptyMap()) {
         relationships += Relationship(
             from = NodeRef.OfModule(ModuleId("t//$from")),
             kind = RelationKind.DEPENDS_ON,
@@ -110,6 +110,7 @@ internal class GraphDraft {
             evidenceClass = EvidenceClass.BUILD_MODEL,
             site = null,
             scope = Scope(),
+            attributes = attributes,
         )
     }
 
@@ -178,12 +179,18 @@ internal class GraphDraft {
         return ref
     }
 
-    fun relate(from: Declared, kind: RelationKind, to: Declared, evidence: EvidenceClass = EvidenceClass.COMPILER) {
+    fun relate(
+        from: Declared,
+        kind: RelationKind,
+        to: Declared,
+        evidence: EvidenceClass = EvidenceClass.COMPILER,
+        certainty: Certainty = Certainty.EXACT,
+    ) {
         relationships += Relationship(
             from = from.node,
             kind = kind,
             subKind = null,
-            resolution = Resolution.Resolved(to.node, Certainty.EXACT),
+            resolution = Resolution.Resolved(to.node, certainty),
             evidenceClass = evidence,
             site = from.symbol.nameLocation,
             scope = from.symbol.scope,

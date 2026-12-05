@@ -1,6 +1,5 @@
 package io.github.krosstack.kscope.analyzer.kotlin
 
-import io.github.krosstack.kscope.analyzer.kotlin.process.HeapSize
 import io.github.krosstack.kscope.analyzer.kotlin.process.WorkerLocator
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
@@ -42,8 +41,7 @@ class WorkerEnvironmentTest {
     }
 
     @Test
-    fun `the default heap is the two gigabytes that the worker starts with`() {
-        assertEquals(HeapSize.mebibytesOf("2g"), WorkerEnvironment.DEFAULT_HEAP_MEBIBYTES)
+    fun `without an explicit heap a worker that is not given a shard heap starts with two gigabytes`() {
         assertEquals("2g", WorkerLocator.heapSetting(emptyMap<String, String>()::get))
     }
 

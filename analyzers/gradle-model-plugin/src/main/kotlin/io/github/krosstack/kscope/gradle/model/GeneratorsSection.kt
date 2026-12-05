@@ -31,6 +31,7 @@ internal class GeneratorsSection(private val project: Project, private val error
             linkedMapOf(
                 "name" to Values.text(Reflect.get(database, "name")),
                 "packageName" to Values.text(Reflect.get(database, "packageName")),
+                "srcDirs" to Values.flatten(Values.plain(Reflect.get(database, "srcDirs"))).map { "$it" }.sorted(),
             )
         }.sortedBy { it["name"].toString() }
     }

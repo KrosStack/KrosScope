@@ -6,12 +6,14 @@ import io.github.krosstack.kscope.model.ProducerRef
 import io.github.krosstack.kscope.spi.graph.GraphReader
 import io.github.krosstack.kscope.spi.graph.GraphStore
 import io.github.krosstack.kscope.spi.graph.StoredUnit
+import io.github.krosstack.kscope.spi.graph.UnitErrors
 import io.github.krosstack.kscope.spi.search.IndexedDocument
 import io.github.krosstack.kscope.spi.search.SearchContent
 import io.github.krosstack.kscope.spi.search.SearchIndex
 import io.github.krosstack.kscope.store.read.BatchReader
 import io.github.krosstack.kscope.store.read.SqliteGraphReader
 import io.github.krosstack.kscope.store.read.UnitCatalog
+import io.github.krosstack.kscope.store.read.UnitErrorReader
 import io.github.krosstack.kscope.store.search.SearchDump
 import io.github.krosstack.kscope.store.search.SearchIndexWriter
 import io.github.krosstack.kscope.store.search.SqliteSearchIndex
@@ -24,7 +26,8 @@ import java.nio.file.Path
 /** A graph store on one SQLite connection. It is not thread-safe. */
 public class SqliteGraphStore internal constructor(private val database: Database) :
     GraphStore,
-    GraphReader by SqliteGraphReader(database) {
+    GraphReader by SqliteGraphReader(database),
+    UnitErrors by UnitErrorReader(database) {
     private val catalog = UnitCatalog(database)
     private val writer = FactWriter(database)
     private val batchReader = BatchReader(database, catalog)

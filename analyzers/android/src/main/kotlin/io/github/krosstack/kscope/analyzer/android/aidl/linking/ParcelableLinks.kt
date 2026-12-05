@@ -1,6 +1,7 @@
 package io.github.krosstack.kscope.analyzer.android.aidl.linking
 
 import io.github.krosstack.kscope.analyzer.android.aidl.STRUCTURED_ATTRIBUTE
+import io.github.krosstack.kscope.analyzer.android.linking.LinkContext
 import io.github.krosstack.kscope.model.Certainty
 import io.github.krosstack.kscope.model.EvidenceClass
 import io.github.krosstack.kscope.model.NodeRef
@@ -25,7 +26,11 @@ private val classKinds = setOf("kotlin.class", "java.class")
  * unresolved, because the class may live in a library. A structured parcelable has a generated class and no
  * relationship here.
  */
-internal class ParcelableLinks(private val graph: GraphReader, private val contract: Symbol) {
+internal class ParcelableLinks(
+    private val graph: GraphReader,
+    private val context: LinkContext,
+    private val contract: Symbol,
+) {
     fun relationships(): List<Relationship> {
         val qualifiedName = contract.qualifiedName
         val isUnstructured = contract.attributes[STRUCTURED_ATTRIBUTE] != "true"
@@ -34,7 +39,13 @@ internal class ParcelableLinks(private val graph: GraphReader, private val contr
 
     private fun bindings(qualifiedName: String): List<Relationship> {
         val query = SymbolQuery(qualifiedName = qualifiedName, category = SymbolCategory.TYPE, limit = ALL)
-        val classes = graph.symbols(query).filter { it.origin is SymbolOrigin.Source && it.kind.id in classKinds }
+        val origin = contract.scope.sourceSet?.let(context::sourceSet)
+        val reachable = origin?.let { listOf(it.module) + context.dependencies(it) }.orEmpty()
+        val classes = graph.symbols(query).filter {
+            it.origin is SymbolOrigin.Source && it.kind.id in classKinds &&
+                context.candidateOf(it)?.module in reachable &&
+                origin != null && context.precedence.appliesToSome(it.scope.sourceSet, origin.id)
+        }
         if (classes.isEmpty()) return listOf(unresolved(qualifiedName))
         val certainty = if (classes.size == 1) Certainty.EXACT else Certainty.PROBABLE
         return classes.map { bindingOf(bindingTo(it, certainty), EvidenceClass.TEXTUAL) }

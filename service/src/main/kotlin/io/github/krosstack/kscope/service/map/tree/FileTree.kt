@@ -10,21 +10,21 @@ import io.github.krosstack.kscope.service.map.wireName
  * that all the files share, which drops the source root, and a directory that holds nothing but one directory is
  * joined with it into one node, labelled `io/github/foo`.
  */
-internal class FileTree(private val locations: WorkspaceLocations, private val commits: Map<ArtifactRef, Int>) {
+internal class FileTree(private val locations: WorkspaceLocations) {
     val files = HashMap<ArtifactRef, TreeNode>()
 
     fun attach(container: TreeNode, artifacts: List<Artifact>) {
-        val shared = artifacts.map(::directoriesOf).reduce(::commonPrefix).size
-        val trie = DirectoryTrie()
-        artifacts.forEach { trie.add(it, shared) }
-        attach(container, trie)
+        val shared = artifacts.map(::directoriesOf).reduce(::commonPrefix)
+        val trie = DirectoryTrie(shared.joinToString("/"))
+        artifacts.forEach { trie.add(it, shared.size) }
+        attach(container, trie, container.id)
     }
 
-    private fun attach(parent: TreeNode, trie: DirectoryTrie) {
+    private fun attach(parent: TreeNode, trie: DirectoryTrie, container: String) {
         trie.files.forEach { files[it.ref] = parent.child(fileId(it), "file", fileName(it), factsOf(it)) }
         trie.directories.forEach { (name, directory) ->
             val (label, joined) = joinedChain(name, directory)
-            attach(parent.child("d:${parent.id}/$label", "directory", label), joined)
+            attach(parent.child("d:$container//${joined.path}", "directory", label), joined, container)
         }
     }
 
@@ -36,32 +36,13 @@ internal class FileTree(private val locations: WorkspaceLocations, private val c
 
     private fun factsOf(artifact: Artifact) = NodeFacts(
         lines = artifact.lineCount,
-        artifactType = artifact.type.id,
         category = artifact.type.category.wireName(),
-        generated = artifact.generated != null,
-        hash = artifact.contentHash.value.take(HASH_LENGTH),
-        commits = commits[artifact.ref] ?: 0,
         path = locations.pathOf(artifact.ref),
     )
 
     private fun fileId(artifact: Artifact) = "f:${artifact.ref.repository.value}//${artifact.ref.path.value}"
 
     private fun fileName(artifact: Artifact) = artifact.ref.path.value.substringAfterLast('/')
-
-    private companion object {
-        const val HASH_LENGTH = 12
-    }
-}
-
-private class DirectoryTrie {
-    val directories = sortedMapOf<String, DirectoryTrie>()
-    val files = mutableListOf<Artifact>()
-
-    fun add(artifact: Artifact, skipped: Int) {
-        var node = this
-        directoriesOf(artifact).drop(skipped).forEach { node = node.directories.getOrPut(it) { DirectoryTrie() } }
-        node.files.add(artifact)
-    }
 }
 
 private fun directoriesOf(artifact: Artifact): List<String> = artifact.ref.path.value.split('/').dropLast(1)

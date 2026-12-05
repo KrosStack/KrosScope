@@ -1,6 +1,7 @@
 package io.github.krosstack.kscope.analyzer.kotlin.worker.digest
 
 import io.github.krosstack.kscope.analyzer.kotlin.worker.ReferenceWorkspaceLayout
+import io.github.krosstack.kscope.analyzer.kotlin.worker.Sha256
 import io.github.krosstack.kscope.model.ArtifactRef
 import io.github.krosstack.kscope.model.ContentHash
 import io.github.krosstack.kscope.model.RepoPath
@@ -22,7 +23,7 @@ class ReferenceApiDigestTest {
             WorkerFile(
                 ArtifactRef(RepositoryId("reference"), RepoPath(root.relativize(path).invariantSeparatorsPathString)),
                 path.toString(),
-                ContentHash("content"),
+                ContentHash(Sha256.hex(Files.readAllBytes(path))),
             )
         }
         assertTrue(sources.isNotEmpty())

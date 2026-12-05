@@ -1,12 +1,11 @@
 package io.github.krosstack.kscope.service.components
 
+import io.github.krosstack.kscope.service.semantic.OptionalProcessBudget
+import io.github.krosstack.kscope.service.semantic.SemanticComponents
 import io.github.krosstack.kscope.service.semantic.WorkerSelfTest
 import java.io.IOException
 import java.io.InputStream
 import java.net.URI
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
@@ -16,11 +15,18 @@ import java.util.HexFormat
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 
-public class ComponentInstaller(
+public class ComponentInstaller internal constructor(
     private val directory: ComponentDirectory,
-    private val manifest: ComponentManifest = ComponentManifest.shipped(),
-    private val fetch: (URI) -> InputStream = ::download,
+    private val manifest: ComponentManifest,
+    private val fetch: (URI) -> InputStream,
+    private val budget: OptionalProcessBudget,
 ) {
+    public constructor(
+        directory: ComponentDirectory,
+        manifest: ComponentManifest = ComponentManifest.shipped(),
+        fetch: (URI) -> InputStream = HttpDownload(),
+    ) : this(directory, manifest, fetch, OptionalProcessBudget(SemanticComponents.reservations(directory.root)))
+
     public fun install(entry: ComponentEntry, platform: String, source: InstallSource): InstallResult {
         ComponentManifest.validate(entry)
         if (!entry.supports(platform)) return InstallResult.Unavailable(entry.name, "Unsupported platform")
@@ -177,37 +183,29 @@ public class ComponentInstaller(
             if (backup != null) Files.move(backup, target, ATOMIC_MOVE)
             throw failure
         }
-        val retained = backup?.let(::cleanBackup)
-        val installed = component.copy(directory = target)
-        val selfTest = WorkerSelfTest(directory, manifest)
+        val retained = backup?.let { cleanBackup(it) }
+        return selfTested(component.copy(directory = target), replaced, retained)
+    }
+
+    private fun selfTested(installed: InstalledComponent, replaced: Boolean, retained: Path?): InstallResult {
+        val selfTest = WorkerSelfTest(directory, manifest, budget)
             .takeIf { installed.name in setOf("semantic", "semantic-model") }?.run(installed)
         val result = if (replaced) {
             InstallResult.Replaced(installed, retained, selfTest?.detail)
         } else {
             InstallResult.Installed(installed, selfTest?.detail)
         }
-        return if (selfTest?.available == false) InstallResult.SelfTestFailed(result) else result
-    }
-
-    private fun cleanBackup(backup: Path): Path? = try {
-        InstalledComponent.delete(backup)
-        null
-    } catch (_: IOException) {
-        backup
+        return if (selfTest != null && WorkerSelfTest.failed(selfTest)) InstallResult.SelfTestFailed(result) else result
     }
 
     internal companion object {
-        internal const val EXPANSION_LIMIT = 8
-        private val SUCCESS = 200..299
-
-        private fun download(uri: URI): InputStream {
-            val client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build()
-            val response = client.send(HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.ofInputStream())
-            if (response.statusCode() !in SUCCESS) {
-                response.body().close()
-                throw IOException("HTTP ${response.statusCode()}")
-            }
-            return response.body()
+        private fun cleanBackup(backup: Path): Path? = try {
+            InstalledComponent.delete(backup)
+            null
+        } catch (_: IOException) {
+            backup
         }
+
+        internal const val EXPANSION_LIMIT = 8
     }
 }

@@ -12,7 +12,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.android.application"
+                            "expression": "libs.plugins.android.application",
+                            "structure": {
+                                "type": "access",
+                                "name": "application",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "android",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "plugins",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -33,7 +50,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.android.library"
+                            "expression": "libs.plugins.android.library",
+                            "structure": {
+                                "type": "access",
+                                "name": "library",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "android",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "plugins",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -54,7 +88,32 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.android.kotlin.multiplatform.library"
+                            "expression": "libs.plugins.android.kotlin.multiplatform.library",
+                            "structure": {
+                                "type": "access",
+                                "name": "library",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "multiplatform",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "kotlin",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "android",
+                                            "receiver": {
+                                                "type": "access",
+                                                "name": "plugins",
+                                                "receiver": {
+                                                    "type": "access",
+                                                    "name": "libs",
+                                                    "receiver": null
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -75,7 +134,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.kotlin.multiplatform"
+                            "expression": "libs.plugins.kotlin.multiplatform",
+                            "structure": {
+                                "type": "access",
+                                "name": "multiplatform",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "kotlin",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "plugins",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -96,7 +172,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.kotlin.jvm"
+                            "expression": "libs.plugins.kotlin.jvm",
+                            "structure": {
+                                "type": "access",
+                                "name": "jvm",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "kotlin",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "plugins",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -117,7 +210,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.kotlin.serialization"
+                            "expression": "libs.plugins.kotlin.serialization",
+                            "structure": {
+                                "type": "access",
+                                "name": "serialization",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "kotlin",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "plugins",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -138,7 +248,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.kotlin.compose"
+                            "expression": "libs.plugins.kotlin.compose",
+                            "structure": {
+                                "type": "access",
+                                "name": "compose",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "kotlin",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "plugins",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -159,7 +286,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.kotlin.parcelize"
+                            "expression": "libs.plugins.kotlin.parcelize",
+                            "structure": {
+                                "type": "access",
+                                "name": "parcelize",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "kotlin",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "plugins",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -180,7 +324,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.compose.multiplatform"
+                            "expression": "libs.plugins.compose.multiplatform",
+                            "structure": {
+                                "type": "access",
+                                "name": "multiplatform",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "compose",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "plugins",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -201,7 +362,20 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.ksp"
+                            "expression": "libs.plugins.ksp",
+                            "structure": {
+                                "type": "access",
+                                "name": "ksp",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "plugins",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "libs",
+                                        "receiver": null
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -222,7 +396,20 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.room"
+                            "expression": "libs.plugins.room",
+                            "structure": {
+                                "type": "access",
+                                "name": "room",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "plugins",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "libs",
+                                        "receiver": null
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -243,7 +430,20 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.sqldelight"
+                            "expression": "libs.plugins.sqldelight",
+                            "structure": {
+                                "type": "access",
+                                "name": "sqldelight",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "plugins",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "libs",
+                                        "receiver": null
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -264,7 +464,20 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.wire"
+                            "expression": "libs.plugins.wire",
+                            "structure": {
+                                "type": "access",
+                                "name": "wire",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "plugins",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "libs",
+                                        "receiver": null
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -285,7 +498,8 @@
                 "startColumn": 1,
                 "endLine": 15,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         }
     ]
 }

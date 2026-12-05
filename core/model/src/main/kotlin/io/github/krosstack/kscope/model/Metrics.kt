@@ -32,7 +32,7 @@ public object HistorySignals {
     public const val COMMITS: String = "history.commits"
     public const val AUTHORS: String = "history.authors"
 
-    /** 0 for the artifact that changed most recently; one more for each artifact that changed earlier. */
+    /** The number of newer commits that touch any inventory file; 0 for a file that the newest such commit changed. */
     public const val RECENCY_RANK: String = "history.recency-rank"
 
     /** Attribute keys of `CO_CHANGES_WITH` relationships. */

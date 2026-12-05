@@ -1,7 +1,6 @@
 package io.github.krosstack.kscope.service.semantic.query
 
 import io.github.krosstack.kscope.service.components.ComponentDirectory
-import io.github.krosstack.kscope.service.components.InstalledComponent
 import io.github.krosstack.kscope.service.semantic.ComponentLayout
 import io.github.krosstack.kscope.service.semantic.FakeEmbeddingMain
 import io.github.krosstack.kscope.service.semantic.LazyWorkerProvider
@@ -9,6 +8,7 @@ import io.github.krosstack.kscope.service.semantic.OptionalProcessBudget
 import io.github.krosstack.kscope.service.semantic.SemanticComponents
 import io.github.krosstack.kscope.service.semantic.WorkerDeadlines
 import io.github.krosstack.kscope.service.semantic.WorkerEmbeddingProvider
+import io.github.krosstack.kscope.service.semantic.recovery.SemanticRecovery
 import io.github.krosstack.kscope.spi.embedding.EmbeddingRequest
 import io.github.krosstack.kscope.spi.embedding.ModelIdentity
 import org.junit.jupiter.api.io.TempDir
@@ -20,15 +20,13 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
-import java.util.jar.JarEntry
-import java.util.jar.JarOutputStream
-import javax.tools.ToolProvider
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -119,6 +117,7 @@ class QueryWorkerStartupTest {
     private class ReplyCleanupClock(
         private val clock: TestTimeSource,
         private val postReplyRead: Int,
+        private val advanceBy: Duration = 9900.milliseconds,
         private val beforeCleanup: () -> Unit,
     ) : TimeSource {
         private val reads = AtomicInteger()
@@ -129,7 +128,7 @@ class QueryWorkerStartupTest {
             override fun elapsedNow(): Duration {
                 if (reads.incrementAndGet() == postReplyRead) {
                     beforeCleanup()
-                    clock += 9900.milliseconds
+                    clock += advanceBy
                 }
                 return started.elapsedNow()
             }
@@ -199,7 +198,7 @@ class QueryWorkerStartupTest {
 
     @Test
     fun `query startup requires a diagnostic sink before launching`(@TempDir root: Path) {
-        install(root)
+        installStartupWorker(root)
         val model = root.resolve("semantic-model/1/model")
         val layout = ComponentLayout(root.resolve("semantic/1"), model)
         assertFailsWith<IllegalArgumentException> {
@@ -213,8 +212,28 @@ class QueryWorkerStartupTest {
     }
 
     @Test
+    fun `a cold handshake deadline leaves the session available for a later query`(@TempDir root: Path) {
+        installStartupWorker(root)
+        val clock = ReplyCleanupClock(TestTimeSource(), postReplyRead = 8, advanceBy = 10.seconds) {}
+        val components = SemanticComponents(
+            ComponentDirectory(root),
+            OptionalProcessBudget(root.resolve("reservations"), allowanceMebibytes = { 3000L }),
+            { emptyMap() },
+        )
+        val recovery = SemanticRecovery { 0L }
+        SemanticWorkerSession(components::open, { 0L }, recovery).use { session ->
+            val reply = assertIs<SemanticWorkerSession.Reply.Refused>(session.query("text", QueryDeadline(clock)))
+            assertEquals(WorkerEmbeddingProvider.Refusal.DEADLINE_EXPIRED, reply.result.reason)
+            assertNull(recovery.reason)
+            assertEquals(0L, startupReservations(root))
+            assertIs<SemanticWorkerSession.Reply.Embedded>(session.query("text", QueryDeadline(TestTimeSource())))
+        }
+        assertEquals(0L, startupReservations(root))
+    }
+
+    @Test
     fun `query startup claims one reservation and captures its diagnostics`(@TempDir root: Path) {
-        install(root)
+        installStartupWorker(root)
         val clock = TestTimeSource()
         val deadline = QueryDeadline(clock)
         val budget = OptionalProcessBudget(root.resolve("reservations"), allowanceMebibytes = {
@@ -231,24 +250,20 @@ class QueryWorkerStartupTest {
                 assertIs<WorkerEmbeddingProvider.QueryResult.Embedded>(result).vector,
             )
             assertEquals(8.seconds, deadline.remaining())
-            assertEquals(1L, reservations(root))
+            assertEquals(1L, startupReservations(root))
         } finally {
             ready.close()
         }
-        assertEquals(0L, reservations(root))
+        assertEquals(0L, startupReservations(root))
         assertTrue(diagnostics.contains("Runtime initialized"))
         val handle = ProcessHandle.of(Files.readString(root.resolve("semantic-model/1/model/pid")).toLong())
         handle.ifPresent { it.onExit().get(5, TimeUnit.SECONDS) }
         assertTrue(handle.isEmpty || !handle.get().isAlive)
     }
 
-    private fun reservations(root: Path): Long = Files.list(root.resolve("reservations")).use { files ->
-        files.filter { it.toString().endsWith(".reservation") }.count()
-    }
-
     @Test
     fun `expiry during admission releases the claim without launching`(@TempDir root: Path) {
-        install(root)
+        installStartupWorker(root)
         val clock = TestTimeSource()
         val deadline = QueryDeadline(clock)
         val budget = OptionalProcessBudget(root.resolve("reservations"), allowanceMebibytes = {
@@ -262,7 +277,7 @@ class QueryWorkerStartupTest {
                 ready.provider.embedQuery("text", deadline) {},
             )
             assertEquals(WorkerEmbeddingProvider.Refusal.DEADLINE_EXPIRED, result.reason)
-            assertEquals(0L, reservations(root))
+            assertEquals(0L, startupReservations(root))
             assertTrue(Files.notExists(root.resolve("semantic-model/1/model/pid")))
         } finally {
             ready.close()
@@ -277,43 +292,4 @@ class QueryWorkerStartupTest {
         root.resolve("pid").toString(),
         "request-stderr",
     )
-
-    private fun install(root: Path) {
-        val source = root.resolve("Main.java")
-        Files.writeString(
-            source,
-            """
-            package io.github.krosstack.kscope.semantic.worker;
-            public class Main {
-                public static void main(String[] args) throws Exception {
-                    java.nio.file.Files.writeString(java.nio.file.Path.of(args[0], "pid"),
-                        Long.toString(ProcessHandle.current().pid()));
-                    var input = new java.io.BufferedReader(new java.io.InputStreamReader(System.in));
-                    input.readLine();
-                    System.err.println("Runtime initialized");
-                    System.out.println("{\"type\":\"ready\",\"protocolVersion\":1,\"identity\":{\"name\":\"fake\"," +
-                        "\"revision\":\"test\",\"dimensions\":2,\"quantization\":\"int8-dynamic\",\"chunkBuilderVersion\":1}}");
-                    input.readLine();
-                    System.out.println("{\"type\":\"vectors\",\"requestId\":\"1\",\"vectors\":[[1.0,4.0]]}");
-                    input.readLine();
-                }
-            }
-            """.trimIndent(),
-        )
-        check(ToolProvider.getSystemJavaCompiler().run(null, null, null, "-d", root.toString(), source.toString()) == 0)
-        val library = Files.createDirectories(root.resolve("semantic/1/lib"))
-        JarOutputStream(Files.newOutputStream(library.resolve("worker.jar"))).use { jar ->
-            val resource = "io/github/krosstack/kscope/semantic/worker/Main.class"
-            jar.putNextEntry(JarEntry(resource).apply { time = 0 })
-            Files.copy(root.resolve(resource), jar)
-            jar.closeEntry()
-        }
-        InstalledComponent.write(InstalledComponent("semantic", "1", library.parent, listOf("lib/worker.jar")))
-        val model = Files.createDirectories(root.resolve("semantic-model/1/model"))
-        Files.writeString(
-            model.resolve("model.json"),
-            """{"name":"fake","revision":"test","dimensions":2,"quantization":"int8-dynamic"}""",
-        )
-        InstalledComponent.write(InstalledComponent("semantic-model", "1", model.parent, listOf("model/model.json")))
-    }
 }

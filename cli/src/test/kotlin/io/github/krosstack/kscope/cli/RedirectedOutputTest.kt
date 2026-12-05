@@ -65,9 +65,14 @@ class RedirectedOutputTest {
             .redirectOutput(output.toFile())
             .redirectError(errors.toFile())
             .start()
-        assertTrue(process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS), "the command did not finish")
-        assertEquals(0, process.exitValue(), Files.readString(errors))
-        return Files.readAllBytes(output)
+        try {
+            assertTrue(process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS), "the command did not finish")
+            assertEquals(0, process.exitValue(), Files.readString(errors))
+            return Files.readAllBytes(output)
+        } finally {
+            process.descendants().forEach { it.destroyForcibly() }
+            process.destroyForcibly()
+        }
     }
 
     private fun containsSequence(haystack: ByteArray, needle: ByteArray): Boolean =

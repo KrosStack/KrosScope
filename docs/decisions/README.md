@@ -39,7 +39,7 @@ Status: Accepted · Date: YYYY-MM-DD
 | [0018](0018-stored-trust-for-exact.md) | Stored trust per workspace for the exact level | Accepted |
 | [0019](0019-installers-and-agent-skill.md) | Installers in shell and PowerShell, and a skill for coding agents | Accepted |
 | [0020](0020-links-through-built-artifacts.md) | Repositories registered anywhere, linked through what they build for each other | Accepted; registration, JAR files, native library loads, OpenAPI and Wire specs, and web bundles implemented |
-| [0021](0021-browser-map.md) | A read-only map in the browser, served by `serve --map` | Accepted |
+| [0021](0021-browser-map.md) | A read-only code explorer in the browser, served by `serve --map` | Accepted |
 | [0022](0022-optional-components.md) | Optional components from a pinned manifest | Proposed |
 | [0023](0023-semantic-search.md) | Semantic search and ranking | Accepted on DEV; TEST scored 2026-11-22 |
 | [0024](0024-diagrams-from-links.md) | Diagrams of symbols, drawn only from stored links | Accepted |

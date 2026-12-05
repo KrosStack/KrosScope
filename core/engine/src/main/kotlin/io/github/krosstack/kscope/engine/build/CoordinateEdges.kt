@@ -36,6 +36,7 @@ internal class CoordinateEdges(private val nameOf: (Module) -> String) {
 
     private fun attributesOf(declaration: Declaration, sourceVersion: String, state: VersionState) = listOfNotNull(
         declaration.edge.attributes["configuration"]?.let { "configuration" to it },
+        declaration.edge.attributes["gradle.dependency.role"]?.let { "gradle.dependency.role" to it },
         declaration.pinned?.let { "version" to it },
         "sourceVersion" to sourceVersion,
         CoordinateLinks.VERSION_MATCH to state.value,

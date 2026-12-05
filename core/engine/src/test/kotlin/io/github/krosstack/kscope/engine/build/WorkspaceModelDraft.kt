@@ -84,8 +84,15 @@ internal class WorkspaceModelDraft {
         return id
     }
 
-    fun dependsOn(consumer: ModuleId, coordinate: String, version: String?, line: Int = 3) {
-        val attributes = listOfNotNull("configuration" to "implementation", version?.let { "version" to it }).toMap()
+    fun dependsOn(
+        consumer: ModuleId,
+        coordinate: String,
+        version: String?,
+        line: Int = 3,
+        extra: Map<String, String> = emptyMap(),
+    ) {
+        val attributes = listOfNotNull("configuration" to "implementation", version?.let { "version" to it })
+            .toMap() + extra
         dependency(consumer, "maven:$coordinate", Certainty.EXACT, attributes, line)
     }
 

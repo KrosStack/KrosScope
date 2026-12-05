@@ -1,5 +1,6 @@
 package io.github.krosstack.kscope.benchmark.agent
 
+import io.github.krosstack.kscope.benchmark.git.RunDirectoryLock
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -11,13 +12,17 @@ import java.nio.file.StandardCopyOption
 internal class RunStore(private val root: Path) {
     private val runs = root.resolve("runs")
 
-    fun bind(binding: RunBinding): String? {
+    fun <T> locked(operation: () -> T): T = RunDirectoryLock(root).locked(operation)
+
+    fun bind(binding: RunBinding): String? = locked {
         Files.createDirectories(runs)
-        if (!Files.exists(root.resolve(BINDING))) {
-            write(root.resolve(BINDING), agentJson.encodeToString(binding))
-            return null
+        val bound = binding()
+        when {
+            !Files.exists(root.resolve(BINDING)) -> record(binding)
+            bound == null || bound.copy(repeats = binding.repeats) != binding -> MISMATCH
+            binding.repeats > bound.repeats -> record(binding)
+            else -> null
         }
-        return if (binding() == binding) null else MISMATCH
     }
 
     fun binding(): RunBinding? {
@@ -41,7 +46,13 @@ internal class RunStore(private val root: Path) {
     }
 
     fun save(record: RunRecord) {
-        write(runs.resolve("${record.key}.json"), agentJson.encodeToString(record))
+        val verification = record.verification
+        val stored = if (verification?.failure == null) {
+            record
+        } else {
+            record.copy(verification = verification.copy(passed = null))
+        }
+        write(runs.resolve("${record.key}.json"), agentJson.encodeToString(stored))
     }
 
     fun logDirectory(key: String): Path = root.resolve("logs").resolve(key)
@@ -61,32 +72,24 @@ internal class RunStore(private val root: Path) {
         }
     }
 
-    private companion object {
-        const val BINDING = "binding.json"
-        const val MISMATCH = "The run directory belongs to another agent, model, budget or prompt, or is unreadable."
+    private fun record(binding: RunBinding): String? {
+        write(root.resolve(BINDING), agentJson.encodeToString(binding))
+        return null
     }
 
     private fun write(target: Path, text: String) {
         Files.createDirectories(target.parent)
-        val temporary = target.resolveSibling("${target.fileName}.tmp")
-        Files.writeString(temporary, text + "\n")
-        Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING)
-    }
-}
-
-internal class PlannedRun(val task: AgentTask, val arm: Arm, val repeat: Int) {
-    val key: String get() = RunRecord.runKey(task.id, arm, repeat)
-}
-
-internal object RunPlan {
-    fun build(tasks: List<AgentTask>, arms: List<Arm>, repeats: Int, seed: Long): List<PlannedRun> =
-        (1..repeats).flatMap { repeat ->
-            tasks.flatMap { task ->
-                val random = java.util.Random(seed * SEED_MIX + task.id.hashCode() * REPEAT_MIX + repeat)
-                arms.shuffled(random).map { arm -> PlannedRun(task, arm, repeat) }
-            }
+        val temporary = Files.createTempFile(target.parent, ".run-", ".tmp")
+        try {
+            Files.writeString(temporary, text + "\n")
+            Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+            Files.deleteIfExists(temporary)
         }
+    }
 
-    private const val SEED_MIX = 1_000_003L
-    private const val REPEAT_MIX = 31L
+    private companion object {
+        const val BINDING = "binding.json"
+        const val MISMATCH = "The run directory belongs to another agent, model, budget or prompt, or is unreadable."
+    }
 }

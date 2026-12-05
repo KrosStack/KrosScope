@@ -22,6 +22,7 @@ import io.github.krosstack.kscope.spi.FactSink
 import io.github.krosstack.kscope.spi.ProduceRequest
 import io.github.krosstack.kscope.spi.ProducerDescriptor
 import io.github.krosstack.kscope.spi.SurfaceSynthesizer
+import io.github.krosstack.kscope.spi.SynthesisResult
 import io.github.krosstack.kscope.spi.SyntheticSource
 import io.github.krosstack.kscope.spi.WorkspaceFiles
 import java.io.IOException
@@ -38,25 +39,31 @@ private class Outcome(val facts: List<Fact>, val sources: List<SyntheticSource>)
  */
 internal class AidlSurfaceSynthesizer : SurfaceSynthesizer {
     override val descriptor = ProducerDescriptor(
-        producer = ProducerRef("kscope.android.aidl-surface", "0.1.0"),
+        producer = ProducerRef("kscope.android.aidl-surface", "0.1.1"),
         consumes = setOf(AidlArtifactTypes.source),
         capabilities = setOf(AnalyzerCapability.DECLARATIONS),
         granularity = OwnershipKind.ARTIFACT,
     )
 
-    override fun synthesize(request: ProduceRequest, sink: FactSink): List<SyntheticSource> =
-        request.units.flatMap { unit ->
+    override fun synthesize(request: ProduceRequest, sink: FactSink): SynthesisResult = SynthesisResult(
+        request.units.associate { unit ->
             val artifact = unit.artifacts.single()
             val outcome = outcomeOf(unit, artifact, request.files)
             val fingerprint = Fingerprint(artifact.contentHash.value)
             sink.accept(FactBatch(descriptor.producer, unit.owner, fingerprint, outcome.facts))
-            outcome.sources
-        }
+            unit.owner to outcome.sources
+        },
+    )
 
     private fun outcomeOf(unit: AnalysisUnit, artifact: Artifact, files: WorkspaceFiles): Outcome {
         val module = unit.module
         val sourceSet = unit.sourceSet
-        val file = readFile(artifact, files)
+        val text = try {
+            files.read(artifact.ref).toString(Charsets.UTF_8)
+        } catch (failure: IOException) {
+            return unreadable(artifact, failure)
+        }
+        val file = (AidlParser.parse(text) as? AidlParseResult.Parsed)?.file
         return when {
             module == null || sourceSet == null || file == null -> Outcome(emptyList(), emptyList())
             module.attributes[AIDL_FEATURE].equals("false", ignoreCase = true) -> disabled(artifact, module)
@@ -64,13 +71,9 @@ internal class AidlSurfaceSynthesizer : SurfaceSynthesizer {
         }
     }
 
-    private fun readFile(artifact: Artifact, files: WorkspaceFiles): AidlFile? {
-        val text = try {
-            files.read(artifact.ref).toString(Charsets.UTF_8)
-        } catch (_: IOException) {
-            return null
-        }
-        return (AidlParser.parse(text) as? AidlParseResult.Parsed)?.file
+    private fun unreadable(artifact: Artifact, failure: IOException): Outcome {
+        val message = "it could not be read: ${failure.message}"
+        return Outcome(listOf(AidlNotes.of(artifact, DiagnosticSeverity.ERROR, "unreadable", message)), emptyList())
     }
 
     private fun disabled(artifact: Artifact, module: Module): Outcome {

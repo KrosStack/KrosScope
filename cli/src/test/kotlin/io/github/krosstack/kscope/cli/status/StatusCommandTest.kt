@@ -76,16 +76,18 @@ class StatusCommandTest {
         }
 
     @Test
-    fun `json has the fields of the result, and checkMillis and ageSeconds are the only ones that vary`() =
+    fun `json has the fields of the result, and checkMillis and ageSeconds are the only ones that vary`() {
+        var included = false
         inScannedWorkspace { root ->
             val result = runStatus(root, "--format", "json")
             val json = parseJson(result.stdout)
+            included = "semanticNotice" in json
 
             assertEquals(0, result.statusCode, result.output)
             assertEquals(
                 listOf(
                     "schemaVersion", "indexLevel", "workspace", "indexLocation", "indexed", "scannedAt", "ageSeconds",
-                    "freshness", "repositories", "server", "checkMillis", "toolVersion",
+                    "freshness", "repositories", "server", "checkMillis", "toolVersion", "semanticNotice",
                 ),
                 json.keys.toList(),
             )
@@ -105,7 +107,10 @@ class StatusCommandTest {
             )
             assertEquals("notRunning", steady.getValue("server").jsonObject.getValue("state").jsonPrimitive.content)
             assertEquals(KrosScope.toolVersion(), steady.getValue("toolVersion").jsonPrimitive.content)
+            assertEquals(kotlinx.serialization.json.JsonNull, json.getValue("semanticNotice"))
         }
+        assertTrue(included)
+    }
 
     @Test
     fun `json without an index says indexed false and exits with 1, with the words on standard error`() =

@@ -3,6 +3,7 @@ package io.github.krosstack.kscope.engine
 import io.github.krosstack.kscope.model.Diagnostic
 import io.github.krosstack.kscope.model.OwnershipUnit
 import io.github.krosstack.kscope.model.ProducerRef
+import io.github.krosstack.kscope.model.ReasonCode
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -16,6 +17,14 @@ public data class UpdateReport(
     public val diagnostics: List<Diagnostic>,
     public val verify: VerifyReport?,
     public val stageMillis: Map<String, Long>,
+    public val failedUnits: List<FailedUnit> = emptyList(),
+)
+
+@Serializable
+public data class FailedUnit(
+    public val producer: ProducerRef,
+    public val owner: OwnershipUnit,
+    public val reasons: List<ReasonCode> = listOf(ReasonCode("engine.retry.reason-unavailable")),
 )
 
 @Serializable

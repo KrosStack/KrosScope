@@ -27,6 +27,8 @@ internal class WorkspaceRepositories(
 
     fun candidateDirectories(): List<String> = candidates.names()
 
+    fun rootIsWorkTree(): Boolean = probe(root) is GitAccess.WorkTree
+
     fun hasCommit(name: String): Boolean = hasCommitAt(root.resolve(name))
 
     fun hasCommitAt(directory: Path): Boolean = (probe(directory) as? GitAccess.WorkTree)?.rootCommit() != null

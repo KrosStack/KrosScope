@@ -63,6 +63,7 @@ internal class RealTaskRun(
     private fun scanParent(scope: KrosScope) {
         timed(RealTaskPhase.PARENT_SCAN) { scan = scope.scan(rebuild = true) }
         check(scan?.diagnostics?.errors == 0) { "Parent scan reported errors." }
+        check(scan?.failedUnits?.isEmpty() == true) { "Parent scan left the index incomplete." }
     }
 
     private fun score(scope: KrosScope) {
@@ -98,9 +99,13 @@ internal class RealTaskRun(
         snapshot.checkoutCommits()
         timed(RealTaskPhase.INCREMENTAL_UPDATE) { update = scope.scan() }
         check(update?.diagnostics?.errors == 0) { "Incremental update reported errors." }
+        check(update?.failedUnits?.isEmpty() == true) { "Incremental update left the index incomplete." }
         if (task.verify) {
             timed(RealTaskPhase.VERIFICATION) { verification = scope.scan(verify = true) }
-            check(verification?.diagnostics?.errors == 0 && verification?.verification?.matches == true) {
+            check(
+                verification?.diagnostics?.errors == 0 && verification?.failedUnits?.isEmpty() == true &&
+                    verification?.verification?.matches == true,
+            ) {
                 "Incremental verification did not match the rebuild."
             }
         }

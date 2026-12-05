@@ -87,8 +87,11 @@ class AndroidStaticTest {
     }
 
     @Test
-    fun `test source sets belong to the variants of the debug build type`() {
-        assertEquals(listOf("demoDebug", "fullDebug"), provided.variantsOf(":app", "test"))
+    fun `unit tests belong to every variant and instrumented tests to the debug ones`() {
+        assertEquals(
+            listOf("demoDebug", "demoRelease", "demoStaging", "fullDebug", "fullRelease", "fullStaging"),
+            provided.variantsOf(":app", "test"),
+        )
         assertEquals(listOf("demoDebug", "fullDebug"), provided.variantsOf(":app", "androidTest"))
         assertEquals(listOf("demoDebug"), provided.variantsOf(":app", "testDemoDebug"))
         val sourceSets = provided.sourceSets(":app")

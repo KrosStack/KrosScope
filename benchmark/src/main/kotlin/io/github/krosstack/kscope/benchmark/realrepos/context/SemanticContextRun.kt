@@ -109,6 +109,7 @@ internal class SemanticContextRun(
         open(snapshot.workspace, openOptions).use { scope ->
             val scan = scope.scan(rebuild = !scope.isIndexed())
             check(scan.diagnostics.errors == 0) { "Parent scan failed: ${scan.diagnostics.errors} errors." }
+            check(scan.failedUnits.isEmpty()) { "Parent scan left the index incomplete." }
             check(scope.semanticNotice() == null) { "Foreground indexing failed: ${scope.semanticNotice()}" }
             val pipeline = readIdentity(scope, index)
             checkNotNull(pipeline.generation) { "Semantic ON requires an admitted parent generation." }
@@ -140,8 +141,8 @@ internal class SemanticContextRun(
             measurement,
             acceptsAbsentGold = true,
         )
-        val original = measure(task.statement)
-        val paraphrase = query?.let { measure(it).copy(kind = BenchmarkSet.HELD_OUT) }
+        val original = AbsentGoldShare.restore(measure(task.statement))
+        val paraphrase = query?.let { AbsentGoldShare.restore(measure(it).copy(kind = BenchmarkSet.HELD_OUT)) }
         val record = provenance.copy(
             original = original,
             paraphrase = paraphrase,

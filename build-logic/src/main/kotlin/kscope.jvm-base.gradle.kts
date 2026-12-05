@@ -6,6 +6,7 @@ import io.github.krosstack.kscope.conventions.VerifyFileLength
 import io.github.krosstack.kscope.conventions.VerifyModuleDependencies
 import io.github.krosstack.kscope.conventions.VerifyPackageSize
 import org.gradle.api.artifacts.ProjectDependency
+import org.gradle.api.tasks.testing.Test
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
@@ -21,6 +22,8 @@ private fun catalogLibrary(alias: String) = catalog.findLibrary(alias).get()
 private val maxSourceFileLines = 400
 
 private val maxFilesPerPackage = 20
+
+private val criticalDiscoveryIssueSeverity = "WARNING"
 
 // The Detekt Gradle plugin is not applied: its 2.0.0-alpha.6 release still calls Configuration.setVisible, which
 // Gradle 9 reports as deprecated for removal in Gradle 11. Only its task type is used, with the plugin's own rules.
@@ -45,6 +48,10 @@ dependencies {
     add(detektDependencies.name, catalogLibrary("detekt-cli"))
     add(detektPluginDependencies.name, catalogLibrary("detekt-rules-ktlint-wrapper"))
     add(detektPluginDependencies.name, project(":tools:detekt-rules"))
+}
+
+tasks.withType<Test>().configureEach {
+    systemProperty("junit.platform.discovery.issue.severity.critical", criticalDiscoveryIssueSeverity)
 }
 
 tasks.test {

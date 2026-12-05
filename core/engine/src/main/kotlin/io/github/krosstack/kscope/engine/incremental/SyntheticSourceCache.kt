@@ -3,7 +3,9 @@ package io.github.krosstack.kscope.engine.incremental
 import io.github.krosstack.kscope.engine.hashing.digestOf
 import io.github.krosstack.kscope.engine.pipeline.PlannedUnit
 import io.github.krosstack.kscope.model.KscopeJson
+import io.github.krosstack.kscope.model.OwnershipUnit
 import io.github.krosstack.kscope.model.ProducerRef
+import io.github.krosstack.kscope.spi.SynthesisResult
 import io.github.krosstack.kscope.spi.SyntheticSource
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -14,7 +16,10 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 
 @Serializable
-internal class CachedSynthesis(val fingerprint: String, val sources: List<SyntheticSource>)
+internal class CachedSynthesis(val fingerprint: String?, val owners: List<CachedOwnerSources>)
+
+@Serializable
+internal class CachedOwnerSources(val owner: OwnershipUnit, val sources: List<SyntheticSource>)
 
 /**
  * Synthetic sources are returned by synthesizers and never stored in the graph, so a synthesizer whose units are all
@@ -26,11 +31,23 @@ internal class SyntheticSourceCache(private val file: Path?) {
     private var changed = false
 
     fun lookup(producer: ProducerRef, units: List<PlannedUnit>): List<SyntheticSource>? =
-        entries[keyOf(producer)]?.takeIf { it.fingerprint == fingerprintOf(units) }?.sources
+        entries[keyOf(producer)]?.takeIf { it.fingerprint == fingerprintOf(units) }
+            ?.owners?.flatMap { it.sources }
 
-    fun remember(producer: ProducerRef, units: List<PlannedUnit>, sources: List<SyntheticSource>) {
-        entries[keyOf(producer)] = CachedSynthesis(fingerprintOf(units), sources)
+    fun remember(producer: ProducerRef, units: List<PlannedUnit>, result: SynthesisResult): List<SyntheticSource> {
+        val previous = entries[keyOf(producer)]?.owners.orEmpty().associateBy { it.owner }
+        val owners = units.mapNotNull { unit ->
+            if (unit.owner in result.incompleteOwners) {
+                previous[unit.owner]
+            } else {
+                CachedOwnerSources(unit.owner, result.sourcesByOwner[unit.owner].orEmpty())
+            }
+        }
+        val fingerprint = fingerprintOf(units).takeIf { result.incompleteOwners.isEmpty() }
+        entries[keyOf(producer)] = CachedSynthesis(fingerprint, owners)
         changed = true
+        val retained = owners.associateBy { it.owner }
+        return units.flatMap { retained[it.owner]?.sources ?: result.sourcesByOwner[it.owner].orEmpty() }
     }
 
     /** Writes the cache, keeping only the entries of [active] synthesizers. */

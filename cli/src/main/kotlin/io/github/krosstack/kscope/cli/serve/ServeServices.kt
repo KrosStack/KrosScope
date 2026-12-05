@@ -56,8 +56,7 @@ internal class ServeServices(
 
     fun warm() {
         service.refreshIndex()
-        indexed = service.isIndexed()
-        indexLevel = service.indexLevel()?.wireName
+        publishIndexState()
         if (indexed) service.graphView()
         loaded = true
     }
@@ -74,7 +73,15 @@ internal class ServeServices(
         settings.onLoadChange(false)
     }
 
-    fun refresh() = service.refreshIndex()
+    fun refresh() {
+        service.refreshIndex()
+        publishIndexState()
+    }
+
+    private fun publishIndexState() {
+        indexed = service.isIndexed()
+        indexLevel = service.indexLevel()?.wireName
+    }
 
     fun <T> use(work: (KrosScope) -> T): T {
         queries++
@@ -105,21 +112,16 @@ internal class ServeServices(
             attemptedScans++
             scanRunner.run(workspace, scanning, rebuild, verify).also { completedScans++ }
         }
-        lastScan = ScanRecord.since(started, outcome.exceptionOrNull())
+        lastScan = ScanRecord.since(started, outcome)
         try {
-            reopen()
+            service = scanRunner.open(workspace, semantic.openOptions())
+            generation++
+            publishIndexState()
+            if (loaded) warm()
         } finally {
             hooks.after()
         }
         return outcome.getOrThrow()
-    }
-
-    private fun reopen() {
-        service = scanRunner.open(workspace, semantic.openOptions())
-        generation++
-        indexed = service.isIndexed()
-        indexLevel = service.indexLevel()?.wireName
-        if (loaded) warm()
     }
 
     override fun close() = service.close()

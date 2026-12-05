@@ -49,6 +49,9 @@ class DiagramOutcomesTest {
             assertEquals(ExitCodes.USAGE, text.statusCode, text.output)
             assertTrue(text.stdout.contains("\"Lib\" is ambiguous: 2 declarations match."), text.stdout)
             assertTrue(text.stdout.contains("other.Lib"), text.stdout)
+            assertTrue(text.stdout.contains("lib/src/main/kotlin/Lib.kt:1"), text.stdout)
+            assertTrue(text.stdout.contains("lib/src/main/kotlin/Another.kt:3"), text.stdout)
+            assertTrue(text.stdout.endsWith("Run the command again with one of these values.\n"), text.stdout)
             assertEquals(ExitCodes.USAGE, json.statusCode, json.output)
             assertEquals(2, parseJson(json.stdout).getValue("candidates").jsonArray.size)
             assertEquals("", text.stderr + json.stderr)
@@ -56,13 +59,13 @@ class DiagramOutcomesTest {
     }
 
     @Test
-    fun `a symbol that is neither a type nor a function is not drawn`() {
+    fun `an enum entry is refused by the shared flow eligibility rule`() {
         inDiagramWorkspace { root ->
-            val result = runDiagram(root, "symbol", "total")
+            val result = runDiagram(root, "symbol", "FAST")
 
             assertEquals(ExitCodes.USAGE, result.statusCode, result.output)
             assertEquals("", result.stdout)
-            assertTrue(result.stderr.contains("total"), result.stderr)
+            assertTrue(result.stderr.contains("FAST"), result.stderr)
             assertTrue(result.stderr.contains("Name a type or a function."), result.stderr)
         }
     }

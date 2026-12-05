@@ -9,18 +9,20 @@ import java.nio.file.Path
  * other registered repository may have it.
  */
 internal class RepositoryNames(private val root: Path, private val registered: Set<String>) {
-    fun isValid(name: String): Boolean = name.length <= MAX_LENGTH && PATTERN.matches(name)
-
     fun isTaken(name: String): Boolean = name in registered || Files.exists(root.resolve(name))
 
     /** [base], made valid and unique by replacing other characters and appending `-2`, `-3` and so on. */
     fun unique(base: String): String {
-        val cleaned = base.replace(INVALID, "-").trimStart('.', '-').take(MAX_LENGTH).ifEmpty { FALLBACK }
+        val cleaned = base.replace(INVALID, "-").trimStart('.', '-', '_').take(MAX_LENGTH).ifEmpty { FALLBACK }
         if (!isTaken(cleaned)) return cleaned
-        return generateSequence(2) { it + 1 }.map { "$cleaned-$it" }.first { !isTaken(it) }
+        return generateSequence(2) { it + 1 }.map { suffixed(cleaned, "-$it") }.first { !isTaken(it) }
     }
 
+    private fun suffixed(name: String, suffix: String): String = name.take(MAX_LENGTH - suffix.length) + suffix
+
     companion object {
+        fun isValid(name: String): Boolean = name.length <= MAX_LENGTH && PATTERN.matches(name)
+
         /** The name a clone of [location] gets: the last segment of its path without `.git`. */
         fun ofLocation(location: String): String =
             location.trimEnd('/', '\\').substringAfterLast('/').substringAfterLast('\\').substringAfterLast(':')

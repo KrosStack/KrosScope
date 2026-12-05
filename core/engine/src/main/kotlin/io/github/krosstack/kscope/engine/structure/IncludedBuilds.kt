@@ -10,17 +10,36 @@ import java.nio.file.Path
  * call in the code of the script counts: one inside a comment or inside a string literal names nothing.
  */
 internal object IncludedBuilds {
-    private val call = Regex("""(?<![A-Za-z0-9_$])includeBuild\s*\(?\s*$""")
+    private val call = Regex("""(?<![A-Za-z0-9_$])includeBuild\s*(\()?\s*$""")
+    private const val ARGUMENT_ENDS = "),"
+    private const val CONTINUATIONS = ".+-*/%?=:<>!&|(["
     private const val MAX_BYTES = 65_536
 
     /** Paths as the report writes them, relative to [base]; the script is not run. */
     fun declaredIn(settings: Path, base: Path): List<String> {
         val directory = settings.parent
         val nestedComments = settings.fileName.toString().endsWith(".kts")
-        return ScriptText.pieces(text(settings), nestedComments).zipWithNext()
-            .filter { (code, literal) -> !code.literal && literal.literal && call.containsMatchIn(code.text) }
-            .map { (_, literal) -> literal.text }.filter { it.isNotEmpty() }.distinct().sorted()
+        val pieces = ScriptText.pieces(text(settings), nestedComments)
+        return pieces.indices.filter { isWholeArgument(pieces, it) }.map { pieces[it].text }
+            .filter { it.isNotEmpty() }.distinct().sorted()
             .mapNotNull { resolved(directory, it) }.map { Paths.display(base, it) }
+    }
+
+    private fun isWholeArgument(pieces: List<ScriptPiece>, index: Int): Boolean {
+        val before = pieces.getOrNull(index - 1)
+        val match = before?.takeUnless { it.literal }?.let { call.find(it.text) }
+        val argument = pieces[index]
+        val after = pieces.getOrNull(index + 1)?.text.orEmpty()
+        val tail = after.trimStart()
+        val terminated = tail.isNotEmpty() && tail.first() in ARGUMENT_ENDS
+        val commandEnd = match?.groups?.get(1) == null && commandEnds(after)
+        return argument.constant && match != null && (terminated || commandEnd)
+    }
+
+    private fun commandEnds(after: String): Boolean {
+        val tail = after.trimStart()
+        val newline = '\n' in after.takeWhile { it.isWhitespace() }
+        return tail.isEmpty() || tail.first() in ";{}" || (newline && tail.first() !in CONTINUATIONS)
     }
 
     private fun resolved(directory: Path, name: String): Path? = try {
@@ -35,6 +54,3 @@ internal object IncludedBuilds {
         ""
     }
 }
-
-/** A stretch of a script: the content of one string literal, or the code up to the next literal without comments. */
-internal class ScriptPiece(val text: String, val literal: Boolean)

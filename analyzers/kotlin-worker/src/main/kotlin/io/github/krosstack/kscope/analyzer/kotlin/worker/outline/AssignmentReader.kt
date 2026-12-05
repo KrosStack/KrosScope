@@ -1,8 +1,7 @@
 package io.github.krosstack.kscope.analyzer.kotlin.worker.outline
 
 import io.github.krosstack.kscope.analyzer.kotlin.worker.declarations.LineIndex
-import io.github.krosstack.kscope.analyzer.kotlin.worker.syntax.literalValue
-import io.github.krosstack.kscope.spi.worker.ScriptArgument
+import io.github.krosstack.kscope.spi.worker.ScriptAssignment
 import io.github.krosstack.kscope.spi.worker.ScriptCall
 import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtExpression
@@ -14,11 +13,19 @@ internal class AssignmentReader(private val lines: LineIndex) {
     fun entryOf(assignment: KtBinaryExpression): Pair<String, String>? =
         targetAndValue(assignment)?.let { (target, value) -> target.text to value.text }
 
+    fun valueOf(assignment: KtBinaryExpression): Pair<String, ScriptAssignment>? =
+        targetAndValue(assignment)?.let { (target, value) ->
+            target.text to ScriptAssignment(
+                ExpressionReader(lines).argument(null, value),
+                lines.range(assignment.textRange.startOffset, assignment.textRange.endOffset),
+            )
+        }
+
     fun callOf(assignment: KtBinaryExpression): ScriptCall? = targetAndValue(assignment)?.let { (target, value) ->
         ScriptCall(
             name = assignment.operationReference.text,
             receiver = target.text,
-            arguments = listOf(ScriptArgument(null, literalValue(value), value.text)),
+            arguments = listOf(ExpressionReader(lines).argument(null, value)),
             body = emptyList(),
             assignments = emptyMap(),
             range = lines.range(assignment.textRange.startOffset, assignment.textRange.endOffset),

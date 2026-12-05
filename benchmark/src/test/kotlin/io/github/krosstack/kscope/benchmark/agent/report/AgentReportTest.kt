@@ -119,6 +119,19 @@ class AgentReportTest {
     }
 
     @Test
+    fun `the cache hit ratio of all tasks is the cached share of all prompt tokens`() {
+        fun cached(task: String, input: Long, cacheRead: Long): RunRecord {
+            val base = record(task, Arm.A)
+            return base.copy(telemetry = base.telemetry.copy(inputTokens = input, cacheReadTokens = cacheRead))
+        }
+
+        val aggregate = report(listOf(cached("T01", 100, 900), cached("T02", 9000, 0)), repeats = 1)
+
+        val total = aggregate.arms.first { it.arm == Arm.A }.cell
+        assertEquals(0.09, assertNotNull(total.cacheHitRatio), 1e-9)
+    }
+
+    @Test
     fun `failed and missing runs are listed and excluded from success`() {
         val records = listOf(
             record("T01", Arm.A),
@@ -135,6 +148,30 @@ class AgentReportTest {
         assertEquals(1, cellB.failed)
         assertEquals(null, cellB.passRate)
         assertEquals(listOf("T01 C 2 unexpected tools: Bash"), aggregate.warningRuns.map(::describe))
+    }
+
+    @Test
+    fun `verification infrastructure failures override a stored completed status in every aggregate`() {
+        val successful = record("T01", Arm.A)
+        val failed = record("T01", Arm.A, repeat = 2).copy(
+            verification = VerificationRecord(
+                false,
+                CompileStatus.PASSED,
+                1,
+                1,
+                failure = RunFailure(FailureCode.WORKSPACE_ERROR, "COLLECT_OUTPUT: unreadable output"),
+            ),
+        )
+
+        val aggregate = report(listOf(successful, failed))
+
+        val arm = aggregate.arms.first { it.arm == Arm.A }
+        assertEquals(1, arm.cell.completed)
+        assertEquals(1, arm.cell.failed)
+        assertEquals(1.0, arm.cell.passRate)
+        assertEquals(1000.0, arm.tokensPerSolvedTask)
+        assertEquals(0.5, arm.costPerSolvedTask)
+        assertEquals("workspace error", aggregate.failedRuns.single().reason)
     }
 
     @Test

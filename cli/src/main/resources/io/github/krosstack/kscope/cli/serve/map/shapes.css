@@ -1,0 +1,11 @@
+.shape { position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: 7px; min-height: 26px; padding: 3px 13px; font: 12.5px var(--code); color: var(--ink); white-space: normal; max-width: 100%; cursor: default; --edge: var(--ink-2); --fill: var(--tile); --text-top: 7px; --text-bottom: 7px; --text-left: 14px; --text-right: 14px; --flat-left: 2px; --flat-right: 2px; }
+.shape .nm { min-width: 0; }
+button.shape.go { cursor: pointer; }
+button.shape.go:hover { --fill: var(--pick-soft); --edge: var(--pick); }
+.shape.role-function { --text-left: 24px; --text-right: 24px; --flat-left: 18px; --flat-right: 18px; }
+.shape.role-ui-function { --edge: var(--role-ui-function); padding-top: 6px; --text-top: 12px; --flat-left: 6px; --flat-right: 6px; }
+.shape.role-property { --edge: var(--role-property); padding: 3px 17px; --text-left: 20px; --text-right: 20px; --flat-left: 0px; --flat-right: 11px; }
+.shape.role-test { --edge: var(--role-test); padding-right: 27px; --text-right: 27px; --flat-left: 6px; --flat-right: 6px; }
+.shape.role-database { --edge: var(--role-database); padding: 8px 14px 4px; --text-top: 16px; --text-bottom: 10px; --flat-left: 14px; --flat-right: 14px; }
+.shape.role-view-model { --edge: var(--role-view-model); padding: 3px 20px; --text-left: 22px; --text-right: 22px; --flat-left: 11px; --flat-right: 11px; }
+.shape.role-generated { --edge: var(--role-generated); padding: 3px 22px 3px 12px; --text-right: 24px; --flat-left: 1px; --flat-right: 12px; }

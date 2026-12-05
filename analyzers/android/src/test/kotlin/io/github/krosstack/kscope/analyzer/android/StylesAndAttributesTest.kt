@@ -15,6 +15,7 @@ internal class StylesAndAttributesTest : ProducerTestBase() {
                 "ref $style`Theme.Droid`. style-parent -> style/Theme.AppCompat.Light 3:39-3:60",
                 "ref $style`Theme.Droid`. -> color/brand 4:35-4:47",
                 "ref $style`Theme.Droid`. -> color/surface 5:47-5:61",
+                "ref $style`Theme.Droid`. style-item -> attr/colorPrimary 4:21-4:33",
                 "ref $style`Theme.Droid.Dark`. style-parent.implicit -> style/Theme.Droid 7:18-7:34",
                 "ref $style`Widget.Title`. style-parent -> style/Theme.Droid 8:40-8:58",
                 "ref $style`Widget.Title`. -> dimen/title_size 9:39-9:56",

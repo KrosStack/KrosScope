@@ -24,6 +24,6 @@ internal class JvmLibraryStage(private val context: ScanContext, private val ses
     }
 
     companion object {
-        val producer = ProducerRef("kscope.engine.jvm-libraries", "1")
+        val producer = ProducerRef("kscope.engine.jvm-libraries", "4")
     }
 }

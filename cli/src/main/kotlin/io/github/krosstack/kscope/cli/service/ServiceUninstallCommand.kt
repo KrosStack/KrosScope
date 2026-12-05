@@ -22,7 +22,7 @@ internal class ServiceUninstallCommand(private val entries: EntryFactory) : Clik
 
     override fun run() {
         val directory = ServiceDirectory.of(this)
-        when (val outcome = uninstall(entries.entryFor(directory))) {
+        when (val outcome = uninstall(directory, entries.entryFor(directory))) {
             Removal.NotInstalled -> echo("The service is not installed.")
 
             is Removal.Refused -> refuse(outcome.message)
@@ -35,8 +35,8 @@ internal class ServiceUninstallCommand(private val entries: EntryFactory) : Clik
         }
     }
 
-    private fun uninstall(entry: SessionEntry): Removal = try {
-        entry.uninstall()
+    private fun uninstall(directory: ServiceDirectory, entry: SessionEntry): Removal = try {
+        directory.file.exclusively { entry.uninstall() }
     } catch (failure: IOException) {
         Removal.Refused("error: ${failure.message.orEmpty()}")
     }

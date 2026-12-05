@@ -3,6 +3,7 @@ package io.github.krosstack.kscope.analyzer.kotlin.worker.aa
 import io.github.krosstack.kscope.spi.SyntheticSource
 import io.github.krosstack.kscope.spi.worker.WorkerModule
 import io.github.krosstack.kscope.spi.worker.WorkerSourceSet
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
@@ -27,6 +28,15 @@ internal class SyntheticRoots private constructor(
                 .filter { it.second.syntheticSources.isNotEmpty() }
             if (withSources.isEmpty()) return SyntheticRoots(null, emptyMap(), emptyList())
             val base = Files.createTempDirectory("kscope-synthetic")
+            return try {
+                writeAll(base, withSources)
+            } catch (failure: IOException) {
+                base.toFile().deleteRecursively()
+                throw failure
+            }
+        }
+
+        private fun writeAll(base: Path, withSources: List<Pair<WorkerModule, WorkerSourceSet>>): SyntheticRoots {
             val roots = mutableMapOf<WorkerSourceSet, Path>()
             val files = mutableListOf<SyntheticFile>()
             withSources.forEachIndexed { index, (module, sourceSet) ->

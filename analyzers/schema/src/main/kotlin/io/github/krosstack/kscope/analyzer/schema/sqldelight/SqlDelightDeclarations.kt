@@ -12,6 +12,9 @@ private const val MAX_SIGNATURE = 160
 /** The symbols that a `.sq` file declares: its tables, their columns and its labelled queries. */
 internal class SqlDelightDeclarations(private val source: SqSource) {
     private val ids = source.ids
+    private val databaseAttributes = source.database?.let {
+        mapOf(SqlDelightReferences.DATABASE_ATTRIBUTE to it.name)
+    }.orEmpty()
 
     fun symbols(): List<SchemaSymbol> = source.tables.flatMap(::tableSymbols) + source.file.queries.map(::querySymbol)
 
@@ -27,6 +30,7 @@ internal class SqlDelightDeclarations(private val source: SqSource) {
             container = null,
             declaration = table.declaration,
             nameSpan = table.nameSpan,
+            attributes = databaseAttributes,
         )
         return listOf(own) + table.columns.map { columnSymbol(table, it, tableId, qualified) }
     }
@@ -59,7 +63,7 @@ internal class SqlDelightDeclarations(private val source: SqSource) {
             container = null,
             declaration = statement.declaration,
             nameSpan = statement.labelSpan ?: Span(statement.declaration.start, statement.declaration.start),
-            attributes = mapOf("sqldelight.statement" to statement.kind.name.lowercase()),
+            attributes = databaseAttributes + ("sqldelight.statement" to statement.kind.name.lowercase()),
         )
     }
 

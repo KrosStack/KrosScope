@@ -46,8 +46,9 @@ class WorkerSelfTestFailureCommandTest {
         fixture.install(fixture.worker.name)
         assertTrue(
             fixture.install(fixture.model.name).stdout.contains(
-                "a JDK 17 whose bundled Microsoft Visual C++ runtime is 14.40 or newer, " +
-                    "for example Temurin 17.0.21 or newer",
+                "a JDK with a current Microsoft Visual C++ runtime, " +
+                    "or install the current Visual C++ redistributable and remove old DLL copies " +
+                    "from loader precedence",
             ),
         )
     }

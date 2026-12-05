@@ -37,7 +37,7 @@ class ArchiveStaticTest {
 
     @Test
     fun `file dependencies point at paths in the repository and keep the path as written`() {
-        val files = provided.edgesOf(":consumer").map { edge ->
+        val files = provided.edgesOf(":consumer").filter { it.resolution is Resolution.Resolved }.map { edge ->
             val target = (edge.resolution as Resolution.Resolved).target as NodeRef.OfExternal
             Triple(edge.attributes["configuration"], target.coordinate, edge.attributes["path"])
         }
@@ -49,6 +49,7 @@ class ArchiveStaticTest {
             ),
             files.sortedBy { it.second },
         )
+        assertEquals(1, provided.edgesOf(":consumer").count { it.resolution is Resolution.Unresolved })
     }
 
     @Test

@@ -1,0 +1,5 @@
+digraph diagram {
+  graph [label="1 repository, 0 connections", labelloc=t];
+  rankdir=LR;
+  n1 [label="alpha"];
+}

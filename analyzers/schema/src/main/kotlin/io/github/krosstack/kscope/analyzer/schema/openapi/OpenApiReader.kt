@@ -34,7 +34,12 @@ internal class OpenApiReader {
         val definitions = root.mapping(DEFINITIONS)?.let { DEFINITIONS to it }
         return listOfNotNull(components, definitions).flatMap { (section, schemas) ->
             schemas.entries.map {
-                OpenApiSchema(it.key, section, it.span, it.keySpan, OpenApiSchemaReader.propertiesOf(it.value))
+                OpenApiSchema(
+                    section = section,
+                    entry = it,
+                    properties = OpenApiSchemaReader.propertiesOf(it.value),
+                    isNullable = OpenApiTypeReader.isNullable(it.value),
+                )
             }
         }
     }

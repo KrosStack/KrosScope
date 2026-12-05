@@ -7,6 +7,8 @@ import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.SocketTimeoutException
+import java.nio.channels.SocketChannel
 import java.nio.file.Path
 
 internal object ServeClient {
@@ -17,7 +19,8 @@ internal object ServeClient {
         metadata.toolVersion == KrosScope.toolVersion() && metadata.protocol == ServeWire.PROTOCOL
 
     fun alive(metadata: ServeMetadata): Boolean = metadata.pid > 0 &&
-        ProcessHandle.of(metadata.pid).map { it.isAlive }.orElse(false) && portOpen(metadata.port)
+        ProcessHandle.of(metadata.pid).map { it.isAlive && metadata.startedBy(it) }.orElse(false) &&
+        portOpen(metadata.port)
 
     fun serving(workspace: Path): Boolean = ServeMetadata.read(workspace)?.let(::alive) == true
 
@@ -36,23 +39,29 @@ internal object ServeClient {
                 writer.write(ServeWire.encode(request) + "\n")
                 writer.flush()
                 readAnswer(socket, requireCompatible, { answered = true }, output)
+                    ?: incompleteAnswer(request, answered)
             }
+        } catch (_: SocketTimeoutException) {
+            null
         } catch (_: IOException) {
-            if (answered) ExitCodes.FAILURE else null
+            incompleteAnswer(request, answered)
         } catch (_: SerializationException) {
-            if (answered) ExitCodes.FAILURE else null
+            incompleteAnswer(request, answered)
         } catch (_: IllegalArgumentException) {
             null
         }
     }
 
-    private fun connect(port: Int): Socket = Socket().also { socket ->
+    private fun connect(port: Int): Socket {
+        val address = InetSocketAddress(InetAddress.getByName("127.0.0.1"), port)
+        val channel = SocketChannel.open()
         try {
-            socket.connect(InetSocketAddress(InetAddress.getByName("127.0.0.1"), port), CONNECT_TIMEOUT_MILLIS)
+            channel.socket().connect(address, CONNECT_TIMEOUT_MILLIS)
         } catch (failure: IOException) {
-            socket.close()
+            channel.close()
             throw failure
         }
+        return channel.socket()
     }
 
     private fun portOpen(port: Int): Boolean = try {
@@ -75,31 +84,24 @@ internal object ServeClient {
             null
         } else {
             answered()
-            socket.soTimeout = 0
             val compatible = hello.toolVersion == KrosScope.toolVersion() && hello.protocol == ServeWire.PROTOCOL
             if (requireCompatible && !compatible) VERSION_MISMATCH else readChunks(reader, output)
         }
     }
 
-    private fun readChunks(reader: java.io.BufferedReader, output: (ServeResponse) -> Unit): Int {
-        var exitCode = ExitCodes.FAILURE
-        var finished = false
-        while (!finished) {
-            val line = reader.readLine() ?: break
+    private fun readChunks(reader: java.io.BufferedReader, output: (ServeResponse) -> Unit): Int? {
+        while (true) {
+            val line = reader.readLine() ?: return null
             val response = ServeWire.json.decodeFromString<ServeResponse>(line)
             when (response.kind) {
-                "exit" -> {
-                    exitCode = response.exitCode
-                    finished = true
-                }
-
                 "output" -> output(response)
-
-                else -> finished = true
+                else -> return response.takeIf { it.kind == "exit" }?.exitCode
             }
         }
-        return exitCode
     }
+
+    private fun incompleteAnswer(request: ServeRequest, greeted: Boolean): Int? =
+        if (greeted && request.action in setOf("command", "stop")) ExitCodes.FAILURE else null
 
     const val VERSION_MISMATCH = -1
 }

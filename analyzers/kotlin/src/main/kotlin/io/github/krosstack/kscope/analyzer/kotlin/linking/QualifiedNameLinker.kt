@@ -34,8 +34,11 @@ private class Answer(val symbol: Symbol, val subKind: String)
  * repository of a reference or a symbol without a location is that of its source set.
  */
 internal class QualifiedNameLinker : BoundaryLinker {
-    override val descriptor =
-        workspaceLinker("kscope.kotlin.qualified-name-linker", AnalyzerCapability.RESOLVED_REFERENCES)
+    override val descriptor = workspaceLinker(
+        "kscope.kotlin.qualified-name-linker",
+        AnalyzerCapability.RESOLVED_REFERENCES,
+        version = "0.1.2",
+    )
 
     override fun link(graph: GraphReader, sink: FactSink) {
         val unresolved = graph.relationships(RelationshipQuery(resolved = false, limit = ALL)).mapNotNull(::hintOf)

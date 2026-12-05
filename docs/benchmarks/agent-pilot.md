@@ -14,7 +14,7 @@ KrosScope context.
 - **Nothing here is statistically established.** Three repeats per cell leave a large spread.
 - **Limits.** The six tasks come from the project's own reference workspace, so the pilot is not
   evidence about real repositories.
-- **A second pilot, with Codex, agrees.** All 54 runs solved their task in every arm, and KrosScope context saved neither tokens nor time; see [Second pilot: Codex](#second-pilot-codex).
+- **A second pilot, with Codex, agrees.** It was repeated on release 0.2.0: all 35 completed runs solved their task in every arm, and KrosScope context saved neither tokens nor time; see [Second pilot: Codex](#second-pilot-codex). The first pilot is from the October build and was not repeated.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="charts/agent-pilot.dark.svg">
@@ -44,7 +44,7 @@ How a run works:
 - A run succeeds only if the tests that must start passing do, and no previously passing test
   breaks.
 
-The harness and its commands are described in [benchmark.md](../benchmark.md#agent-benchmark).
+The setup above is that of the first pilot, from the October build. The harness and its commands are described in [benchmark.md](../benchmark.md#agent-benchmark).
 
 ## Results
 
@@ -93,43 +93,44 @@ What the pilot shows, and what it does not:
 
 ## Second pilot: Codex
 
-The same six tasks, arms and budget, run with the `codex` adapter: model `gpt-6.1-sol` at reasoning effort
-`xhigh`, three repeats, 54 runs, on 9 October 2026. Unlike the first pilot, the agent has a shell, so the two
-pilots cannot be compared with each other.
+The same six tasks (T01, T02, T04, T05, T06, T07), arms and budget, run with the `codex` adapter on release 0.2.0:
+model `gpt-6.1-sol`, Windows 11, two repeats, 36 runs, on 5 December 2026, with a timeout of 25 minutes per run.
+Unlike the first pilot, the agent has a shell, so the two pilots cannot be compared with each other. The first pilot
+above was not repeated: its numbers are from the October build.
 
-| The agent is given | Solved | Tokens per run | Time per run | Tool calls | Files read |
-|---|---:|---:|---:|---:|---:|
-| The task statement | 18/18 | 1,300,379 | 330 s | 23.3 | 20.3 |
-| The statement and BM25 context | 18/18 | 1,347,500 | 361 s | 18.9 | 18.0 |
-| The statement and KrosScope context | 18/18 | 1,370,137 | 342 s | 22.2 | 18.0 |
+35 runs completed and all 35 solved their task. One run (T04, arm A, second repeat) failed on a harness error outside
+the agent: a path in the task workspace was longer than Windows allows. The harness now enables long paths. Arm A
+therefore has 11 completed runs, arms B and C 12 each. Means per completed run:
 
-By [task level](task-levels.md), the statement alone against KrosScope context:
+| The agent is given | Solved | Tokens per run | Uncached tokens | Time per run | Tool calls | Files read |
+|---|---:|---:|---:|---:|---:|---:|
+| The task statement | 11/11 | 3,194,167 | 104,293 | 584 s | 42.6 | 24.7 |
+| The statement and BM25 context | 12/12 | 2,612,175 | 99,567 | 570 s | 41.9 | 22.2 |
+| The statement and KrosScope context | 12/12 | 2,989,029 | 102,501 | 567 s | 37.7 | 19.5 |
 
-| Level | Tasks | Runs per arm | Tokens per run | Time per run |
-|---|---|---:|---|---|
-| 1, one module | T04, T05, T06, T07 | 12 | 1,037,804 against 1,085,916 | 283 s against 286 s |
-| 2, several modules | T01, T02 | 6 | 1,825,529 against 1,938,579 | 422 s against 454 s |
+Time is the agent's 529, 499 and 482 seconds plus 47, 44 and 57 seconds of verification. Every run took one turn.
 
-- **No difference in success.** Every run solved its task, so this pilot is at the ceiling as well.
-- **No saving that stands out from the spread.** Paired by task, tokens with KrosScope context are 0.91 of the
-  statement-only arm and time is 0.94. Two small tasks account for that (T04 at 0.50, T07 at 0.71), and two
-  tasks cost more (T01 at 1.10, T05 at 1.52). Three repeats of one task in one arm ranged from 1.66 to 2.83
-  million tokens.
-- **Harder tasks were not helped more.** Level 2 tasks took about 75% more tokens and 50% more time than
-  level 1, with or without context.
+- **No difference in success.** Every completed run solved its task, so this pilot is at the ceiling as well, and
+  gold recall is 100% in every arm.
+- **No saving that stands out from the spread.** Paired by task, tokens are 0.91 of the statement-only arm with BM25
+  context and 0.98 with KrosScope context (geometric means over the tasks). Time is about the same in all three
+  arms. KrosScope context went with a few fewer tool calls and files read, which is not established either.
+- **The supplied context was used unevenly.** It held 27% of the gold files in arm B and 63% in arm C.
 - **What this says.** On small tasks inside one small repository, a 4,000-token package gives a capable agent
-  with a shell no measurable benefit. It is 0.3% of what the agent spends, and the workspace has 154 files, so
-  finding the files is not the hard part. Whether KrosScope helps on large applications or across
-  repositories, which is what it is aimed at, has not been measured.
+  with a shell no measurable benefit, and the workspace has 154 files, so finding the files is not the hard part.
+  Whether KrosScope helps on large applications or across repositories, which is what it is aimed at, has not been
+  measured.
+- **Nothing is statistically established.** Two repeats per cell leave a large spread, and one run is missing.
 
-Limits of this pilot: one model at one effort setting; tokens are the agent's own figures, about 93% of them
-cache reads, and this agent reports no cost; the agent ran with the account's own Codex configuration, the
-same in every arm, which included global instructions, one tool server provided by a plugin and one feature
-that Codex labels as under development.
+Limits of this pilot: one model, with two repeats instead of the three of the first run of this pilot in October;
+tokens are the agent's own figures, 97% of them cache reads in every arm, and this agent reports no cost in money.
+Codex used web search in 21 of the 35 runs (arm A 7, B 6, C 8) and its sub-agent tool in all 35, about equally in
+every arm, so the agent did not rely on the supplied context alone. The agent ran with the account's own Codex
+configuration, the same in every arm.
 
 ## Generated report
 
-The tables below are the harness's aggregate report for this run. "Gold recall" is the share of
+The tables below are the harness's aggregate report for the first pilot. "Gold recall" is the share of
 gold files the agent ended up changing; "Extra files" is the mean number of files it changed that
 are not gold.
 

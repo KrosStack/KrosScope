@@ -59,6 +59,7 @@ object FakeWorkerMain {
     }
 
     private fun analyse(mode: String, requestId: String, modules: List<WorkerModule>) {
+        if (mode.startsWith("progress-")) FakeProgressWorker.beforeBatches(mode, requestId)
         if (mode == "stderr") System.err.println("fake diagnostic line")
         val batches = modules.flatMap { FakeBatches.of(mode, requestId, it) }
         if (mode == "garbage") return garbage()

@@ -1,6 +1,7 @@
 package io.github.krosstack.kscope.analyzer.kotlin.worker.outline
 
 import io.github.krosstack.kscope.analyzer.kotlin.worker.declarations.LineIndex
+import io.github.krosstack.kscope.analyzer.kotlin.worker.outline.control.ControlFlow
 import io.github.krosstack.kscope.spi.worker.ScriptOutline
 import org.jetbrains.kotlin.psi.KtFile
 
@@ -17,11 +18,13 @@ import org.jetbrains.kotlin.psi.KtFile
  * - A delegated property (`val main by getting { }`) is a call named after the delegate whose first argument is the
  *   property name as a literal.
  * - A string-invoked call (`"implementation"(x)`) is a call named by the string.
- * - Calls inside `if`, `when`, `try` and loops are listed as if unconditional.
+ * - At script level and in statement lambdas, `if`, `when`, `try` and loops emit an empty call named by the
+ *   keyword, with the whole statement range, before their flattened calls. Expression lambdas keep only markers.
  */
 internal class ScriptOutliner {
     fun outline(file: KtFile): ScriptOutline {
         val statements = file.script?.blockExpression?.statements.orEmpty()
-        return ScriptOutline(OutlineReader(LineIndex(file.text)).readStatements(statements, nested = false).calls)
+        val reader = OutlineReader(LineIndex(file.text), controlFlow = ControlFlow.ANNOUNCE)
+        return ScriptOutline(reader.readStatements(statements, nested = false).calls)
     }
 }

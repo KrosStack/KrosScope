@@ -49,7 +49,28 @@
                                         "startColumn": 55,
                                         "endLine": 9,
                                         "endColumn": 88
-                                    }
+                                    },
+                                    "assignedValues": {
+                                        "checkDependencies": {
+                                            "value": {
+                                                "name": null,
+                                                "literal": "true",
+                                                "expression": "true",
+                                                "structure": {
+                                                    "type": "literal",
+                                                    "value": "true",
+                                                    "kind": "BOOLEAN"
+                                                }
+                                            },
+                                            "range": {
+                                                "startLine": 9,
+                                                "startColumn": 62,
+                                                "endLine": 9,
+                                                "endColumn": 86
+                                            }
+                                        }
+                                    },
+                                    "hasLambda": true
                                 }
                             ],
                             "assignments": {},
@@ -61,7 +82,8 @@
                             },
                             "typeArguments": [
                                 "ApplicationExtension"
-                            ]
+                            ],
+                            "hasLambda": true
                         },
                         {
                             "name": "apply",

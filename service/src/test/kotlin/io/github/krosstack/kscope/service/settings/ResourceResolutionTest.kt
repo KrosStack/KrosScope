@@ -18,7 +18,7 @@ class ResourceResolutionTest {
         val resolved = resolve()
 
         assertEquals(value(null, "default"), resolved.workers)
-        assertEquals(value(2048, "default"), resolved.workerHeapMib)
+        assertEquals(value(null, "default"), resolved.workerHeapMib)
     }
 
     @Test
@@ -72,7 +72,7 @@ class ResourceResolutionTest {
         val resolved = resolve(mapOf("KSCOPE_WORKERS" to "many", "KSCOPE_WORKER_HEAP" to "a lot"))
 
         assertEquals(value(null, "default"), resolved.workers)
-        assertEquals(value(2048, "default"), resolved.workerHeapMib)
+        assertEquals(value(null, "default"), resolved.workerHeapMib)
     }
 
     @Test

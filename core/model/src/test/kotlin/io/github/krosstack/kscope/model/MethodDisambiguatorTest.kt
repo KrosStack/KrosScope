@@ -33,6 +33,17 @@ class MethodDisambiguatorTest {
     }
 
     @Test
+    fun `a type name with parentheses still gives a valid and distinct method segment`() {
+        val parenthesised = listOf(DeclaredParameterType("A(B)"))
+        val encoded = listOf(DeclaredParameterType("A%28B%29"))
+
+        val withParentheses = SymbolDescriptor().method("take", MethodDisambiguator.render("R(1)", parenthesised))
+        val withEscapes = SymbolDescriptor().method("take", MethodDisambiguator.render("R(1)", encoded))
+
+        assertNotEquals(idOf(withParentheses), idOf(withEscapes))
+    }
+
+    @Test
     fun `no receiver and no parameters give an empty disambiguator`() {
         assertEquals("", MethodDisambiguator.render(null, emptyList()))
     }

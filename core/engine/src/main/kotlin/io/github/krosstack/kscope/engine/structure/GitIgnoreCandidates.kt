@@ -2,7 +2,6 @@ package io.github.krosstack.kscope.engine.structure
 
 import java.io.IOException
 import java.nio.file.FileVisitResult
-import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.SimpleFileVisitor
 import java.nio.file.attribute.BasicFileAttributes
@@ -24,7 +23,7 @@ internal class GitIgnoreCandidates private constructor(private val paths: Set<Pa
 
         fun collect(root: Path, bounds: WalkBounds): GitIgnoreCandidates {
             val walk = CandidateWalk(root, bounds.maxDirectories)
-            Files.walkFileTree(root, emptySet(), bounds.maxDepth + 1, walk)
+            OrderedWalk.walk(root, bounds.maxDepth + 1, walk)
             return GitIgnoreCandidates(walk.paths, !walk.truncated)
         }
     }
@@ -58,7 +57,15 @@ private class CandidateWalk(private val root: Path, private val limit: Int) : Si
         return FileVisitResult.CONTINUE
     }
 
-    override fun visitFileFailed(file: Path, exc: IOException): FileVisitResult = FileVisitResult.CONTINUE
+    override fun visitFileFailed(file: Path, exc: IOException): FileVisitResult {
+        truncated = true
+        return FileVisitResult.CONTINUE
+    }
+
+    override fun postVisitDirectory(dir: Path, exc: IOException?): FileVisitResult {
+        if (exc != null) truncated = true
+        return FileVisitResult.CONTINUE
+    }
 }
 
 internal object StructureMarkers {

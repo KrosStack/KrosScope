@@ -29,6 +29,8 @@ internal data class ExternalSpec(
     val parameters: String = "",
     val path: String = "bridge/src/main/kotlin/sample/Checksum.kt",
     val sourceSet: String = "main",
+    val attributes: Map<String, String> = emptyMap(),
+    val jvmParameters: String? = "()",
 )
 
 /** Builds the symbols of declarations and of the objects around them. */
@@ -55,6 +57,8 @@ internal object Declarations {
                 origin = origin,
                 path = spec.path,
                 sourceSet = spec.sourceSet,
+                attributes = spec.jvmParameters?.let { mapOf("jvm.parameter-descriptors" to it) }.orEmpty() +
+                    spec.attributes,
             ),
         )
     }
@@ -70,6 +74,7 @@ internal object Declarations {
             origin = SymbolOrigin.Source,
             path = "bridge/src/main/kotlin/${types.first()}.kt",
             sourceSet = "main",
+            attributes = emptyMap(),
         ),
     )
 
@@ -91,6 +96,7 @@ internal object Declarations {
             scope = Scope(sourceSet = SourceSetId("repo//:bridge@${draft.sourceSet}")),
             evidenceClass = EvidenceClass.COMPILER,
             certainty = Certainty.EXACT,
+            attributes = draft.attributes,
         )
     }
 }
@@ -105,4 +111,5 @@ private data class Draft(
     val origin: SymbolOrigin,
     val path: String,
     val sourceSet: String,
+    val attributes: Map<String, String>,
 )

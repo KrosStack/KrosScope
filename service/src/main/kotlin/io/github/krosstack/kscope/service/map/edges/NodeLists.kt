@@ -6,10 +6,7 @@ import io.github.krosstack.kscope.service.map.tree.NONE
 internal class NodeLists private constructor(private val starts: IntArray, private val items: IntArray) {
     fun size(node: Int): Int = starts[node + 1] - starts[node]
 
-    fun items(node: Int, limit: Int): IntArray {
-        val start = starts[node]
-        return items.copyOfRange(start, start + minOf(size(node), limit))
-    }
+    fun items(node: Int): IntArray = items.copyOfRange(starts[node], starts[node + 1])
 
     companion object {
         /** [keys] holds the node of each item, or [NONE] for an item that belongs to none. */

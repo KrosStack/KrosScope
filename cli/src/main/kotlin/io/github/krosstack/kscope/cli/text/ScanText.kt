@@ -19,6 +19,7 @@ import io.github.krosstack.kscope.service.VerificationResult
 internal object ScanText {
     private const val SLOW_STAGE_MILLIS = 100L
     private const val SHOW_TIMINGS_AFTER_MILLIS = 1_000L
+    private const val FAILED_UNIT_LIMIT = 10
 
     fun render(result: ScanResult, context: TextContext): String {
         val document = TextDocument(context)
@@ -58,13 +59,21 @@ internal object ScanText {
             Format.noun(diagnostics.warnings, "warning"),
             Format.noun(diagnostics.infos, "note"),
         ).joinToString(", ")
+        val failures = if (result.failedUnits.isEmpty()) emptyList() else listOf("Failed" to failedUnits(result))
         return listOf(
             "Level" to result.indexLevel,
             "Files" to Format.count(result.artifacts),
             "Work units" to units,
             "Problems" to problems,
             "Index" to context.relative(result.indexLocation),
-        )
+        ) + failures
+    }
+
+    private fun failedUnits(result: ScanResult): String {
+        val units = result.failedUnits
+        val names = units.take(FAILED_UNIT_LIMIT).joinToString(", ") { "${it.producer} ${it.ownerKind} ${it.ownerKey}" }
+        val more = if (units.size > FAILED_UNIT_LIMIT) "; ${Format.count(units.size - FAILED_UNIT_LIMIT)} more" else ""
+        return "${Format.noun(units.size, "unit")} failed; index incomplete; next scan retries them: $names$more"
     }
 
     private fun problems(result: ScanResult, document: TextDocument) {

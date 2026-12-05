@@ -38,7 +38,50 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "providers.gradleProperty(\"extraPlugin\").get()"
+                            "expression": "providers.gradleProperty(\"extraPlugin\").get()",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "get",
+                                    "receiver": null,
+                                    "arguments": [],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 7,
+                                        "startColumn": 65,
+                                        "endLine": 7,
+                                        "endColumn": 70
+                                    }
+                                },
+                                "receiver": {
+                                    "type": "call",
+                                    "call": {
+                                        "name": "gradleProperty",
+                                        "receiver": null,
+                                        "arguments": [
+                                            {
+                                                "name": null,
+                                                "literal": "extraPlugin",
+                                                "expression": "\"extraPlugin\""
+                                            }
+                                        ],
+                                        "body": [],
+                                        "assignments": {},
+                                        "range": {
+                                            "startLine": 7,
+                                            "startColumn": 35,
+                                            "endLine": 7,
+                                            "endColumn": 64
+                                        }
+                                    },
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "providers",
+                                        "receiver": null
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [
@@ -71,7 +114,12 @@
                         {
                             "name": "plugin",
                             "literal": null,
-                            "expression": "extra"
+                            "expression": "extra",
+                            "structure": {
+                                "type": "access",
+                                "name": "extra",
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -120,7 +168,8 @@
                         "startColumn": 13,
                         "endLine": 11,
                         "endColumn": 14
-                    }
+                    },
+                    "hasLambda": true
                 },
                 {
                     "name": "forEach",
@@ -139,7 +188,45 @@
                                         {
                                             "name": null,
                                             "literal": null,
-                                            "expression": "project(\":$name\")"
+                                            "expression": "project(\":$name\")",
+                                            "structure": {
+                                                "type": "call",
+                                                "call": {
+                                                    "name": "project",
+                                                    "receiver": null,
+                                                    "arguments": [
+                                                        {
+                                                            "name": null,
+                                                            "literal": null,
+                                                            "expression": "\":$name\"",
+                                                            "structure": {
+                                                                "type": "template",
+                                                                "parts": [
+                                                                    {
+                                                                        "type": "literal",
+                                                                        "value": ":",
+                                                                        "kind": "STRING"
+                                                                    },
+                                                                    {
+                                                                        "type": "access",
+                                                                        "name": "name",
+                                                                        "receiver": null
+                                                                    }
+                                                                ]
+                                                            }
+                                                        }
+                                                    ],
+                                                    "body": [],
+                                                    "assignments": {},
+                                                    "range": {
+                                                        "startLine": 13,
+                                                        "startColumn": 49,
+                                                        "endLine": 13,
+                                                        "endColumn": 66
+                                                    }
+                                                },
+                                                "receiver": null
+                                            }
                                         }
                                     ],
                                     "body": [],
@@ -158,7 +245,8 @@
                                 "startColumn": 17,
                                 "endLine": 13,
                                 "endColumn": 69
-                            }
+                            },
+                            "hasLambda": true
                         }
                     ],
                     "assignments": {},
@@ -167,7 +255,8 @@
                         "startColumn": 13,
                         "endLine": 14,
                         "endColumn": 14
-                    }
+                    },
+                    "hasLambda": true
                 },
                 {
                     "name": "dependencies",
@@ -181,7 +270,30 @@
                                 {
                                     "name": null,
                                     "literal": null,
-                                    "expression": "project(\":core\")"
+                                    "expression": "project(\":core\")",
+                                    "structure": {
+                                        "type": "call",
+                                        "call": {
+                                            "name": "project",
+                                            "receiver": null,
+                                            "arguments": [
+                                                {
+                                                    "name": null,
+                                                    "literal": ":core",
+                                                    "expression": "\":core\""
+                                                }
+                                            ],
+                                            "body": [],
+                                            "assignments": {},
+                                            "range": {
+                                                "startLine": 16,
+                                                "startColumn": 34,
+                                                "endLine": 16,
+                                                "endColumn": 50
+                                            }
+                                        },
+                                        "receiver": null
+                                    }
                                 }
                             ],
                             "body": [],
@@ -200,7 +312,35 @@
                                 {
                                     "name": null,
                                     "literal": null,
-                                    "expression": "project(path)"
+                                    "expression": "project(path)",
+                                    "structure": {
+                                        "type": "call",
+                                        "call": {
+                                            "name": "project",
+                                            "receiver": null,
+                                            "arguments": [
+                                                {
+                                                    "name": null,
+                                                    "literal": null,
+                                                    "expression": "path",
+                                                    "structure": {
+                                                        "type": "access",
+                                                        "name": "path",
+                                                        "receiver": null
+                                                    }
+                                                }
+                                            ],
+                                            "body": [],
+                                            "assignments": {},
+                                            "range": {
+                                                "startLine": 17,
+                                                "startColumn": 34,
+                                                "endLine": 17,
+                                                "endColumn": 47
+                                            }
+                                        },
+                                        "receiver": null
+                                    }
                                 }
                             ],
                             "body": [],
@@ -219,7 +359,8 @@
                         "startColumn": 13,
                         "endLine": 18,
                         "endColumn": 14
-                    }
+                    },
+                    "hasLambda": true
                 }
             ],
             "range": {

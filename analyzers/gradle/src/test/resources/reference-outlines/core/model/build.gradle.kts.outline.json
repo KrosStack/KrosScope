@@ -31,7 +31,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.kotlin.serialization"
+                            "expression": "libs.plugins.kotlin.serialization",
+                            "structure": {
+                                "type": "access",
+                                "name": "serialization",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "kotlin",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "plugins",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -50,7 +67,8 @@
                 "startColumn": 1,
                 "endLine": 4,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "kotlin",
@@ -70,7 +88,23 @@
                         "startColumn": 5,
                         "endLine": 9,
                         "endColumn": 6
-                    }
+                    },
+                    "assignedValues": {
+                        "namespace": {
+                            "value": {
+                                "name": null,
+                                "literal": "sample.tasktide.core.model",
+                                "expression": "\"sample.tasktide.core.model\""
+                            },
+                            "range": {
+                                "startLine": 8,
+                                "startColumn": 9,
+                                "endLine": 8,
+                                "endColumn": 49
+                            }
+                        }
+                    },
+                    "hasLambda": true
                 },
                 {
                     "name": "sourceSets",
@@ -89,7 +123,24 @@
                                         {
                                             "name": null,
                                             "literal": null,
-                                            "expression": "libs.kotlinx.coroutines.core"
+                                            "expression": "libs.kotlinx.coroutines.core",
+                                            "structure": {
+                                                "type": "access",
+                                                "name": "core",
+                                                "receiver": {
+                                                    "type": "access",
+                                                    "name": "coroutines",
+                                                    "receiver": {
+                                                        "type": "access",
+                                                        "name": "kotlinx",
+                                                        "receiver": {
+                                                            "type": "access",
+                                                            "name": "libs",
+                                                            "receiver": null
+                                                        }
+                                                    }
+                                                }
+                                            }
                                         }
                                     ],
                                     "body": [],
@@ -108,7 +159,24 @@
                                         {
                                             "name": null,
                                             "literal": null,
-                                            "expression": "libs.kotlinx.serialization.json"
+                                            "expression": "libs.kotlinx.serialization.json",
+                                            "structure": {
+                                                "type": "access",
+                                                "name": "json",
+                                                "receiver": {
+                                                    "type": "access",
+                                                    "name": "serialization",
+                                                    "receiver": {
+                                                        "type": "access",
+                                                        "name": "kotlinx",
+                                                        "receiver": {
+                                                            "type": "access",
+                                                            "name": "libs",
+                                                            "receiver": null
+                                                        }
+                                                    }
+                                                }
+                                            }
                                         }
                                     ],
                                     "body": [],
@@ -127,7 +195,8 @@
                                 "startColumn": 9,
                                 "endLine": 15,
                                 "endColumn": 10
-                            }
+                            },
+                            "hasLambda": true
                         }
                     ],
                     "assignments": {},
@@ -136,7 +205,8 @@
                         "startColumn": 5,
                         "endLine": 16,
                         "endColumn": 6
-                    }
+                    },
+                    "hasLambda": true
                 }
             ],
             "assignments": {},
@@ -145,7 +215,8 @@
                 "startColumn": 1,
                 "endLine": 17,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         }
     ]
 }

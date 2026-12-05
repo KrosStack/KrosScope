@@ -1,6 +1,7 @@
 package io.github.krosstack.kscope.analyzer.kotlin.worker.declare
 
 import com.intellij.psi.PsiFile
+import io.github.krosstack.kscope.analyzer.kotlin.worker.Sha256
 import io.github.krosstack.kscope.analyzer.kotlin.worker.aa.OwnedFile
 import io.github.krosstack.kscope.analyzer.kotlin.worker.aa.ScriptParser
 import io.github.krosstack.kscope.analyzer.kotlin.worker.aa.SourceSetFiles
@@ -15,8 +16,8 @@ import java.nio.file.Path
 
 /**
  * Parses the files of the source sets that ask for facts, without a session. A file that two source sets of a module
- * both list belongs to the first, as in a session; a file that is missing or is neither Kotlin nor Java is reported
- * as missing.
+ * both list belongs to the first, as in a session; a file that is missing, is neither Kotlin nor Java, or no longer
+ * has the content that its hash names is reported as missing.
  */
 internal class SyntaxSourceReader(private val parser: ScriptParser) {
     fun sourceSetsOf(modules: List<WorkerModule>): Sequence<SourceSetFiles> = modules.asSequence().flatMap { module ->
@@ -29,11 +30,11 @@ internal class SyntaxSourceReader(private val parser: ScriptParser) {
         sourceSet: WorkerSourceSet,
         claimed: MutableSet<Path>,
     ): SourceSetFiles? {
-        val (present, missing) = sourceSet.files.partition { pathOf(it) != null }
-        val owned = present.filter { claimed.add(checkNotNull(pathOf(it))) }
+        val (present, missing) = sourceSet.files.map { it to pathOf(it) }.partition { it.second != null }
+        val owned = present.filter { claimed.add(checkNotNull(it.second)) }.map { it.first }
         if (!sourceSet.emitFactsFor) return null
         val parsed = owned.map { file -> file to parse(file) }
-        val unreadable = missing + parsed.filter { it.second == null }.map { it.first }
+        val unreadable = missing.map { it.first } + parsed.filter { it.second == null }.map { it.first }
         val files = parsed.mapNotNull { (file, psi) ->
             psi?.let { OwnedFile(it, ownerOf(module, sourceSet, file), file) }
         }
@@ -41,13 +42,14 @@ internal class SyntaxSourceReader(private val parser: ScriptParser) {
     }
 
     private fun parse(file: WorkerFile): PsiFile? {
-        val text = pathOf(file)?.let(::textOf) ?: return null
+        val bytes = pathOf(file)?.let(::bytesOf)?.takeIf { Sha256.hex(it) == file.contentHash.value } ?: return null
+        val text = String(bytes, Charsets.UTF_8)
         val name = Path.of(file.absolutePath).fileName.toString()
         return if (name.lowercase().endsWith(".java")) parser.parseJava(name, text) else parser.parse(name, text)
     }
 
-    private fun textOf(path: Path): String? = try {
-        String(Files.readAllBytes(path), Charsets.UTF_8)
+    private fun bytesOf(path: Path): ByteArray? = try {
+        Files.readAllBytes(path)
     } catch (_: IOException) {
         null
     }

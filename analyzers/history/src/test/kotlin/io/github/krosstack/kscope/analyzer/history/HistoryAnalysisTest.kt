@@ -8,8 +8,8 @@ class HistoryAnalysisTest {
 
     @Test
     fun `the log is read into commits with their author and files`() {
-        val output = "\u001Eaaa\u001Falice@example.invalid\n\nA.kt\nsrc/B.kt\n" +
-            "\u001Ebbb\u001Fbob@example.invalid\n\nA.kt\n"
+        val output = "\u0000\u001Eaaa\u001Falice@example.invalid\u0000\nA.kt\u0000src/B.kt\u0000" +
+            "\u0000\u001Ebbb\u001Fbob@example.invalid\u0000\nA.kt\u0000"
         val commits = CommitLog.parse(output)
         assertEquals(listOf("alice@example.invalid", "bob@example.invalid"), commits.map { it.author })
         assertEquals(listOf(listOf("A.kt", "src/B.kt"), listOf("A.kt")), commits.map { it.files })
@@ -18,13 +18,14 @@ class HistoryAnalysisTest {
     @Test
     fun `an empty log and a commit without files are read`() {
         assertEquals(emptyList(), CommitLog.parse(""))
-        assertEquals(listOf(emptyList()), CommitLog.parse("\u001Eaaa\u001Fa@example.invalid\n\n").map { it.files })
+        val commits = CommitLog.parse("\u0000\u001Eaaa\u001Fa@example.invalid\u0000")
+        assertEquals(listOf(emptyList()), commits.map { it.files })
     }
 
     @Test
     fun `file names with spaces and non ascii letters survive`() {
-        val commits = CommitLog.parse("\u001Eaaa\u001Fa@x\n\nmy file.kt\nüber/日本.kt\n")
-        assertEquals(listOf("my file.kt", "über/日本.kt"), commits.single().files)
+        val commits = CommitLog.parse("\u0000\u001Eaaa\u001Fa@x\u0000\nmy file.kt\u0000\u00fcber/\u65e5\u672c.kt\u0000")
+        assertEquals(listOf("my file.kt", "\u00fcber/\u65e5\u672c.kt"), commits.single().files)
     }
 
     @Test
