@@ -30,7 +30,9 @@ jobs:
   publish:
     name: publish ${{ inputs.tag || github.ref_name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # This job runs the static checks and the tests one after the other. For 0.2.0 that took more than 90
+    # minutes on a runner, where the tests alone take about 65.
+    timeout-minutes: 180
     env:
       REQUESTED: ${{ inputs.tag || github.ref_name }}
     steps:
