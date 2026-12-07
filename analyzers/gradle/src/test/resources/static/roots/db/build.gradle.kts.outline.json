@@ -50,7 +50,8 @@
                 "startColumn": 1,
                 "endLine": 4,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "android",
@@ -66,7 +67,41 @@
                 "startColumn": 1,
                 "endLine": 9,
                 "endColumn": 2
-            }
+            },
+            "assignedValues": {
+                "namespace": {
+                    "value": {
+                        "name": null,
+                        "literal": "sample.db",
+                        "expression": "\"sample.db\""
+                    },
+                    "range": {
+                        "startLine": 7,
+                        "startColumn": 5,
+                        "endLine": 7,
+                        "endColumn": 28
+                    }
+                },
+                "compileSdk": {
+                    "value": {
+                        "name": null,
+                        "literal": "36",
+                        "expression": "36",
+                        "structure": {
+                            "type": "literal",
+                            "value": "36",
+                            "kind": "NUMBER"
+                        }
+                    },
+                    "range": {
+                        "startLine": 8,
+                        "startColumn": 5,
+                        "endLine": 8,
+                        "endColumn": 20
+                    }
+                }
+            },
+            "hasLambda": true
         },
         {
             "name": "sqldelight",
@@ -115,7 +150,8 @@
                                 "startColumn": 9,
                                 "endLine": 15,
                                 "endColumn": 10
-                            }
+                            },
+                            "hasLambda": true
                         }
                     ],
                     "assignments": {},
@@ -124,7 +160,8 @@
                         "startColumn": 5,
                         "endLine": 16,
                         "endColumn": 6
-                    }
+                    },
+                    "hasLambda": true
                 }
             ],
             "assignments": {},
@@ -133,7 +170,8 @@
                 "startColumn": 1,
                 "endLine": 17,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         }
     ]
 }

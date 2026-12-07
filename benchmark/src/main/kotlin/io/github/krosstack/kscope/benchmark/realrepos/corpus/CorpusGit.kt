@@ -1,5 +1,6 @@
 package io.github.krosstack.kscope.benchmark.realrepos.corpus
 
+import io.github.krosstack.kscope.benchmark.agent.launch.ExecutableLocator
 import io.github.krosstack.kscope.benchmark.git.RepositorySelection
 import java.io.IOException
 import java.nio.file.Files
@@ -45,7 +46,8 @@ internal class CorpusGit(private val checkout: Path, private val environment: Ma
                 "git", "--no-optional-locks", "-c", "core.quotePath=false", "-c", "i18n.logOutputEncoding=UTF-8",
                 "-c", "log.showSignature=false", "-c", "color.ui=false",
             ) + arguments
-            val builder = ProcessBuilder(command).directory(checkout.toFile()).redirectErrorStream(true)
+            val builder = ProcessBuilder(ExecutableLocator.command(command)).directory(checkout.toFile())
+                .redirectErrorStream(true)
                 .redirectOutput(output.toFile())
             RepositorySelection.applyTo(builder, environment)
             val process = builder.start()

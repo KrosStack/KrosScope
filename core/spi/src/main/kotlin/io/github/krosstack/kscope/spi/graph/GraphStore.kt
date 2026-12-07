@@ -16,6 +16,7 @@ public data class StoredUnit(
 
 public interface GraphStore :
     GraphReader,
+    UnitErrors,
     AutoCloseable {
     public fun units(): List<StoredUnit>
 

@@ -1,5 +1,6 @@
 package io.github.krosstack.kscope.analyzer.gradle.statics.convention
 
+import io.github.krosstack.kscope.spi.worker.ScriptArgument
 import io.github.krosstack.kscope.spi.worker.ScriptCall
 
 private const val THIS = "this"
@@ -11,11 +12,13 @@ private const val THIS = "this"
 internal class Env private constructor(
     val current: Scope?,
     private val scopes: Map<String, Scope>,
-    private val values: Map<String, String>,
+    private val values: Map<String, ScriptArgument>,
 ) {
     fun within(scope: Scope?): Env = Env(scope, scopes, values)
 
-    fun valueOf(name: String): String? = values[name]
+    fun valueOf(name: String): String? = values[name]?.expression
+
+    fun argumentOf(name: String): ScriptArgument? = values[name]
 
     fun scopeOf(expression: String): Scope? {
         val text = expression.trim()
@@ -32,20 +35,27 @@ internal class Env private constructor(
      */
     fun declare(binding: ScriptCall, valuesFrom: Env = this): Env {
         val name = binding.arguments.firstOrNull()?.literal
-        val value = binding.arguments.getOrNull(1)?.expression
+        val argument = binding.arguments.getOrNull(1)
+        val value = argument?.expression
         val scope = ExtensionScopes.ofType(binding.typeArguments.firstOrNull())
             ?: value?.let(valuesFrom::scopeOf)
         return when (name) {
             null -> this
+
             THIS -> within(scope)
-            else -> Env(current, scopes + scopeEntry(name, scope), values + valueEntry(name, value))
+
+            else -> Env(
+                current,
+                scopes + scopeEntry(name, scope),
+                values + valueEntry(name, argument?.let { valuesFrom.argumentOf(it.expression) ?: it }),
+            )
         }
     }
 
     private fun scopeEntry(name: String, scope: Scope?): Map<String, Scope> =
         if (scope == null) emptyMap() else mapOf(name to scope)
 
-    private fun valueEntry(name: String, value: String?): Map<String, String> =
+    private fun valueEntry(name: String, value: ScriptArgument?): Map<String, ScriptArgument> =
         if (value == null) emptyMap() else mapOf(name to value)
 
     companion object {

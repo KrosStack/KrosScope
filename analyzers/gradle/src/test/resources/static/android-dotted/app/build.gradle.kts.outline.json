@@ -31,7 +31,8 @@
                 "startColumn": 1,
                 "endLine": 3,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "android",
@@ -51,9 +52,9 @@
                     "body": [],
                     "assignments": {},
                     "range": {
-                        "startLine": 10,
+                        "startLine": 11,
                         "startColumn": 5,
-                        "endLine": 10,
+                        "endLine": 11,
                         "endColumn": 31
                     }
                 },
@@ -70,9 +71,9 @@
                     "body": [],
                     "assignments": {},
                     "range": {
-                        "startLine": 11,
+                        "startLine": 12,
                         "startColumn": 5,
-                        "endLine": 11,
+                        "endLine": 12,
                         "endColumn": 32
                     }
                 }
@@ -86,9 +87,79 @@
             "range": {
                 "startLine": 5,
                 "startColumn": 1,
-                "endLine": 12,
+                "endLine": 13,
                 "endColumn": 2
-            }
+            },
+            "assignedValues": {
+                "namespace": {
+                    "value": {
+                        "name": null,
+                        "literal": "sample.dotted",
+                        "expression": "\"sample.dotted\""
+                    },
+                    "range": {
+                        "startLine": 6,
+                        "startColumn": 5,
+                        "endLine": 6,
+                        "endColumn": 32
+                    }
+                },
+                "buildFeatures.viewBinding": {
+                    "value": {
+                        "name": null,
+                        "literal": "true",
+                        "expression": "true",
+                        "structure": {
+                            "type": "literal",
+                            "value": "true",
+                            "kind": "BOOLEAN"
+                        }
+                    },
+                    "range": {
+                        "startLine": 7,
+                        "startColumn": 5,
+                        "endLine": 7,
+                        "endColumn": 37
+                    }
+                },
+                "buildFeatures.buildConfig": {
+                    "value": {
+                        "name": null,
+                        "literal": "true",
+                        "expression": "true",
+                        "structure": {
+                            "type": "literal",
+                            "value": "true",
+                            "kind": "BOOLEAN"
+                        }
+                    },
+                    "range": {
+                        "startLine": 8,
+                        "startColumn": 5,
+                        "endLine": 8,
+                        "endColumn": 37
+                    }
+                },
+                "buildFeatures.compose": {
+                    "value": {
+                        "name": null,
+                        "literal": "false",
+                        "expression": "false",
+                        "structure": {
+                            "type": "literal",
+                            "value": "false",
+                            "kind": "BOOLEAN"
+                        }
+                    },
+                    "range": {
+                        "startLine": 9,
+                        "startColumn": 5,
+                        "endLine": 9,
+                        "endColumn": 34
+                    }
+                }
+            },
+            "hasLambda": true
         }
     ]
 }

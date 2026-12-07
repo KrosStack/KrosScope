@@ -31,7 +31,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.kotlin.parcelize"
+                            "expression": "libs.plugins.kotlin.parcelize",
+                            "structure": {
+                                "type": "access",
+                                "name": "parcelize",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "kotlin",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "plugins",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -50,7 +67,8 @@
                 "startColumn": 1,
                 "endLine": 4,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "android",
@@ -70,7 +88,28 @@
                         "startColumn": 5,
                         "endLine": 11,
                         "endColumn": 6
-                    }
+                    },
+                    "assignedValues": {
+                        "aidl": {
+                            "value": {
+                                "name": null,
+                                "literal": "true",
+                                "expression": "true",
+                                "structure": {
+                                    "type": "literal",
+                                    "value": "true",
+                                    "kind": "BOOLEAN"
+                                }
+                            },
+                            "range": {
+                                "startLine": 10,
+                                "startColumn": 9,
+                                "endLine": 10,
+                                "endColumn": 20
+                            }
+                        }
+                    },
+                    "hasLambda": true
                 }
             ],
             "assignments": {
@@ -81,7 +120,23 @@
                 "startColumn": 1,
                 "endLine": 12,
                 "endColumn": 2
-            }
+            },
+            "assignedValues": {
+                "namespace": {
+                    "value": {
+                        "name": null,
+                        "literal": "sample.tasktide.sync.service",
+                        "expression": "\"sample.tasktide.sync.service\""
+                    },
+                    "range": {
+                        "startLine": 7,
+                        "startColumn": 5,
+                        "endLine": 7,
+                        "endColumn": 47
+                    }
+                }
+            },
+            "hasLambda": true
         },
         {
             "name": "dependencies",
@@ -95,7 +150,30 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "project(\":core:model\")"
+                            "expression": "project(\":core:model\")",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "project",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": ":core:model",
+                                            "expression": "\":core:model\""
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 15,
+                                        "startColumn": 9,
+                                        "endLine": 15,
+                                        "endColumn": 31
+                                    }
+                                },
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -114,7 +192,30 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "project(\":sync:engine\")"
+                            "expression": "project(\":sync:engine\")",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "project",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": ":sync:engine",
+                                            "expression": "\":sync:engine\""
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 16,
+                                        "startColumn": 9,
+                                        "endLine": 16,
+                                        "endColumn": 32
+                                    }
+                                },
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -133,7 +234,8 @@
                 "startColumn": 1,
                 "endLine": 17,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         }
     ]
 }

@@ -151,4 +151,88 @@ class SingleBehavingTypeSharedPrivateTest {
 
         assertEquals(1, findings.size)
     }
+
+    @Test
+    fun `members that shadow a private top-level function are not a shared reference`() {
+        val findings = findingsIn(
+            """
+            class Alpha {
+                fun quote() = "a"
+                fun first() = quote()
+            }
+
+            class Beta {
+                fun quote() = "b"
+                fun first() = quote()
+            }
+
+            private fun quote() = "c"
+            """,
+        )
+
+        assertEquals(1, findings.size)
+    }
+
+    @Test
+    fun `members that differ in shape from a shared private function do not hide its use`() {
+        val findings = findingsIn(
+            """
+            class Alpha {
+                fun quote() = quote(1)
+                fun second() = Unit
+            }
+
+            class Beta {
+                fun quote() = quote(2)
+                fun second() = Unit
+            }
+
+            private fun quote(count: Int) = count
+            """,
+        )
+
+        assertTrue(findings.isEmpty())
+    }
+
+    @Test
+    fun `members that accept the arity but not the argument types do not hide the use of a private function`() {
+        val findings = findingsIn(
+            """
+            class Alpha {
+                fun quote(count: Int) = count
+                fun first() = quote("a")
+            }
+
+            class Beta {
+                fun quote(count: Int) = count
+                fun first() = quote("b")
+            }
+
+            private fun quote(text: String) = text
+            """,
+        )
+
+        assertTrue(findings.isEmpty())
+    }
+
+    @Test
+    fun `members that accept the literal argument still shadow a private function`() {
+        val findings = findingsIn(
+            """
+            class Alpha {
+                fun quote(count: Int) = count
+                fun first() = quote(1)
+            }
+
+            class Beta {
+                fun quote(count: Int) = count
+                fun first() = quote(2)
+            }
+
+            private fun quote(text: String) = text
+            """,
+        )
+
+        assertEquals(1, findings.size)
+    }
 }

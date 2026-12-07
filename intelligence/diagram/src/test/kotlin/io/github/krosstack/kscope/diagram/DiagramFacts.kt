@@ -17,34 +17,38 @@ import io.github.krosstack.kscope.model.Repository
 import io.github.krosstack.kscope.model.RepositoryId
 import io.github.krosstack.kscope.model.Resolution
 import io.github.krosstack.kscope.model.Scope
+import io.github.krosstack.kscope.model.SourceSet
 import io.github.krosstack.kscope.model.SymbolId
 import io.github.krosstack.kscope.spi.graph.WorkspaceStructure
 
-internal class DiagramFacts(private val order: Int) {
-    private val repos = listOf("alpha", "beta").map { Repository(RepositoryId(it), it, null, null) }
-    private val roots = repos.map {
+internal class DiagramFacts(private val order: Int = 0) {
+    val repos = listOf("alpha", "beta").map { Repository(RepositoryId(it), it, null, null) }.toMutableList()
+    val roots = repos.map {
         BuildRoot(
             BuildRootId("${it.id.value}//"),
             it.id,
             RepoPath(""),
             BuildSystem.GRADLE,
         )
-    }
-    private val modules = (0 until 10).map { index ->
+    }.toMutableList()
+    val modules = (0 until 10).map { index ->
         val root = roots[index / 5]
         val path = ":module$index"
         Module(
             ModuleId("${root.id.value}$path"), root.id, path, RepoPath("module$index"), emptyList(), emptySet(),
             null, EvidenceClass.BUILD_MODEL, Certainty.EXACT,
         )
-    }
-    private val links: List<Relationship> = listOf(
+    }.toMutableList()
+    val sourceSets = mutableListOf<SourceSet>()
+    val links: MutableList<Relationship> = mutableListOf(
         link(0, 1), link(1, 0), link(0, 1, DrawnState.HEURISTIC, evidence = EvidenceClass.CONVENTION),
         link(1, 2, DrawnState.PROBABLE), link(2, 3, DrawnState.HEURISTIC),
+        link(0, 3),
+        link(0, 4).copy(attributes = mapOf("configuration" to "testImplementation")),
         link(3, 4, DrawnState.UNRESOLVED), link(4, 5, DrawnState.NOT_ANALYSED),
         link(0, 5, subKind = "maven-coordinates"),
         link(1, 6, subKind = "jvm-library", evidence = EvidenceClass.CONTENT),
-        link(2, 7, DrawnState.PROBABLE, "native-library"),
+        link(2, 7, DrawnState.PROBABLE, "maven-coordinates"),
         link(3, 8, DrawnState.HEURISTIC, "web-bundle"),
         link(4, 9, subKind = "generator-input"),
         link(5, 0, DrawnState.PROBABLE, "openapi-route").copy(
@@ -62,16 +66,32 @@ internal class DiagramFacts(private val order: Int) {
 
     val facts: List<Relationship> get() = reorder(links)
 
+    fun addModule(path: String, repository: Int = 0, buildRoot: Int = repository): Int {
+        val root = roots[buildRoot]
+        val index = modules.size
+        modules += Module(
+            ModuleId("${root.id.value}$path"), root.id, path, RepoPath("module$index"), emptyList(), emptySet(),
+            null, EvidenceClass.BUILD_MODEL, Certainty.EXACT,
+        )
+        return index
+    }
+
+    fun clear() {
+        modules.clear()
+        links.clear()
+        sourceSets.clear()
+    }
+
     fun structure(): WorkspaceStructure = WorkspaceStructure(
-        reorder(repos),
-        reorder(roots),
-        reorder(modules),
-        emptyList(),
-        emptyList(),
-        emptyList(),
+        repositories = reorder(repos),
+        buildRoots = reorder(roots),
+        modules = reorder(modules),
+        targets = emptyList(),
+        variants = emptyList(),
+        sourceSets = reorder(sourceSets),
     )
 
-    private fun link(
+    fun link(
         from: Int,
         to: Int,
         state: DrawnState = DrawnState.EXACT,

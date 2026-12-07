@@ -5,8 +5,8 @@ internal class LiveLine(private val screen: ProgressScreen) {
     private var width = 0
 
     fun show(text: String) {
-        val room = screen.columns - 1
-        val line = if (text.length <= room) text else text.take(room - ELLIPSIS.length) + ELLIPSIS
+        val room = (screen.columns - 1).coerceAtLeast(0)
+        val line = if (text.length <= room) text else text.take((room - ELLIPSIS.length).coerceAtLeast(0)) + ELLIPSIS
         screen.write("\r" + line.padEnd(width))
         width = line.length
     }

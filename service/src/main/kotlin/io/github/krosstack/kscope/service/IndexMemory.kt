@@ -88,14 +88,20 @@ internal class IndexMemory(
      */
     fun refresh(): Boolean {
         val known = observedStore
-        if (known == null) {
+        return if (known == null) {
             levelMemory.forget()
-            return false
-        }
-        return when {
-            fileIdentity(indexFile) != observedFile -> release()
-            engine.graph() !== known -> false
-            else -> committedElsewhere()
+            val hasIndex = engine.hasIndexedFiles()
+            if (hasIndex) {
+                observed(engine.graph())
+                forget()
+            }
+            hasIndex
+        } else {
+            when {
+                fileIdentity(indexFile) != observedFile -> release()
+                engine.graph() !== known -> false
+                else -> committedElsewhere()
+            }
         }
     }
 
@@ -127,8 +133,11 @@ internal class IndexMemory(
 
     // Opening the store replaces an index of another schema version, which only a scan may do, so until the store is
     // open the index is looked into without opening it.
-    private fun hasIndex(): Boolean =
-        Files.isRegularFile(indexFile) && (observedStore != null || engine.hasIndexedFiles())
+    private fun hasIndex(): Boolean {
+        if (!Files.isRegularFile(indexFile)) return false
+        if (!indexed) indexed = engine.hasIndexedFiles()
+        return indexed
+    }
 }
 
 private fun fileIdentity(file: Path): Any? = try {

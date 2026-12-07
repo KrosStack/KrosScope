@@ -1,9 +1,7 @@
 package io.github.krosstack.kscope.analyzer.gradle.tooling
 
-import io.github.krosstack.kscope.analyzer.gradle.ArtifactTypes
 import io.github.krosstack.kscope.analyzer.gradle.SUPPORTED_SCHEMA
 import io.github.krosstack.kscope.model.Artifact
-import io.github.krosstack.kscope.model.ArtifactCategory
 import io.github.krosstack.kscope.model.ProducerRef
 import io.github.krosstack.kscope.model.RepositoryId
 import java.nio.file.Files
@@ -12,10 +10,9 @@ import java.security.MessageDigest
 import java.util.HexFormat
 
 /**
- * Fingerprints everything that can change the fetched model: settings and build scripts, property files, version
- * catalogs, the sources of included builds and `buildSrc`, the layout of the directories, the wrapper, the Java
- * runtime, the plugin that is injected and the schema it speaks. The repository and the location of its checkout
- * are part of it as well, because the fetched documents hold absolute paths of that checkout.
+ * Fingerprints the inventoried file paths and contents, the wrapper, the Java runtime, the plugin that is injected
+ * and the schema it speaks. The repository and the location of its checkout are part of it as well, because the
+ * fetched documents hold absolute paths of that checkout.
  */
 internal class BuildInputs(
     private val repository: RepositoryId,
@@ -24,25 +21,12 @@ internal class BuildInputs(
     private val gradleJavaHome: Path? = null,
 ) {
     fun fingerprint(producer: ProducerRef, artifacts: List<Artifact>, assets: PluginAssets): String {
-        val nestedBuilds = artifacts.filter { it.type.id == ArtifactTypes.GRADLE_SETTINGS }
-            .map { parentOf(it.ref.path.value) }
-            .filter { it.isNotEmpty() }
-        val buildInputs = artifacts.filter { affectsModel(it, nestedBuilds) }.sortedBy { it.ref.path.value }
-        val layout = artifacts.map { parentOf(it.ref.path.value) }.distinct().sorted()
+        val buildInputs = artifacts.sortedBy { it.ref.path.value }
         val parts = listOf(producer.id, producer.version, SCHEMA.toString(), assets.hash, runtime()) +
             listOf(repository.value, checkoutLocation()) +
             buildInputs.flatMap { listOf(it.ref.path.value, it.contentHash.value) } +
-            layout +
             environmentFiles().flatMap { (name, content) -> listOf(name, content) }
         return digest(parts)
-    }
-
-    private fun affectsModel(artifact: Artifact, nestedBuilds: List<String>): Boolean {
-        val path = artifact.ref.path.value
-        return artifact.type.category == ArtifactCategory.BUILD ||
-            artifact.type.id == ArtifactTypes.KOTLIN_SCRIPT ||
-            path.startsWith("$BUILD_SRC/") ||
-            nestedBuilds.any { path.startsWith("$it/") }
     }
 
     private fun environmentFiles(): List<Pair<String, String>> = listOf(
@@ -61,8 +45,6 @@ internal class BuildInputs(
 
     private fun checkoutLocation(): String = workspaceRoot.toAbsolutePath().normalize().toString()
 
-    private fun parentOf(path: String): String = path.substringBeforeLast('/', "")
-
     private fun digest(parts: List<String>): String {
         val digest = MessageDigest.getInstance("SHA-256")
         parts.forEach { part ->
@@ -76,7 +58,6 @@ internal class BuildInputs(
 
     private companion object {
         const val SCHEMA = SUPPORTED_SCHEMA
-        const val BUILD_SRC = "buildSrc"
         const val RELEASE_FILE = "release"
         const val SEPARATOR: Byte = 0
     }

@@ -18,7 +18,7 @@ class NarrowedSharedNameTest {
         parseJson(json).getValue("candidates").jsonArray.map { it.jsonPrimitive.content }
 
     @Test
-    fun `a simple name declared twice inside and once outside is ambiguous between the two inside`() =
+    fun `a simple name declared twice inside and once outside is ambiguous between the two inside`() {
         inSharedNameRepositories { workspace ->
             val text = workspace.application(listOf("symbol", "Twin"))
             val json = workspace.application(listOf("symbol", "Twin", "--format", "json"))
@@ -28,6 +28,8 @@ class NarrowedSharedNameTest {
             assertEquals(ExitCodes.USAGE, text.statusCode, text.output)
             assertEquals(ExitCodes.USAGE, json.statusCode, json.output)
             assertTrue(text.stdout.contains("2 declarations match"), text.stdout)
+            assertEquals(2, text.stdout.lineSequence().count { it.contains("application/lib/src/main/kotlin/") })
+            assertFalse(text.stdout.contains("kscope gradle "), text.stdout)
             assertTrue(text.stderr.startsWith(workspace.narrowedLine("application")), text.stderr)
             assertEquals("application", fields.getValue("narrowedTo").jsonPrimitive.content)
             assertEquals(2, candidates(json.stdout).size, json.stdout)
@@ -35,9 +37,10 @@ class NarrowedSharedNameTest {
             assertTrue(candidates(everywhere.stdout).containsAll(candidates(json.stdout)))
             assertNull(fields["widenedFrom"])
         }
+    }
 
     @Test
-    fun `a simple name declared once inside and once outside is the one inside`() =
+    fun `a simple name declared once inside and once outside is the one inside`() {
         inSharedNameRepositories { workspace ->
             val text = workspace.application(listOf("symbol", "Shared"))
             val json = workspace.application(listOf("symbol", "Shared", "--format", "json"))
@@ -51,9 +54,10 @@ class NarrowedSharedNameTest {
             assertEquals("application", fields.getValue("narrowedTo").jsonPrimitive.content)
             assertFalse(json.stdout.contains("library/"), json.stdout)
         }
+    }
 
     @Test
-    fun `an identity of the repository is not narrowed and a stated workspace lists every declaration`() =
+    fun `an identity of the repository is not narrowed and a stated workspace lists every declaration`() {
         inSharedNameRepositories { workspace ->
             val everywhere = candidates(
                 workspace.stated(listOf("symbol", "Twin", "--format", "json", "--quiet")).stdout,
@@ -64,4 +68,5 @@ class NarrowedSharedNameTest {
             assertEquals(3, everywhere.size)
             assertFalse(other.stdout.contains("\"candidates\""), other.stdout)
         }
+    }
 }

@@ -1,6 +1,9 @@
 package io.github.krosstack.kscope.cli.text
 
+import io.github.krosstack.kscope.cli.text.card.UnitCard
+import io.github.krosstack.kscope.cli.text.card.UnitLink
 import io.github.krosstack.kscope.cli.text.format.Column
+import io.github.krosstack.kscope.cli.text.format.CommandArgument
 import io.github.krosstack.kscope.cli.text.format.DetailLevel
 import io.github.krosstack.kscope.cli.text.format.Fit
 import io.github.krosstack.kscope.cli.text.format.Format
@@ -45,7 +48,7 @@ internal object UnitCardText {
         tests(card, context, document)
         document.section("Impact", Section.IMPACT).line("  ${card.impact}")
         alternatives(card, context, document)
-        val pick = card.pick
+        val pick = CommandArgument.of(card.pick)
         return document.section(null, Section.NEXT).note(
             "Next: kscope impact $pick lists everything a change affects, nearest first; " +
                 "kscope related $pick shows the closest files.",
@@ -102,11 +105,11 @@ internal object UnitCardText {
     private fun alternatives(card: UnitCard, context: TextContext, document: TextDocument) {
         if (card.alternatives.isEmpty()) return
         val shown = card.alternatives.take(context.detail.rows(ROWS))
-        val table = Table(listOf(Column("symbol"), Column("kind"), Column("where", fit = Fit.PATH)))
-        shown.forEach { table.row(it.symbol, it.kind, it.where) }
+        val table = Table(listOf(Column("symbol"), Column("kind"), Column("pass this to choose it")))
+        shown.forEach { table.row(it.symbol, it.kind, it.value) }
         document.section("Other declarations with this name (${card.alternatives.size})", Section.ALTERNATIVES)
             .table(table).more(card.alternatives.size - shown.size, MORE)
-            .note("Pass one of these locations to choose it: kscope analyze <where>.")
+            .note("Pass one of these values to choose it: kscope analyze <value>.")
     }
 
     private const val QUERY_WIDTH = 60

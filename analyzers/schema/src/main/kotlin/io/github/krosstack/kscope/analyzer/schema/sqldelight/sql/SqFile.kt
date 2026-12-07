@@ -22,16 +22,46 @@ internal class SqStatement(
     private companion object {
         private val createTable = Regex("""^create\s+(?:temp(?:orary)?\s+)?table\b""", RegexOption.IGNORE_CASE)
         private val keyword = Regex("""^\w+""")
+        private const val COMMON_TABLE_NAME = """(?:"(?:[^"]|"")*"|`[^`]*`|'[^']*'|[^\s,]+)"""
+        private val commonTables = Regex(
+            """^\s*with\s+(?:recursive\s+)?(?:$COMMON_TABLE_NAME\s+as\s+(?:not\s+)?(?:materialized\s+)?,?\s*)*""",
+            RegexOption.IGNORE_CASE,
+        )
 
         fun kindOf(text: String): SqKind = when {
             createTable.containsMatchIn(text) -> SqKind.CREATE_TABLE
+            else -> kindOfKeyword(keyword.find(text)?.value?.uppercase(), text)
+        }
 
-            else -> when (keyword.find(text)?.value?.uppercase()) {
-                "SELECT", "WITH", "VALUES" -> SqKind.SELECT
-                "INSERT", "REPLACE" -> SqKind.INSERT
-                "UPDATE" -> SqKind.UPDATE
-                "DELETE" -> SqKind.DELETE
-                else -> SqKind.OTHER
+        private fun kindOfKeyword(first: String?, text: String): SqKind = when (first) {
+            "SELECT", "VALUES" -> SqKind.SELECT
+            "WITH" -> kindAfterCommonTables(text)
+            "INSERT", "REPLACE" -> SqKind.INSERT
+            "UPDATE" -> SqKind.UPDATE
+            "DELETE" -> SqKind.DELETE
+            else -> SqKind.OTHER
+        }
+
+        private fun withoutNested(text: String): String {
+            val outer = StringBuilder(text)
+            var resumeAt = 0
+            for ((offset, character) in SqlText.codeCharacters(text)) {
+                if (character != '(' || offset < resumeAt) continue
+                val closing = SqlText.closingParenthesis(text, offset) ?: text.lastIndex
+                for (index in offset..closing) outer.setCharAt(index, ' ')
+                resumeAt = closing + 1
+            }
+            return outer.toString()
+        }
+
+        private fun kindAfterCommonTables(text: String): SqKind {
+            val outer = withoutNested(text)
+            val rest = commonTables.find(outer)?.let { outer.substring(it.range.last + 1) }.orEmpty()
+            val statement = keyword.find(rest)?.value?.uppercase()
+            return when (statement) {
+                null -> SqKind.SELECT
+                "WITH" -> SqKind.OTHER
+                else -> kindOfKeyword(statement, text)
             }
         }
     }

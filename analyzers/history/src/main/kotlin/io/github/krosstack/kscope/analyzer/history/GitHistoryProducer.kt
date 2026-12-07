@@ -26,7 +26,7 @@ import java.nio.file.Path
  */
 internal class GitHistoryProducer(private val git: GitProcess = GitProcess()) : FactProducer {
     override val descriptor = ProducerDescriptor(
-        producer = ProducerRef("kscope.history.git", "1"),
+        producer = ProducerRef("kscope.history.git", "3"),
         consumes = emptySet(),
         capabilities = emptySet(),
         granularity = OwnershipKind.REPOSITORY,
@@ -43,9 +43,9 @@ internal class GitHistoryProducer(private val git: GitProcess = GitProcess()) : 
     }
 
     private fun factsOf(unit: AnalysisUnit, checkout: RepositoryCheckout): List<Fact> {
-        if (checkout.repository.headRevision == null) return listOf(unavailable("there is no commit"))
-        return when (val log = readLog(checkout.root)) {
-            is LogOutcome.Unavailable -> listOf(unavailable(log.reason))
+        val revision = checkout.repository.headRevision ?: return listOf(unavailable("there is no commit"))
+        return when (val log = readLog(checkout.root, revision)) {
+            is LogOutcome.Unavailable -> listOf(unavailable(log.reason, log.severity))
             is LogOutcome.Read -> HistoryFacts(unit.artifacts).of(summaryOf(log, unit.artifacts))
         }
     }
@@ -55,26 +55,34 @@ internal class GitHistoryProducer(private val git: GitProcess = GitProcess()) : 
         return HistoryAnalysis.summarize(log.commits.map { it.within(log.prefix) }, inventory)
     }
 
-    private fun readLog(root: Path): LogOutcome = when (val located = locate(root)) {
-        is Located.Failed -> LogOutcome.Unavailable(located.reason)
-        is Located.At -> logAt(root, located.prefix)
+    private fun readLog(root: Path, revision: String): LogOutcome = when (val located = locate(root)) {
+        is Located.Failed -> LogOutcome.Unavailable(located.reason, located.severity)
+        is Located.At -> logAt(root, revision, located.prefix)
     }
 
     private fun locate(root: Path): Located = when (val result = git.run(root, PREFIX_ARGUMENTS)) {
-        is GitResult.Incomplete -> Located.Failed(result.reason)
+        is GitResult.Incomplete -> Located.Failed(result.reason, DiagnosticSeverity.ERROR)
         is GitResult.Completed -> locationFrom(result)
     }
 
-    private fun locationFrom(result: GitResult.Completed): Located =
-        if (result.exitCode == 0) Located.At(result.output.trim()) else Located.Failed(NOT_A_WORK_TREE)
-
-    private fun logAt(root: Path, prefix: String): LogOutcome = when (val result = git.run(root, CommitLog.ARGUMENTS)) {
-        is GitResult.Incomplete -> LogOutcome.Unavailable(result.reason)
-        is GitResult.Completed -> commitsOf(result, prefix)
+    private fun locationFrom(result: GitResult.Completed): Located = if (result.exitCode == 0) {
+        Located.At(result.output.removeSuffix("\n"))
+    } else {
+        Located.Failed(NOT_A_WORK_TREE, DiagnosticSeverity.INFO)
     }
 
+    private fun logAt(root: Path, revision: String, prefix: String): LogOutcome =
+        when (val result = git.run(root, CommitLog.argumentsFor(revision))) {
+            is GitResult.Incomplete -> LogOutcome.Unavailable(result.reason, DiagnosticSeverity.ERROR)
+            is GitResult.Completed -> commitsOf(result, prefix)
+        }
+
     private fun commitsOf(result: GitResult.Completed, prefix: String): LogOutcome = when {
-        result.exitCode != 0 -> LogOutcome.Unavailable("git log failed with exit code ${result.exitCode}")
+        result.exitCode != 0 -> LogOutcome.Unavailable(
+            "git log failed with exit code ${result.exitCode}",
+            DiagnosticSeverity.ERROR,
+        )
+
         else -> readCommits(CommitLog.parse(result.output), prefix)
     }
 
@@ -86,18 +94,18 @@ internal class GitHistoryProducer(private val git: GitProcess = GitProcess()) : 
     private sealed interface Located {
         class At(val prefix: String) : Located
 
-        class Failed(val reason: String) : Located
+        class Failed(val reason: String, val severity: DiagnosticSeverity) : Located
     }
 
     private sealed interface LogOutcome {
-        class Unavailable(val reason: String) : LogOutcome
+        class Unavailable(val reason: String, val severity: DiagnosticSeverity = DiagnosticSeverity.INFO) : LogOutcome
 
         class Read(val commits: List<GitCommit>, val prefix: String) : LogOutcome
     }
 
-    private fun unavailable(reason: String) = Fact.OfDiagnostic(
+    private fun unavailable(reason: String, severity: DiagnosticSeverity = DiagnosticSeverity.INFO) = Fact.OfDiagnostic(
         Diagnostic(
-            severity = DiagnosticSeverity.INFO,
+            severity = severity,
             code = ReasonCode("history.not-available"),
             message = "No history signals: $reason.",
             location = null,

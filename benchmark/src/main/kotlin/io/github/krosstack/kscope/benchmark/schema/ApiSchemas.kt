@@ -3,6 +3,7 @@ package io.github.krosstack.kscope.benchmark.schema
 import io.github.krosstack.kscope.benchmark.context.ContextBenchmarkResult
 import io.github.krosstack.kscope.benchmark.localization.LocalizationSuiteResult
 import io.github.krosstack.kscope.diagram.Diagram
+import io.github.krosstack.kscope.diagram.flow.Flow
 import io.github.krosstack.kscope.model.context.ContextPackage
 import io.github.krosstack.kscope.retrieval.GraphResult
 import io.github.krosstack.kscope.retrieval.ImpactResult
@@ -45,6 +46,7 @@ internal object ApiSchemas {
         "context-benchmark" to Document(ContextBenchmarkResult.serializer().descriptor, LevelField.NONE),
         "diagram" to Document(Diagram.serializer().descriptor),
         "doctor" to Document(DoctorResult.serializer().descriptor, LevelField.NONE),
+        "flow" to Document(Flow.serializer().descriptor),
         "graph" to Document(GraphResult.serializer().descriptor),
         "impact" to Document(ImpactResult.serializer().descriptor, dated = true),
         "info" to Document(InfoResult.serializer().descriptor, LevelField.NULLABLE),

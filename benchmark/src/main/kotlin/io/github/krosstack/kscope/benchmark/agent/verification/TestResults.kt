@@ -21,6 +21,7 @@ internal object TestResults {
     }
 
     private fun resultFiles(workspace: Path): Sequence<File> = workspace.toFile().walkTopDown()
+        .onFail { _, error -> throw error }
         .onEnter { it.name != ".git" && it.name != ".gradle" }
         .filter { it.isFile && it.name.startsWith("TEST-") && it.name.endsWith(".xml") }
         .filter { file -> file.parentFile.path.replace('\\', '/').contains("/test-results/") }
@@ -33,12 +34,10 @@ internal object TestResults {
             val document = factory.newDocumentBuilder().parse(file)
             val nodes = document.getElementsByTagName("testcase")
             (0 until nodes.length).map { (nodes.item(it) as Element).let(::caseOf) }
-        } catch (_: SAXException) {
-            emptyList()
-        } catch (_: IOException) {
-            emptyList()
-        } catch (_: ParserConfigurationException) {
-            emptyList()
+        } catch (error: SAXException) {
+            throw IOException("Could not parse test results at $file", error)
+        } catch (error: ParserConfigurationException) {
+            throw IOException("Could not configure test result parser", error)
         }
     }
 

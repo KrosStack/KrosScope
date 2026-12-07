@@ -26,12 +26,15 @@ internal class ProcessAgentExecutor(
     private val environment: Map<String, String> = System.getenv(),
     private val executable: Path? = null,
 ) : AgentExecutor {
+    private val located by lazy {
+        executable?.toAbsolutePath()?.normalize() ?: ExecutableLocator.locate(adapter.executableName)
+    }
     override val name: String get() = adapter.name
     override val model: String? get() = adapter.model
     override val dryRun = false
 
     override fun execute(request: AgentRequest, context: ParseContext, timeout: Duration): AgentRun {
-        val located = executable ?: ExecutableLocator.find(adapter.executableName, environment)
+        val located = located
             ?: return failed(FailureCode.EXECUTABLE_NOT_FOUND, "${adapter.executableName} is not on the path")
         val invocation = adapter.invocation(located, request)
         val stderr = request.logDirectory.resolve("agent.err")
@@ -48,12 +51,33 @@ internal class ProcessAgentExecutor(
         return AgentRun(failureOf(outcome, parsed, stderr), telemetry)
     }
 
-    private fun failureOf(outcome: ProcessOutcome, parsed: ParsedRun, stderr: Path): RunFailure? = when {
+    private fun failureOf(outcome: ProcessOutcome, parsed: ParsedRun, stderr: Path): RunFailure? {
+        val primary = primaryFailure(outcome, parsed, stderr)
+        val lifecycle = outcome.failureDetail
+        return when {
+            lifecycle != null -> RunFailure(
+                primary?.code ?: FailureCode.AGENT_ERROR,
+                listOfNotNull(primary?.detail, lifecycle).joinToString("; "),
+            )
+
+            primary != null -> primary
+
+            parsed is ParsedRun.Unfinished -> RunFailure(FailureCode.NO_RESULT, "the stream ended without a result")
+
+            else -> null
+        }
+    }
+
+    private fun primaryFailure(outcome: ProcessOutcome, parsed: ParsedRun, stderr: Path): RunFailure? = when {
         outcome.startFailure != null -> notFound(outcome.startFailure)
+
         outcome.timedOut -> RunFailure(FailureCode.TIMEOUT, "stopped after ${outcome.wallMs / MILLIS_PER_SECOND} s")
+
         parsed is ParsedRun.Failed -> parsed.failure
-        outcome.exitCode != 0 -> RunFailure(FailureCode.NONZERO_EXIT, "exit ${outcome.exitCode}: ${firstLine(stderr)}")
-        parsed is ParsedRun.Unfinished -> RunFailure(FailureCode.NO_RESULT, "the stream ended without a result")
+
+        outcome.exitCode != null && outcome.exitCode != 0 ->
+            RunFailure(FailureCode.NONZERO_EXIT, "exit ${outcome.exitCode}: ${firstLine(stderr)}")
+
         else -> null
     }
 

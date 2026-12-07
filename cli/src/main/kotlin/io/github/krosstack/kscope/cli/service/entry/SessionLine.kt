@@ -10,6 +10,7 @@ internal object SessionLine {
         EntryState.NotRegistered -> NOT_REGISTERED
         is EntryState.Registered -> registered(state.command)
         is EntryState.Disabled -> "$REGISTERED the unit ${state.unit} is not enabled; $AGAIN"
+        is EntryState.Unreadable -> "Whether it starts with your session could not be checked: ${state.reason}"
     }
 
     private fun registered(command: RegisteredCommand?): String = when (command) {

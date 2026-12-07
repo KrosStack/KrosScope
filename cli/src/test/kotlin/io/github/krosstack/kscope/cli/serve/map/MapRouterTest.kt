@@ -92,7 +92,7 @@ class MapRouterTest {
     @Test
     fun `a request that cannot be read is a bad request`() {
         assertEquals(400, (router.answer(null) as MapResponse.Plain).status)
-        assertEquals(400, get("/secret/api/node?id=%zz").status)
+        assertEquals(400, get("/secret/api/select?node=%zz").status)
     }
 
     @Test

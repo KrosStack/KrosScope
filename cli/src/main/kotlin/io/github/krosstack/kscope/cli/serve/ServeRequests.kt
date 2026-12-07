@@ -68,7 +68,7 @@ internal class ServeRequests(
         val queries = service.queries
         val code = runCommand(request, output)
         if (service.attemptedScans != attempts) {
-            watch?.scanCompleted(service.requiresTrust(watchSettings), service.completedScans != scans)
+            watch?.scanCompleted(service.requiresTrust(watchSettings), code == 0 && service.completedScans != scans)
             watch?.shallow = service.isShallow(watchSettings)
         }
         if (service.queries != queries) {

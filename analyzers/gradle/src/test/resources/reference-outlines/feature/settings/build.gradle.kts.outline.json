@@ -31,7 +31,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.kotlin.compose"
+                            "expression": "libs.plugins.kotlin.compose",
+                            "structure": {
+                                "type": "access",
+                                "name": "compose",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "kotlin",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "plugins",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -50,7 +67,8 @@
                 "startColumn": 1,
                 "endLine": 4,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "android",
@@ -70,7 +88,28 @@
                         "startColumn": 5,
                         "endLine": 11,
                         "endColumn": 6
-                    }
+                    },
+                    "assignedValues": {
+                        "compose": {
+                            "value": {
+                                "name": null,
+                                "literal": "true",
+                                "expression": "true",
+                                "structure": {
+                                    "type": "literal",
+                                    "value": "true",
+                                    "kind": "BOOLEAN"
+                                }
+                            },
+                            "range": {
+                                "startLine": 10,
+                                "startColumn": 9,
+                                "endLine": 10,
+                                "endColumn": 23
+                            }
+                        }
+                    },
+                    "hasLambda": true
                 }
             ],
             "assignments": {
@@ -81,7 +120,23 @@
                 "startColumn": 1,
                 "endLine": 12,
                 "endColumn": 2
-            }
+            },
+            "assignedValues": {
+                "namespace": {
+                    "value": {
+                        "name": null,
+                        "literal": "sample.tasktide.feature.settings",
+                        "expression": "\"sample.tasktide.feature.settings\""
+                    },
+                    "range": {
+                        "startLine": 7,
+                        "startColumn": 5,
+                        "endLine": 7,
+                        "endColumn": 51
+                    }
+                }
+            },
+            "hasLambda": true
         },
         {
             "name": "dependencies",
@@ -95,7 +150,30 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "project(\":data:settings\")"
+                            "expression": "project(\":data:settings\")",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "project",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": ":data:settings",
+                                            "expression": "\":data:settings\""
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 15,
+                                        "startColumn": 9,
+                                        "endLine": 15,
+                                        "endColumn": 34
+                                    }
+                                },
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -114,7 +192,30 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "project(\":ui:shared\")"
+                            "expression": "project(\":ui:shared\")",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "project",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": ":ui:shared",
+                                            "expression": "\":ui:shared\""
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 16,
+                                        "startColumn": 20,
+                                        "endLine": 16,
+                                        "endColumn": 41
+                                    }
+                                },
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -133,7 +234,47 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "platform(libs.androidx.compose.bom)"
+                            "expression": "platform(libs.androidx.compose.bom)",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "platform",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": null,
+                                            "expression": "libs.androidx.compose.bom",
+                                            "structure": {
+                                                "type": "access",
+                                                "name": "bom",
+                                                "receiver": {
+                                                    "type": "access",
+                                                    "name": "compose",
+                                                    "receiver": {
+                                                        "type": "access",
+                                                        "name": "androidx",
+                                                        "receiver": {
+                                                            "type": "access",
+                                                            "name": "libs",
+                                                            "receiver": null
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 17,
+                                        "startColumn": 20,
+                                        "endLine": 17,
+                                        "endColumn": 55
+                                    }
+                                },
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -152,7 +293,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.androidx.compose.ui"
+                            "expression": "libs.androidx.compose.ui",
+                            "structure": {
+                                "type": "access",
+                                "name": "ui",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "compose",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "androidx",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -171,7 +329,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.androidx.compose.material3"
+                            "expression": "libs.androidx.compose.material3",
+                            "structure": {
+                                "type": "access",
+                                "name": "material3",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "compose",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "androidx",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -190,7 +365,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.androidx.activity.compose"
+                            "expression": "libs.androidx.activity.compose",
+                            "structure": {
+                                "type": "access",
+                                "name": "compose",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "activity",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "androidx",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -209,7 +401,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.androidx.lifecycle.viewmodel"
+                            "expression": "libs.androidx.lifecycle.viewmodel",
+                            "structure": {
+                                "type": "access",
+                                "name": "viewmodel",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "lifecycle",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "androidx",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -228,7 +437,8 @@
                 "startColumn": 1,
                 "endLine": 22,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         }
     ]
 }

@@ -12,7 +12,10 @@ public sealed interface RegistrationOutcome {
 
     public data class NotRegistered(public val name: String) : RegistrationOutcome
 
-    /** Nothing changed, for [reason], which [message] explains to a person. */
+    /**
+     * Registration did not change, for [reason]. The [message] includes the checkout directory and instructions to
+     * delete it before retrying when cleanup of a refused clone could not be completed.
+     */
     public data class Refused(public val reason: Reason, public val message: String) : RegistrationOutcome
 
     public enum class Reason {

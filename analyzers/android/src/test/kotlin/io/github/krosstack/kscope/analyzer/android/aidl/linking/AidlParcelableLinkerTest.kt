@@ -31,6 +31,15 @@ class AidlParcelableLinkerTest {
     }
 
     @Test
+    fun `a class of the same name in a module that is not reachable is not the parcelable`() {
+        scenario.app.symbol("$PACKAGE.SyncStatus")
+        assertEquals(
+            listOf("parcelable-class SyncStatus -> unresolved aidl.parcelable-class-not-found TEXTUAL"),
+            scenario.lines("parcelable-class"),
+        )
+    }
+
+    @Test
     fun `an unstructured parcelable without a class is unresolved and a structured one has no binding`() {
         assertEquals(
             listOf("parcelable-class SyncStatus -> unresolved aidl.parcelable-class-not-found TEXTUAL"),

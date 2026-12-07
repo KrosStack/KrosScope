@@ -73,11 +73,12 @@ internal class DependencyEdges(
 
     private fun unknown(declaration: DependencyDeclaration, expression: String): DeclaredEdges {
         val problem = ScriptDiagnostics.dependencyNotAnalysed(expression, declaration.source.location(declaration.call))
-        return DeclaredEdges(emptyList(), emptyList(), listOf(problem))
+        val resolution = Resolution.Unresolved(expression, ReasonCode(ScriptDiagnostics.DEPENDENCY_NOT_ANALYSED))
+        return DeclaredEdges(listOf(edge(declaration, resolution, emptyMap())), emptyList(), listOf(problem))
     }
 
     private fun projectEdge(declaration: DependencyDeclaration, path: String): Relationship {
-        val certainty = CatalogReferences.certainty(declaration.source.heuristic)
+        val certainty = CatalogReferences.certainty(declaration.source.heuristic || declaration.conditional)
         val resolution = if (path in projects) {
             Resolution.Resolved(NodeRef.OfModule(ModuleId(buildRoot.value + path)), certainty)
         } else {
@@ -87,13 +88,15 @@ internal class DependencyEdges(
     }
 
     private fun externalEdge(declaration: DependencyDeclaration, library: Notation.Library): Relationship {
-        val certainty = CatalogReferences.certainty(declaration.source.heuristic || library.heuristic)
+        val certainty = CatalogReferences.certainty(
+            declaration.source.heuristic || library.heuristic || declaration.conditional,
+        )
         val resolution = Resolution.Resolved(NodeRef.OfExternal("maven:${library.module}"), certainty)
         return edge(declaration, resolution, listOfNotNull(library.version?.let { "version" to it }).toMap())
     }
 
     private fun fileEdges(declaration: DependencyDeclaration, files: List<DeclaredFile>): List<Relationship> {
-        val certainty = CatalogReferences.certainty(declaration.source.heuristic)
+        val certainty = CatalogReferences.certainty(declaration.source.heuristic || declaration.conditional)
         return files.mapNotNull { file ->
             anchors.pathOf(file)?.let { path ->
                 val target = NodeRef.OfExternal(FILE_PREFIX + path + if (file.tree) "/" else "")
@@ -112,7 +115,9 @@ internal class DependencyEdges(
             evidenceClass = EvidenceClass.BUILD_MODEL,
             site = SourceLocation(declaration.source.artifact.ref, declaration.call.range),
             scope = Scope(sourceSet = scopeOf(declaration)),
-            attributes = mapOf("configuration" to declaration.configuration) + extra,
+            attributes = mapOf("configuration" to declaration.configuration) +
+                ConfigurationScopes.dependencyAttributes(declaration.configuration) +
+                (if (declaration.conditional) mapOf("conditional" to "true") else emptyMap()) + extra,
         )
 
     private fun scopeOf(declaration: DependencyDeclaration) =

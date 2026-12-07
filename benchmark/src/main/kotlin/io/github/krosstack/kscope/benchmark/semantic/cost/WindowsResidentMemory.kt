@@ -1,11 +1,15 @@
 package io.github.krosstack.kscope.benchmark.semantic.cost
 
+import io.github.krosstack.kscope.benchmark.agent.launch.ExecutableLocator
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 
-internal class WindowsResidentMemory(private val start: (ProcessBuilder) -> Process = ProcessBuilder::start) {
+internal class WindowsResidentMemory(
+    private val executable: Path? = null,
+    private val start: (ProcessBuilder) -> Process = ProcessBuilder::start,
+) {
     fun read(pids: List<Long>): Map<Long, Long?> = try {
         val output = capture()?.lineSequence()?.mapNotNull(::parseRow)?.toMap().orEmpty()
         pids.associateWith { output[it] }
@@ -19,7 +23,11 @@ internal class WindowsResidentMemory(private val start: (ProcessBuilder) -> Proc
         val output = Files.createTempFile("kscope-resident-", ".csv")
         return try {
             val process = start(
-                ProcessBuilder("tasklist.exe", "/FO", "CSV", "/NH")
+                ProcessBuilder(
+                    ExecutableLocator.command(
+                        listOf(executable?.toAbsolutePath()?.toString() ?: "tasklist.exe", "/FO", "CSV", "/NH"),
+                    ),
+                )
                     .redirectOutput(output.toFile()).redirectError(ProcessBuilder.Redirect.DISCARD),
             )
             readOutput(process, output)

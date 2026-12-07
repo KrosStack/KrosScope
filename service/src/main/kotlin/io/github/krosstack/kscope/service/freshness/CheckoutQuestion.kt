@@ -69,8 +69,18 @@ internal class CheckoutQuestion(
             Files.walkFileTree(checkout.root, counter)
             when {
                 counter.late -> late()
+
                 counter.tooMany -> unchecked(null, "this folder has more than $maxFiles files and was not walked")
-                else -> CheckoutChange(null, tree(counter.changed), counter.changed, estimate = true)
+
+                counter.unreadable && counter.changed == 0 -> unchecked(null, PARTLY_UNREADABLE)
+
+                else -> CheckoutChange(
+                    null,
+                    tree(counter.changed),
+                    counter.changed,
+                    estimate = true,
+                    doubt = PARTLY_UNREADABLE.takeIf { counter.unreadable },
+                )
             }
         } catch (_: IOException) {
             unchecked(null, FAILED)
@@ -79,5 +89,6 @@ internal class CheckoutQuestion(
 
     private companion object {
         const val FAILED = "this repository could not be compared with the scan"
+        const val PARTLY_UNREADABLE = "part of this folder could not be read"
     }
 }

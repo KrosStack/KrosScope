@@ -1,5 +1,6 @@
 package io.github.krosstack.kscope.service.semantic
 
+import io.github.krosstack.kscope.service.semantic.process.WorkerDeadlineExpired
 import io.github.krosstack.kscope.service.semantic.process.WorkerDiagnostics
 import io.github.krosstack.kscope.service.semantic.query.QueryDeadline
 import io.github.krosstack.kscope.spi.embedding.EmbeddingProtocol
@@ -37,6 +38,7 @@ public class WorkerEmbeddingProvider internal constructor(
         deadline = deadlines.absoluteQuery,
     )
     private val sequence = AtomicInteger()
+    internal val diagnosticText: String get() = process.diagnosticText
 
     internal sealed interface QueryResult {
         class Embedded(val vector: FloatArray) : QueryResult
@@ -66,6 +68,11 @@ public class WorkerEmbeddingProvider internal constructor(
                 failure,
             )
         } catch (failure: TimeoutException) {
+            if (deadlines.absoluteQuery != null) {
+                val expired = WorkerDeadlineExpired(failure)
+                runCatching { process.close(deadlines.absoluteQuery) }.exceptionOrNull()?.let(expired::addSuppressed)
+                throw expired
+            }
             throw IOException(
                 process.failureReason("Semantic handshake deadline exceeded", deadlines.absoluteQuery),
                 failure,

@@ -19,7 +19,7 @@ import io.github.krosstack.kscope.spi.ProducerDescriptor
  */
 internal class LibraryTargetProducer : SingleArtifactProducer() {
     override val descriptor = ProducerDescriptor(
-        producer = ProducerRef("kscope.jni.library-targets", "0.1.0"),
+        producer = ProducerRef("kscope.jni.library-targets", "0.1.4"),
         consumes = NativeArtifactTypes.buildFiles,
         capabilities = setOf(AnalyzerCapability.DECLARATIONS),
         granularity = OwnershipKind.ARTIFACT,
@@ -32,9 +32,13 @@ internal class LibraryTargetProducer : SingleArtifactProducer() {
     )
 
     override fun factsOf(unit: AnalysisUnit, artifact: Artifact, text: String): List<Fact> {
-        val targets = readers[artifact.type]?.read(text).orEmpty().distinctBy { it.name }
+        val reader = readers[artifact.type]
+        val targets = reader?.read(text).orEmpty().distinctBy { it.name }
+        val problem = reader?.problemWith(text)
         val module = unit.module
         return when {
+            problem != null -> listOf(JniNotes.unparsable(artifact, problem))
+
             targets.isEmpty() -> emptyList()
 
             module == null -> listOf(JniNotes.moduleUnknown(artifact))

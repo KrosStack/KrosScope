@@ -96,12 +96,20 @@ private class TokenCountDisk(private val file: Path) {
     }
 
     fun write(entries: Map<String, Int>): Boolean = try {
-        val temporary = file.resolveSibling("${file.fileName}.tmp")
-        Files.newOutputStream(temporary).buffered().use { TokenCountFormat.write(DataOutputStream(it), entries) }
-        Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING)
+        replaceFile(entries)
         true
     } catch (_: IOException) {
         false
+    }
+
+    private fun replaceFile(entries: Map<String, Int>) {
+        val temporary = Files.createTempFile(file.toAbsolutePath().parent, "${file.fileName}.", ".tmp")
+        try {
+            Files.newOutputStream(temporary).buffered().use { TokenCountFormat.write(DataOutputStream(it), entries) }
+            Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+            Files.deleteIfExists(temporary)
+        }
     }
 
     fun delete(): Boolean = try {

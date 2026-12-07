@@ -5,11 +5,13 @@ import io.github.krosstack.kscope.cli.inScannedWorkspace
 import io.github.krosstack.kscope.cli.serve.ServeOutput
 import io.github.krosstack.kscope.cli.serve.ServeRequest
 import io.github.krosstack.kscope.cli.serve.ServeRequests
+import io.github.krosstack.kscope.service.FailedUnitEntry
 import io.github.krosstack.kscope.service.KrosScope
 import java.io.StringWriter
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class WatchScanBaselineTest {
@@ -73,6 +75,28 @@ class WatchScanBaselineTest {
             assertTrue(state.beginUpdate())
             state.updateCompleted(0, false)
             assertEquals(null, state.reason())
+        }
+    }
+
+    @Test
+    fun `a requested scan that leaves units failed does not become the baseline`() = inScannedWorkspace { root ->
+        val clock = WatchTestClock()
+        val runner = ScanRunner { workspace, options, _, _ ->
+            KrosScope.open(workspace, options).use { it.scan() }.copy(
+                failedUnits = listOf(FailedUnitEntry("kotlin", "source-set", ":app@main")),
+            )
+        }
+        ServeRequests(root, {}, runner, {}).use { requests ->
+            requests.watch = clock.state
+            val request = ServeRequest(arguments = listOf("scan", "--quiet"), directory = root.toString())
+
+            assertNotEquals(0, requests.execute(request, ServeOutput(StringWriter().buffered())))
+
+            clock.at(1)
+            clock.state.poll()
+            clock.at(60)
+            clock.state.poll()
+            assertTrue(clock.state.reason() != null)
         }
     }
 

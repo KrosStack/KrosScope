@@ -88,12 +88,12 @@ internal class ContextPlanner(private val graph: ContextGraph) {
 
     private fun unique(candidates: List<ContextCandidate>): List<ContextCandidate> = candidates
         .groupBy { it.node }.map { (_, matches) ->
-            matches.maxWith(compareBy<ContextCandidate> { it.relevance }.thenBy { ROLE_PRIORITY.indexOf(it.role) })
+            val best = matches.maxWith(compareBy<ContextCandidate> { it.relevance }.thenBy { it.role.priority() })
+            if (matches.any { it.role == ContextRole.EDIT }) best.copy(role = ContextRole.EDIT) else best
         }.sortedWith(compareByDescending<ContextCandidate> { it.relevance }.thenBy { contextNodeKey(it.node) })
 
     private companion object {
         const val MINIMAL_MASS = 0.5
         const val RECOMMENDED_MASS = 0.8
-        val ROLE_PRIORITY = listOf(ContextRole.READ, ContextRole.TEST, ContextRole.BOUNDARY, ContextRole.EDIT)
     }
 }

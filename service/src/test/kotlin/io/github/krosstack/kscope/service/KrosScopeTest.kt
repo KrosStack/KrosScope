@@ -15,9 +15,9 @@ import kotlin.test.assertTrue
 
 class KrosScopeTest {
     // Discovery, the build model, the two source sets, the build config unit of the module, the load calls and the
-    // Ktor routes of each of the two source sets, the generator inputs and the copy sources of the workspace and
-    // the linkers.
-    private val scanUnits = 11 + HISTORY_UNIT + linkerCount
+    // Ktor routes of each of the two source sets, the generator inputs, the Wire sources and the copy sources of
+    // the workspace and the linkers.
+    private val scanUnits = 12 + HISTORY_UNIT + linkerCount
 
     private fun workspace(): Path {
         val root = Files.createTempDirectory("kscope-service")

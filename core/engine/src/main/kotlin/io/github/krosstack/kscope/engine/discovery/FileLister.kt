@@ -17,7 +17,7 @@ internal class FileListing(val paths: List<String>, val notices: List<Diagnostic
  * of the root is not part of the workspace that is indexed: it changes how a scan runs, never what it finds, so
  * editing it must invalidate nothing. Exactly the file that the settings reader opens is left out: `kscope.toml` in
  * the root, and a root entry that differs from that name only in letter case when it is the same file on this file
- * system, which is so where the file system ignores case. The [scope] narrows the listing and never widens it. A
+ * system, which is so where the file system ignores case. The [filter] narrows the listing and never widens it. A
  * checkout below the root keeps a file of that name: the rule is about the settings file of the workspace, so
  * `list(excludesSettingsFile = false)` keeps it.
  */
@@ -25,11 +25,9 @@ internal class FileLister(
     private val root: Path,
     indexDirectory: Path,
     private val git: GitAccess,
-    scope: ScanScope = ScanScope.ALL,
+    private val filter: ScopeFilter = ScopeFilter(ScanScope.ALL),
     private val isBuildFile: (String) -> Boolean = { false },
 ) {
-    private val filter = ScopeFilter(scope)
-
     private val indexPrefix: String? = indexDirectory.toAbsolutePath().normalize().let { index ->
         val base = root.toAbsolutePath().normalize()
         if (index != base && index.startsWith(base)) index.toRepoPathString(base) else null
@@ -48,12 +46,14 @@ internal class FileLister(
             GitAccess.NotARepository -> FileListing(WorkspaceWalker.relativeFiles(root), emptyList())
             is GitAccess.Unavailable -> FileListing(WorkspaceWalker.relativeFiles(root), listOf(git.notice))
         }
-        val paths = listing.paths.filter(::isRepresentable).filterNot(::isInsideIndex)
-            .filterNot { excludesSettingsFile && isSettingsFile(it) }
-            .distinct().sorted()
+        val paths = listing.paths.filterNot { isExcluded(it, excludesSettingsFile) }.distinct().sorted()
         val admitted = paths.filter { filter.admits(it, isBuildFile) }
         return FileListing(admitted, listing.notices, paths)
     }
+
+    fun isExcluded(relativePath: String, excludesSettingsFile: Boolean): Boolean =
+        !isRepresentable(relativePath) || isInsideIndex(relativePath) ||
+            (excludesSettingsFile && isSettingsFile(relativePath))
 
     private fun fromGit(workTree: GitAccess.WorkTree): FileListing = when (val files = workTree.listFiles()) {
         is GitFileList.Listed -> FileListing(files.paths.filter(::isRegularFile), emptyList())
@@ -80,7 +80,17 @@ internal class FileLister(
 
     private fun isInsideIndex(relativePath: String): Boolean {
         val index = indexPrefix ?: return false
-        return relativePath.equals(index, ignoreCase = true) || relativePath.startsWith("$index/", ignoreCase = true)
+        val prefix = relativePath.take(index.length)
+        val wholeDirectory = relativePath.length == index.length || relativePath.getOrNull(index.length) == '/'
+        return wholeDirectory &&
+            (prefix == index || (prefix.equals(index, ignoreCase = true) && isSameIndex(root.resolve(prefix))))
+    }
+
+    private fun isSameIndex(candidate: Path): Boolean = try {
+        val index = root.resolve(checkNotNull(indexPrefix))
+        Files.isSameFile(candidate, index.resolveSibling(".").resolve(index.fileName))
+    } catch (_: IOException) {
+        false
     }
 
     private companion object {

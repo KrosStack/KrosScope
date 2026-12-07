@@ -32,15 +32,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      TAG: ${{ inputs.tag || github.ref_name }}
+      REQUESTED: ${{ inputs.tag || github.ref_name }}
     steps:
+      - name: Resolve the tag
+        id: resolve
+        run: echo "tag=v${REQUESTED#v}" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v7
         with:
-          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          ref: refs/tags/${{ steps.resolve.outputs.tag }}
           fetch-depth: 0
 
       - name: Check the tag
         id: release
+        env:
+          TAG: ${{ steps.resolve.outputs.tag }}
         run: bash .github/scripts/release-version.sh "$TAG" --tagged
 
       - uses: actions/setup-java@v6
@@ -89,11 +95,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.release.outputs.version }}
+          TAG: ${{ steps.release.outputs.tag }}
           PRERELEASE: ${{ steps.release.outputs.prerelease }}
         run: |
+          git fetch --no-tags origin "refs/tags/$TAG"
+          if [ "$(git rev-parse 'FETCH_HEAD^{commit}')" != "$(git rev-parse HEAD)" ]; then
+            echo "::error::The remote tag $TAG no longer identifies the checked commit."
+            exit 1
+          fi
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" release/* --clobber
-            gh release edit "$TAG" --notes-file notes.md
+            gh release edit "$TAG" --notes-file notes.md --draft=false --prerelease="$PRERELEASE"
           else
             flags=()
             if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi

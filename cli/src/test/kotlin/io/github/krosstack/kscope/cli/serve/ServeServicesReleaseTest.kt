@@ -2,6 +2,8 @@ package io.github.krosstack.kscope.cli.serve
 
 import io.github.krosstack.kscope.cli.command.ScanRunner
 import io.github.krosstack.kscope.cli.inScannedWorkspace
+import io.github.krosstack.kscope.cli.inWorkspace
+import io.github.krosstack.kscope.cli.runKscope
 import io.github.krosstack.kscope.service.DiagnosticSummary
 import io.github.krosstack.kscope.service.OpenOptions
 import io.github.krosstack.kscope.service.ScanResult
@@ -81,6 +83,45 @@ class ServeServicesReleaseTest {
             services.scan(OpenOptions(), rebuild = false, verify = false)
 
             assertTrue(services.loaded)
+        }
+    }
+
+    @Test
+    fun `the published index level follows an index that another instance rebuilt`() = inScannedWorkspace { root ->
+        fun scanAt(level: String, vararg more: String) {
+            val result = runKscope("scan", "--level", level, "--quiet", "--workspace", root.toString(), *more)
+            assertEquals(0, result.statusCode, result.output)
+        }
+        scanAt("syntax", "--rebuild")
+        warmServices(root) { services ->
+            assertEquals("syntax", services.indexLevel)
+
+            scanAt("resolved")
+            services.refresh()
+
+            assertEquals("resolved", services.indexLevel)
+        }
+    }
+
+    @Test
+    fun `refresh publishes the first index created by another instance`() {
+        inWorkspace { root ->
+            warmServices(root) { services ->
+                val before = services.indexStamp()
+                assertFalse(services.indexed)
+                assertEquals(null, services.indexLevel)
+                val scan = runKscope("scan", "--level", "syntax", "--quiet", "--workspace", root.toString())
+                assertEquals(0, scan.statusCode, scan.output)
+
+                services.refresh()
+
+                assertTrue(services.indexed)
+                assertEquals("syntax", services.indexLevel)
+                val after = services.indexStamp()
+                assertEquals(before.revision + 1, after.revision)
+                services.refresh()
+                assertEquals(after, services.indexStamp())
+            }
         }
     }
 }

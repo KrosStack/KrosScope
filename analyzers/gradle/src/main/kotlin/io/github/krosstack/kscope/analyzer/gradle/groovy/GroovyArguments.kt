@@ -36,13 +36,16 @@ internal class GroovyArguments(private val source: SourceText) {
     private fun argumentsOf(expression: Expression): List<ScriptArgument> = when (expression) {
         is NamedArgumentListExpression -> entriesOf(expression)
         is MapExpression -> entriesOf(expression)
-        else -> listOf(ScriptArgument(null, literalValue(expression), textOf(expression)))
+        else -> listOf(argument(null, expression))
     }
 
-    private fun entriesOf(map: MapExpression): List<ScriptArgument> = map.mapEntryExpressions.map(::entryOf)
+    fun entriesOf(map: MapExpression): List<ScriptArgument> = map.mapEntryExpressions.map(::entryOf)
+
+    fun argument(name: String?, expression: Expression): ScriptArgument =
+        ScriptArgument(name, literalValue(expression), textOf(expression), GroovyExpressions(source).read(expression))
 
     private fun entryOf(entry: MapEntryExpression): ScriptArgument {
         val name = literalValue(entry.keyExpression) ?: textOf(entry.keyExpression)
-        return ScriptArgument(name, literalValue(entry.valueExpression), textOf(entry.valueExpression))
+        return argument(name, entry.valueExpression)
     }
 }

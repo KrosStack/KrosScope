@@ -141,12 +141,12 @@ class AndroidResourcesIntegrationTest {
         KrosScope.open(sample.root).use { service ->
             val first = service.scan()
             assertEquals(
-                19 + HISTORY_UNIT + linkerCount,
+                20 + HISTORY_UNIT + linkerCount,
                 first.unitsProduced,
                 "Discovery, build model, 3 resource files, 2 manifests, 5 synthesizer units (R, view binding, the " +
-                    "build config of 2 modules and the generator inputs), the copy sources of the workspace, 2 " +
-                    "source sets, the load calls and the Ktor routes of each of the 2 source sets, the history, the " +
-                    "linkers",
+                    "build config of 2 modules and the generator inputs), the Wire sources and the copy sources of " +
+                    "the workspace, 2 source sets, the load calls and the Ktor routes of each of the 2 source sets, " +
+                    "the history, the linkers",
             )
 
             sample.write(libStrings, "<resources>\n    <string name=\"lib_title\">Changed</string>\n</resources>\n")

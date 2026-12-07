@@ -1,6 +1,7 @@
 package io.github.krosstack.kscope.analyzer.kotlin.worker.declare
 
 import io.github.krosstack.kscope.analyzer.kotlin.worker.SampleWorkspace
+import io.github.krosstack.kscope.analyzer.kotlin.worker.TemporarySources
 import io.github.krosstack.kscope.analyzer.kotlin.worker.WorkerIdentity
 import io.github.krosstack.kscope.analyzer.kotlin.worker.aa.ScriptParser
 import io.github.krosstack.kscope.analyzer.kotlin.worker.analyze
@@ -17,15 +18,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class SyntaxDeclarationsTest {
-    private fun declare(vararg modules: WorkerModule): List<FactBatch> =
-        ScriptParser().use { SyntaxFactPass(WorkerIdentity.producer, it).batchSequence(modules.toList()).toList() }
-
-    private fun module(name: String, directory: String) = SampleWorkspace.singleModule(name, directory)
-
-    private fun Symbol.shape() = listOf(id.value, kind.id, qualifiedName, signature, visibility, flags, declaration)
-
-    private fun List<FactBatch>.shapes() = symbols().map { it.shape() }
-
     @Test
     fun `classes, functions, properties and type aliases are read without resolution`() {
         val symbols = declare(module("shapes", "shapes/main")).symbols()
@@ -93,4 +85,25 @@ class SyntaxDeclarationsTest {
         val silent = module.copy(sourceSets = module.sourceSets.map { it.copy(emitFactsFor = false) })
         assertEquals(emptyList(), declare(silent))
     }
+
+    @Test
+    fun `syntax signatures preserve nested template literal whitespace`() {
+        TemporarySources().use { sources ->
+            val literal = "\"${'$'}{\"a  b\"}\""
+            val module = sources.module("Subject.kt" to "package example\nfun f(s: String = $literal) {}\n")
+
+            val symbol = declare(module).symbols().single { it.qualifiedName == "example.f" }
+
+            assertEquals("fun f(s: String = $literal)", symbol.signature)
+        }
+    }
 }
+
+private fun declare(vararg modules: WorkerModule): List<FactBatch> =
+    ScriptParser().use { SyntaxFactPass(WorkerIdentity.producer, it).batchSequence(modules.toList()).toList() }
+
+private fun module(name: String, directory: String) = SampleWorkspace.singleModule(name, directory)
+
+private fun Symbol.shape() = listOf(id.value, kind.id, qualifiedName, signature, visibility, flags, declaration)
+
+private fun List<FactBatch>.shapes() = symbols().map { it.shape() }

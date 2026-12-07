@@ -20,7 +20,7 @@ import io.github.krosstack.kscope.spi.graph.GraphReader
  */
 internal class RoomLinker : BoundaryLinker {
     override val descriptor = ProducerDescriptor(
-        producer = ProducerRef("kscope.schema.room-linker", "0.1.0"),
+        producer = ProducerRef("kscope.schema.room-linker", "0.1.6"),
         consumes = setOf(SchemaArtifactTypes.roomSchema),
         capabilities = setOf(AnalyzerCapability.CONTRACT_ENDPOINTS),
         granularity = OwnershipKind.WORKSPACE,
@@ -30,9 +30,9 @@ internal class RoomLinker : BoundaryLinker {
         val classes = RoomClasses(graph)
         if (classes.isEmpty) return
         val components = RoomComponentBindings(graph, classes)
-        val relationships = components.all() + RoomSchemaBindings(graph, classes, components).all()
+        val schema = RoomSchemaBindings(graph, classes, components).all().map { Fact.OfRelationship(it) }
+        val facts = components.all() + schema + classes.argumentNotes()
         val owner = OwnershipUnit(OwnershipKind.WORKSPACE, "workspace")
-        val facts = relationships.map { Fact.OfRelationship(it) }
         sink.accept(FactBatch(descriptor.producer, owner, Fingerprint(""), facts))
     }
 }

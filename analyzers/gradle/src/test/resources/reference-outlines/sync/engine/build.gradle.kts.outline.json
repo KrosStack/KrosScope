@@ -31,7 +31,8 @@
                 "startColumn": 1,
                 "endLine": 3,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "dependencies",
@@ -45,7 +46,30 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "project(\":core:model\")"
+                            "expression": "project(\":core:model\")",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "project",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": ":core:model",
+                                            "expression": "\":core:model\""
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 6,
+                                        "startColumn": 9,
+                                        "endLine": 6,
+                                        "endColumn": 31
+                                    }
+                                },
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -64,7 +88,30 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "project(\":data:db\")"
+                            "expression": "project(\":data:db\")",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "project",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": ":data:db",
+                                            "expression": "\":data:db\""
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 7,
+                                        "startColumn": 9,
+                                        "endLine": 7,
+                                        "endColumn": 28
+                                    }
+                                },
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -83,7 +130,30 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "project(\":sync:protocol\")"
+                            "expression": "project(\":sync:protocol\")",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "project",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": ":sync:protocol",
+                                            "expression": "\":sync:protocol\""
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 8,
+                                        "startColumn": 9,
+                                        "endLine": 8,
+                                        "endColumn": 34
+                                    }
+                                },
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -102,7 +172,8 @@
                 "startColumn": 1,
                 "endLine": 9,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         }
     ]
 }

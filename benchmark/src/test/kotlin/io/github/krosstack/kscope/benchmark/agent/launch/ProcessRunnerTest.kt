@@ -4,7 +4,6 @@ import io.github.krosstack.kscope.benchmark.TemporaryTree
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Duration
-import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -14,10 +13,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ProcessRunnerTest {
-    private companion object {
-        const val CHILD_EXIT_SECONDS = 10L
-    }
-
     private val directory: Path = Files.createTempDirectory("kscope-process-test")
     private val javaName = if (isWindows()) "java.exe" else "java"
     private val java = Path.of(System.getProperty("java.home"), "bin", javaName).toString()
@@ -110,14 +105,21 @@ class ProcessRunnerTest {
 
     @Test
     fun `a run that exceeds its timeout is stopped with its whole process tree`() {
-        val outcome = run("spawn", java, stub.toString(), timeoutSeconds = 8)
+        val tree = ProcessTreeFixture(directory)
+        val runner = ProcessRunner(beforeObservation = {
+            tree.releaseParent()
+            tree.awaitOrphan()
+        })
+        val (outcome, leafIsAlive) = try {
+            val outcome = runner.run(tree.spec("timeout"), directory.resolve("stdout.txt"), Duration.ofMillis(1))
+            outcome to tree.leafIsAlive()
+        } finally {
+            tree.cleanUp()
+        }
 
         assertTrue(outcome.timedOut)
         assertNull(outcome.exitCode)
-        val childId = outcome.lines.first { it.text.startsWith("child=") }.text.removePrefix("child=").toLong()
-        val child = ProcessHandle.of(childId)
-        child.ifPresent { it.onExit().get(CHILD_EXIT_SECONDS, TimeUnit.SECONDS) }
-        assertFalse(child.map { it.isAlive }.orElse(false))
+        assertFalse(leafIsAlive)
     }
 
     @Test
@@ -135,6 +137,7 @@ class ProcessRunnerTest {
     fun `an executable is found on the path by name`() {
         val tool = directory.resolve(if (isWindows()) "probe-tool.exe" else "probe-tool")
         Files.writeString(tool, "x")
+        assertTrue(tool.toFile().setExecutable(true))
 
         val found = ExecutableLocator.find("probe-tool", mapOf("PATH" to directory.toString()))
 

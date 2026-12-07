@@ -31,7 +31,8 @@
                 "startColumn": 1,
                 "endLine": 3,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "android",
@@ -51,7 +52,28 @@
                         "startColumn": 5,
                         "endLine": 10,
                         "endColumn": 6
-                    }
+                    },
+                    "assignedValues": {
+                        "viewBinding": {
+                            "value": {
+                                "name": null,
+                                "literal": "true",
+                                "expression": "true",
+                                "structure": {
+                                    "type": "literal",
+                                    "value": "true",
+                                    "kind": "BOOLEAN"
+                                }
+                            },
+                            "range": {
+                                "startLine": 9,
+                                "startColumn": 9,
+                                "endLine": 9,
+                                "endColumn": 27
+                            }
+                        }
+                    },
+                    "hasLambda": true
                 }
             ],
             "assignments": {
@@ -62,7 +84,23 @@
                 "startColumn": 1,
                 "endLine": 11,
                 "endColumn": 2
-            }
+            },
+            "assignedValues": {
+                "namespace": {
+                    "value": {
+                        "name": null,
+                        "literal": "sample.tasktide.feature.tasks",
+                        "expression": "\"sample.tasktide.feature.tasks\""
+                    },
+                    "range": {
+                        "startLine": 6,
+                        "startColumn": 5,
+                        "endLine": 6,
+                        "endColumn": 48
+                    }
+                }
+            },
+            "hasLambda": true
         },
         {
             "name": "dependencies",
@@ -76,7 +114,30 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "project(\":core:model\")"
+                            "expression": "project(\":core:model\")",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "project",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": ":core:model",
+                                            "expression": "\":core:model\""
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 14,
+                                        "startColumn": 9,
+                                        "endLine": 14,
+                                        "endColumn": 31
+                                    }
+                                },
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -95,7 +156,30 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "project(\":core:legacy\")"
+                            "expression": "project(\":core:legacy\")",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "project",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": ":core:legacy",
+                                            "expression": "\":core:legacy\""
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 15,
+                                        "startColumn": 9,
+                                        "endLine": 15,
+                                        "endColumn": 32
+                                    }
+                                },
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [],
@@ -114,7 +198,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.bundles.androidx.views"
+                            "expression": "libs.bundles.androidx.views",
+                            "structure": {
+                                "type": "access",
+                                "name": "views",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "androidx",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "bundles",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -133,7 +234,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.androidx.lifecycle.viewmodel"
+                            "expression": "libs.androidx.lifecycle.viewmodel",
+                            "structure": {
+                                "type": "access",
+                                "name": "viewmodel",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "lifecycle",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "androidx",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -152,7 +270,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.androidx.lifecycle.runtime"
+                            "expression": "libs.androidx.lifecycle.runtime",
+                            "structure": {
+                                "type": "access",
+                                "name": "runtime",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "lifecycle",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "androidx",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -171,7 +306,24 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.androidx.navigation.fragment"
+                            "expression": "libs.androidx.navigation.fragment",
+                            "structure": {
+                                "type": "access",
+                                "name": "fragment",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "navigation",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "androidx",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "libs",
+                                            "receiver": null
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -190,7 +342,8 @@
                 "startColumn": 1,
                 "endLine": 20,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         }
     ]
 }

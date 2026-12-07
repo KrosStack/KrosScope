@@ -19,6 +19,7 @@ import io.github.krosstack.kscope.spi.FactSink
 import io.github.krosstack.kscope.spi.ProduceRequest
 import io.github.krosstack.kscope.spi.ProducerDescriptor
 import io.github.krosstack.kscope.spi.SurfaceSynthesizer
+import io.github.krosstack.kscope.spi.SynthesisResult
 import io.github.krosstack.kscope.spi.SyntheticSource
 
 internal const val BUILD_CONFIG_FEATURE = "android.buildFeatures.buildConfig"
@@ -39,17 +40,18 @@ internal class BuildConfigSynthesizer : SurfaceSynthesizer {
         granularity = OwnershipKind.MODULE,
     )
 
-    override fun synthesize(request: ProduceRequest, sink: FactSink): List<SyntheticSource> =
-        request.units.flatMap { unit ->
+    override fun synthesize(request: ProduceRequest, sink: FactSink): SynthesisResult = SynthesisResult(
+        request.units.associate { unit ->
             val module = unit.module
             if (module == null || !hasBuildConfig(module)) {
-                emptyList()
+                unit.owner to emptyList()
             } else {
                 val outcome = outcomeOf(module, unit, request)
                 sink.accept(FactBatch(descriptor.producer, unit.owner, Fingerprint(""), outcome.facts))
-                listOfNotNull(outcome.source)
+                unit.owner to listOfNotNull(outcome.source)
             }
-        }
+        },
+    )
 
     private class Outcome(val facts: List<Fact>, val source: SyntheticSource?)
 

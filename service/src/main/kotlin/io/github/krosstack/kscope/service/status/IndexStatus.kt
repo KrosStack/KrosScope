@@ -17,5 +17,6 @@ public sealed interface IndexStatus {
         public val freshness: IndexFreshness,
         public val repositories: Int,
         public val checkMillis: Long,
+        public val semanticNotice: String? = null,
     ) : IndexStatus
 }

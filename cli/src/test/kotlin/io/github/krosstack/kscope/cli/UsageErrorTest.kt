@@ -29,4 +29,11 @@ class UsageErrorTest {
         assertTrue(result.output.contains("scan"))
         assertTrue(result.output.contains("info"))
     }
+
+    @Test
+    fun `a path that the platform cannot represent is a usage error`() {
+        val result = runKscope("scan", "--workspace", "bad\u0000name")
+
+        assertEquals(2, result.statusCode)
+    }
 }

@@ -31,7 +31,8 @@
                 "startColumn": 1,
                 "endLine": 3,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "kotlin",
@@ -87,7 +88,28 @@
                                         {
                                             "name": null,
                                             "literal": null,
-                                            "expression": "commonMain.get()"
+                                            "expression": "commonMain.get()",
+                                            "structure": {
+                                                "type": "call",
+                                                "call": {
+                                                    "name": "get",
+                                                    "receiver": null,
+                                                    "arguments": [],
+                                                    "body": [],
+                                                    "assignments": {},
+                                                    "range": {
+                                                        "startLine": 11,
+                                                        "startColumn": 34,
+                                                        "endLine": 11,
+                                                        "endColumn": 39
+                                                    }
+                                                },
+                                                "receiver": {
+                                                    "type": "access",
+                                                    "name": "commonMain",
+                                                    "receiver": null
+                                                }
+                                            }
                                         }
                                     ],
                                     "body": [],
@@ -106,7 +128,8 @@
                                 "startColumn": 9,
                                 "endLine": 12,
                                 "endColumn": 10
-                            }
+                            },
+                            "hasLambda": true
                         },
                         {
                             "name": "forEach",
@@ -120,7 +143,12 @@
                                         {
                                             "name": null,
                                             "literal": null,
-                                            "expression": "nonWebMain"
+                                            "expression": "nonWebMain",
+                                            "structure": {
+                                                "type": "access",
+                                                "name": "nonWebMain",
+                                                "receiver": null
+                                            }
                                         }
                                     ],
                                     "body": [],
@@ -139,7 +167,8 @@
                                 "startColumn": 9,
                                 "endLine": 13,
                                 "endColumn": 76
-                            }
+                            },
+                            "hasLambda": true
                         }
                     ],
                     "assignments": {},
@@ -148,7 +177,8 @@
                         "startColumn": 5,
                         "endLine": 14,
                         "endColumn": 6
-                    }
+                    },
+                    "hasLambda": true
                 }
             ],
             "assignments": {},
@@ -157,7 +187,8 @@
                 "startColumn": 1,
                 "endLine": 15,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         }
     ]
 }

@@ -62,6 +62,22 @@ class SemanticIndexingTest {
     }
 
     @Test
+    fun `a file that stops being generated is embedded on the next scan`() {
+        SemanticTestWorkspace.create(root)
+        SemanticTestWorkspace.write(root, "notes.txt", "remember the marker\n")
+        SemanticTestWorkspace.write(root, "kscope.toml", "[scan]\ngenerated = [\"notes.txt\"]\n")
+        val fake = components
+        SemanticTestWorkspace.open(root, fake, SemanticIndexingMode.FOREGROUND).use { scope ->
+            scope.scan()
+            assertTrue(fake.provider.embedded.none { "notes.txt" in it })
+            SemanticTestWorkspace.write(root, "kscope.toml", "[scan]\n")
+            scope.scan()
+            assertTrue(fake.provider.embedded.any { "notes.txt" in it })
+        }
+        TemporaryTree.delete(root.resolveSibling("${root.fileName}-scratch"))
+    }
+
+    @Test
     fun `signature and documentation changes invalidate artifact keys`() {
         SemanticTestWorkspace.create(root)
         val fake = components
@@ -89,12 +105,27 @@ class SemanticIndexingTest {
     }
 
     @Test
+    fun `a cache written before generated files were recorded reads as empty`() {
+        val file = root.resolve("embeddings-chunks.json")
+        val cache = SemanticChunkCache(file)
+        val identity = ModelIdentity("a", "1", 2, "int8", 1)
+        val ref = ArtifactRef(RepositoryId("repo"), RepoPath("A.kt"))
+        val chunk = Chunk("a".repeat(64), ChunkKind.FILE, "", listOf(NodeRef.OfArtifact(ref)), ref)
+        cache.write(identity, listOf(SemanticChunkCache.ArtifactKeys.of(ref, "hash", "symbols", listOf(chunk))))
+        val legacy = Regex(""""version"\s*:\s*\d+""").replace(Files.readString(file), "\"version\":1")
+            .replace(Regex(""",?\s*"generated"\s*:\s*(true|false)"""), "")
+        Files.writeString(file, legacy)
+
+        assertTrue(cache.read(identity).isEmpty())
+    }
+
+    @Test
     fun `an unknown chunk kind in the cache is a miss and not a failure`() {
         val file = root.resolve("embeddings-chunks.json")
         val cache = SemanticChunkCache(file)
         val identity = ModelIdentity("a", "1", 2, "int8", 1)
         val ref = ArtifactRef(RepositoryId("repo"), RepoPath("A.kt"))
-        val chunk = Chunk("key", ChunkKind.FILE, "", listOf(NodeRef.OfArtifact(ref)), ref)
+        val chunk = Chunk("a".repeat(64), ChunkKind.FILE, "", listOf(NodeRef.OfArtifact(ref)), ref)
         cache.write(identity, listOf(SemanticChunkCache.ArtifactKeys.of(ref, "hash", "symbols", listOf(chunk))))
         assertEquals(1, cache.read(identity).size)
         Files.writeString(file, Files.readString(file).replace("\"FILE\"", "\"LATER\""))
@@ -113,11 +144,14 @@ class SemanticIndexingTest {
             scope.scan()
             assertContentEquals(before, manifest())
             assertEquals(SemanticState.WORKER_UNAVAILABLE, scope.semanticStatus().state)
-            assertTrue(scope.semanticNotice().orEmpty().contains("failed"))
+            val notice = scope.semanticNotice().orEmpty()
+            assertTrue(notice.contains("Worker unavailable"))
+            assertTrue(notice.contains("Retry in 5 minutes"))
             fake.provider.failEmbedding = false
             SemanticTestWorkspace.write(root, OTHER, "class Other {\n    fun third() = 6\n}\n")
             scope.scan()
             assertEquals(SemanticState.USED, scope.semanticStatus().state)
+            assertEquals(null, scope.semanticNotice())
             assertTrue(!before.contentEquals(manifest()))
         }
     }
@@ -134,5 +168,30 @@ class SemanticIndexingTest {
             assertTrue(!Files.exists(root.resolve(".kscope/embeddings-chunks.json")))
             assertEquals(SemanticState.OFF, scope.semanticStatus(MlMode.OFF).state)
         }
+    }
+
+    @Test
+    fun `preparing a file with many declarations is spread over several advance calls`() {
+        SemanticTestWorkspace.create(root)
+        val functions = (1..DECLARATIONS).joinToString("\n") { "fun declaration$it() = $it" }
+        SemanticTestWorkspace.write(root, "lib/src/main/kotlin/Large.kt", functions + "\n")
+        val fake = components
+        SemanticTestWorkspace.open(root, fake, SemanticIndexingMode.DEFERRED).use { scope ->
+            scope.scan()
+            var before = 0
+            val deltas = mutableListOf<Int>()
+            while (scope.semantic.advance()) {
+                deltas += fake.provider.capCalls - before
+                before = fake.provider.capCalls
+            }
+
+            assertTrue(deltas.max() <= STEP_CAP_CALLS, deltas.toString())
+        }
+        TemporaryTree.delete(root.resolveSibling("${root.fileName}-scratch"))
+    }
+
+    private companion object {
+        const val DECLARATIONS = 400
+        const val STEP_CAP_CALLS = 512
     }
 }

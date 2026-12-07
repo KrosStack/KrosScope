@@ -55,6 +55,7 @@ internal object WorkspaceRequests {
         name == "gradle.properties" -> ArtifactType("gradle.properties", ArtifactCategory.BUILD)
         name.endsWith(".versions.toml") -> ArtifactType("gradle.version-catalog", ArtifactCategory.BUILD)
         name.endsWith(".gradle.kts") -> ArtifactType("kotlin.script", ArtifactCategory.SOURCE)
+        name.endsWith(".gradle") -> ArtifactType("unknown", ArtifactCategory.OTHER)
         else -> sourceTypeOf(name)
     }
 

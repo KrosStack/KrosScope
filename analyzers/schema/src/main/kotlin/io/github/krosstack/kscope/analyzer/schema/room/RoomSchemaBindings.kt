@@ -60,9 +60,10 @@ internal class RoomSchemaBindings(
     private fun propertyFor(field: Symbol, properties: List<Symbol>): Symbol? {
         val column = field.name
         val path = field.attributes["room.schema.field-path"]
-        return properties.firstOrNull { it.attributes["annotation.ColumnInfo.name"] == column }
+        val complete = properties.filter { it.roomArgument("ColumnInfo.name.truncated") != "true" }
+        return complete.firstOrNull { it.roomArgument("ColumnInfo.name") == column }
             ?: properties.firstOrNull { it.name == path }
-            ?: properties.firstOrNull { it.name == column }
+            ?: complete.firstOrNull { it.name == column }
     }
 
     private fun exportedSchema(database: Symbol): Relationship? {

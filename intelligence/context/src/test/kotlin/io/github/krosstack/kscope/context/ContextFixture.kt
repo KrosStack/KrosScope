@@ -89,10 +89,17 @@ internal class ContextFixture private constructor(
 
 private class ContextFiles(val content: Map<ArtifactRef, String>) : WorkspaceFiles {
     val reads: MutableMap<ArtifactRef, Int> = mutableMapOf()
+    private val bytes = content.mapValues { it.value.toByteArray(Charsets.UTF_8) }
 
     override fun read(ref: ArtifactRef): ByteArray {
         reads.merge(ref, 1, Int::plus)
-        return content.getValue(ref).toByteArray(Charsets.UTF_8)
+        return bytes.getValue(ref).copyOf()
+    }
+
+    override fun readPrefix(ref: ArtifactRef, maxBytes: Int): ByteArray {
+        require(maxBytes >= 0) { "The byte limit must be nonnegative" }
+        reads.merge(ref, 1, Int::plus)
+        return bytes.getValue(ref).inputStream().use { it.readNBytes(maxBytes) }
     }
 
     override fun absolutePath(ref: ArtifactRef): Path = Path.of(ref.path.value)

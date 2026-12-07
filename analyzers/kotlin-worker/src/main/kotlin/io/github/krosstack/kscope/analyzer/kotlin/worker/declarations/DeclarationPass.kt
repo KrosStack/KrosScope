@@ -1,5 +1,6 @@
 package io.github.krosstack.kscope.analyzer.kotlin.worker.declarations
 
+import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.PsiJavaFile
 import com.intellij.psi.util.PsiTreeUtil
@@ -8,6 +9,7 @@ import io.github.krosstack.kscope.analyzer.kotlin.worker.aa.KotlinAnnotationReso
 import io.github.krosstack.kscope.analyzer.kotlin.worker.aa.OwnedFile
 import io.github.krosstack.kscope.analyzer.kotlin.worker.aa.SourceSetFiles
 import io.github.krosstack.kscope.analyzer.kotlin.worker.aa.readAccess
+import io.github.krosstack.kscope.analyzer.kotlin.worker.declarations.jvm.ExternalJvmParameters
 import io.github.krosstack.kscope.analyzer.kotlin.worker.plan.PlanProblem
 import io.github.krosstack.kscope.model.Diagnostic
 import io.github.krosstack.kscope.model.DiagnosticSeverity
@@ -42,10 +44,11 @@ private fun collisionDiagnostic(symbol: Symbol, first: Symbol): Diagnostic {
  */
 internal class DeclarationPass(
     private val producer: ProducerRef,
+    parameters: (PsiElement) -> Map<String, String> = ExternalJvmParameters::resolved,
     qualify: (KtAnnotationEntry) -> String? = KotlinAnnotationResolver()::qualifiedName,
 ) {
-    private val kotlin = KotlinDeclarations(qualify)
-    private val java = JavaDeclarations()
+    private val kotlin = KotlinDeclarations(qualify, parameters)
+    private val java = JavaDeclarations(parameters)
 
     fun batchesOf(workspace: AnalysisWorkspace): List<FactBatch> =
         workspace.sourceSets.filter { it.source.emitFactsFor }.map { sourceSet ->
@@ -58,11 +61,11 @@ internal class DeclarationPass(
         }
 
     /** The symbols of the source set, then the diagnostics about reading them. */
-    fun factsOf(workspace: AnalysisWorkspace, sourceSet: SourceSetFiles): List<Fact> =
-        factsOf(workspace.planProblems, sourceSet)
+    fun factsOf(workspace: AnalysisWorkspace, sourceSet: SourceSetFiles, onFileDone: () -> Unit = {}): List<Fact> =
+        factsOf(workspace.planProblems, sourceSet, onFileDone)
 
-    fun factsOf(planProblems: List<PlanProblem>, sourceSet: SourceSetFiles): List<Fact> {
-        val results = sourceSet.files.map(::extractFile)
+    fun factsOf(planProblems: List<PlanProblem>, sourceSet: SourceSetFiles, onFileDone: () -> Unit = {}): List<Fact> {
+        val results = sourceSet.files.map { owned -> extractFile(owned).also { onFileDone() } }
         val (symbols, collisions) = mergeUniqueIds(results.flatMap { it.symbols })
         val diagnostics = results.flatMap { it.diagnostics } + collisions +
             missingFileDiagnostics(sourceSet) + planDiagnostics(planProblems, sourceSet)

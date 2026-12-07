@@ -100,6 +100,10 @@ times of one run are not a benchmark, and the counts are exact.
 - Digests are derived data, cached in the index directory by producer, digester version and content hash, and
   deleted by a rebuild.
 - `scan --verify` remains the check that an updated index equals a clean one.
+- Linkers may separately declare the producers whose facts they read. Their fingerprints use only those producers'
+  committed units, including failure and recovery fingerprints; undeclared linkers retain workspace-wide invalidation.
+  The Android resource linker declares its inputs, excluding Kotlin and Java analysis, so body edits skip it. The
+  `linker-base:3` format relinks existing indexes once; the full base still reaches every undeclared linker.
 
 ## Consequences
 

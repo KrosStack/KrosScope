@@ -2,10 +2,13 @@ package io.github.krosstack.kscope.benchmark.agent.verification
 
 import io.github.krosstack.kscope.benchmark.agent.AgentTaskSpec
 import io.github.krosstack.kscope.benchmark.agent.CompileStatus
+import io.github.krosstack.kscope.benchmark.agent.FailureCode
+import io.github.krosstack.kscope.benchmark.agent.RunFailure
 import io.github.krosstack.kscope.benchmark.agent.VerifySpec
+import io.github.krosstack.kscope.benchmark.agent.launch.ProcessPhase
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class VerificationTest {
@@ -28,7 +31,7 @@ class VerificationTest {
     fun `all listed tests passing is a pass with a compiled build`() {
         val record = VerificationAssessment.assess(spec, passing(), log())
 
-        assertTrue(record.passed)
+        assertEquals(true, record.passed)
         assertEquals(CompileStatus.PASSED, record.compile)
         assertEquals(1, record.failToPassPassed)
         assertTrue(record.regressions.isEmpty())
@@ -42,7 +45,7 @@ class VerificationTest {
 
         val record = VerificationAssessment.assess(spec, results, log(text, exit = 1))
 
-        assertFalse(record.passed)
+        assertEquals(false, record.passed)
         assertEquals(CompileStatus.PASSED, record.compile)
         assertEquals(0, record.failToPassPassed)
     }
@@ -53,7 +56,7 @@ class VerificationTest {
 
         val record = VerificationAssessment.assess(spec, results, log("Execution failed for task ':m:test'.", exit = 1))
 
-        assertFalse(record.passed)
+        assertEquals(false, record.passed)
         assertEquals(listOf("p.OldTest#stays"), record.regressions)
     }
 
@@ -63,7 +66,7 @@ class VerificationTest {
 
         val record = VerificationAssessment.assess(spec, emptyMap(), log(text, exit = 1))
 
-        assertFalse(record.passed)
+        assertEquals(false, record.passed)
         assertEquals(CompileStatus.FAILED, record.compile)
         assertEquals(listOf("p.NewTest#works", "p.OldTest#stays"), record.missing)
     }
@@ -80,15 +83,32 @@ class VerificationTest {
         val record = VerificationAssessment.assess(spec, passing(), log("Could not configure", exit = 1))
 
         assertEquals(CompileStatus.FAILED, record.compile)
-        assertFalse(record.passed)
+        assertEquals(false, record.passed)
     }
 
     @Test
     fun `a timeout never passes`() {
         val record = VerificationAssessment.assess(spec, passing(), log(exit = null, timedOut = true))
 
-        assertFalse(record.passed)
+        assertEquals(false, record.passed)
         assertTrue(record.timedOut)
+    }
+
+    @Test
+    fun `a lifecycle failure cannot pass with successful exit and test results`() {
+        ProcessPhase.entries.forEach { phase ->
+            val detail = "$phase: failed operation; CLEANUP_FILES: deletion failed"
+            val record = VerificationAssessment.assess(
+                spec,
+                passing(),
+                GradleLog("", 0, false, 12, failureDetail = detail),
+            )
+
+            assertNull(record.passed)
+            assertEquals(CompileStatus.PASSED, record.compile)
+            assertEquals(0, record.gradleExitCode)
+            assertEquals(RunFailure(FailureCode.WORKSPACE_ERROR, detail), record.failure)
+        }
     }
 
     @Test
@@ -97,7 +117,7 @@ class VerificationTest {
 
         val record = VerificationAssessment.assess(spec, results, log("Execution failed for task ':m:test'.", exit = 1))
 
-        assertTrue(record.passed)
+        assertEquals(true, record.passed)
         assertEquals(1, record.otherFailedTests)
     }
 }

@@ -1,8 +1,5 @@
 package io.github.krosstack.kscope.analyzer.schema.sqldelight.sql
 
-/** A character of SQL code, outside comments, string literals and quoted identifiers, with its offset in the text. */
-internal data class CodeCharacter(val offset: Int, val value: Char)
-
 private val quotes = setOf('\'', '"', '`')
 
 /** Scanning of SQL text that skips what is not code: comments, strings and quoted identifiers. */
@@ -58,6 +55,24 @@ internal object SqlText {
                 character == '(' -> depth++
                 character == ')' -> depth--
                 depth == 0 && character == separator -> found += offset
+            }
+        }
+        return found
+    }
+
+    /** The offsets of the commas between column definitions: outside parentheses and the `<>` of a Kotlin type. */
+    fun columnSeparators(text: String, from: Int, until: Int): List<Int> {
+        var parentheses = 0
+        var angles = 0
+        val found = mutableListOf<Int>()
+        for ((offset, character) in codeCharacters(text, from, until)) {
+            when {
+                character == '(' -> parentheses++
+                character == ')' -> parentheses--
+                parentheses > 0 -> Unit
+                character == '<' -> angles++
+                character == '>' && angles > 0 -> angles--
+                angles == 0 && character == ',' -> found += offset
             }
         }
         return found

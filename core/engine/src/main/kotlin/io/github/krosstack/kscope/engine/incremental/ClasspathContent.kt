@@ -1,17 +1,20 @@
 package io.github.krosstack.kscope.engine.incremental
 
 import io.github.krosstack.kscope.engine.hashing.digestOf
+import io.github.krosstack.kscope.engine.hashing.sha256
+import io.github.krosstack.kscope.engine.hashing.toHex
 import java.io.IOException
+import java.io.OutputStream
 import java.io.UncheckedIOException
 import java.nio.file.Files
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
-import java.nio.file.attribute.BasicFileAttributes
+import java.security.DigestInputStream
 
 /**
- * What a classpath entry looks like on disk, as Gradle's up-to-date checks see it: the size and modification time of a
- * file, or of each file below a directory, or that there is nothing. An entry is looked at once for the life of this
- * object, which is one scan.
+ * SHA-256 of every byte in a classpath file, or of the sorted relative names and content digests below a directory.
+ * Each entry is read once per scan, including when its size and modification time are unchanged. Missing and
+ * unreadable entries have distinct states. Content must remain stable while the scan reads it.
  */
 internal class ClasspathContent {
     private val states = HashMap<String, String>()
@@ -41,8 +44,9 @@ internal class ClasspathContent {
     }
 
     private fun fileState(file: Path): String {
-        val attributes = Files.readAttributes(file, BasicFileAttributes::class.java)
-        return "${attributes.size()}:${attributes.lastModifiedTime()}"
+        val digest = sha256()
+        DigestInputStream(Files.newInputStream(file), digest).use { it.transferTo(OutputStream.nullOutputStream()) }
+        return digest.digest().toHex()
     }
 
     private companion object {

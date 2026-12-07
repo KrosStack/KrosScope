@@ -10,15 +10,16 @@ import kotlin.test.assertFalse
 
 class OmissionDescriptionsTest {
     private val reasons = listOf(
-        "notExpanded",
-        "membersNotRead",
-        "callsNotDrawn",
-        "notInType",
-        "notCallable",
-        "withoutSymbol",
-        "withinType",
-        "beyondDepth",
-        "stopped",
+        "withoutNode",
+        "withinNode",
+        "shortcuts",
+        "testOnly",
+        "unresolved",
+        "insideGroups",
+        "intoGroup",
+        "outOfGroup",
+        "linkLimit",
+        "characterLimit",
     )
 
     @Test
@@ -34,12 +35,18 @@ class OmissionDescriptionsTest {
     }
 
     @Test
-    fun `the beyond depth description names both causes`() {
-        val description = omissionProperties().getValue("beyondDepth").jsonObject.getValue("description")
+    fun `endpoint descriptions distinguish indexed ownership from displayed scope`() {
+        val properties = omissionProperties()
 
         assertEquals(
-            "Links from a symbol the walk did not follow: the depth limit, or a caller followed upstream only.",
-            description.jsonPrimitive.content,
+            "Links whose source cannot map to an indexed module or repository, or whose resolved target cannot " +
+                "map to one; indexed nodes excluded by depth or drawing limits do not count. " +
+                "Unresolved and not analysed targets map to reason nodes instead.",
+            properties.getValue("withoutNode").jsonObject.getValue("description").jsonPrimitive.content,
+        )
+        assertEquals(
+            "Links whose ends map to the same indexed module or repository: a node has no edge to itself.",
+            properties.getValue("withinNode").jsonObject.getValue("description").jsonPrimitive.content,
         )
     }
 
@@ -52,21 +59,8 @@ class OmissionDescriptionsTest {
     }
 
     @Test
-    fun `the symbol id of a node says it is for symbol diagrams`() {
-        val document = Json.parseToJsonElement(ApiSchemas.documents().getValue("diagram")).jsonObject
-        val node = document.getValue("\$defs").jsonObject
-            .getValue("io_github_krosstack_kscope_diagram_DiagramNode").jsonObject
-            .getValue("properties").jsonObject.getValue("symbolId").jsonObject
-
-        assertEquals(
-            "The id of the symbol this node stands for; symbol diagrams only.",
-            node.getValue("description").jsonPrimitive.content,
-        )
-    }
-
-    @Test
-    fun `no other schema carries a description`() {
-        ApiSchemas.documents().filterKeys { it != "diagram" }.forEach { (name, document) ->
+    fun `only diagram and flow schemas carry descriptions`() {
+        ApiSchemas.documents().filterKeys { it !in setOf("diagram", "flow") }.forEach { (name, document) ->
             assertFalse("\"description\"" in document, name)
         }
     }

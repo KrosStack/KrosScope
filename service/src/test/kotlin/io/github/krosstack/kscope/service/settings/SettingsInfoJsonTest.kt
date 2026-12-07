@@ -77,13 +77,13 @@ class SettingsInfoJsonTest {
     }
 
     @Test
-    fun `without a file the json holds null for the file and for a worker count that is decided at scan time`() {
+    fun `without a file the json holds null for the file and for the worker count and heap decided at scan time`() {
         SettingsWorkspace().use { workspace ->
             val json = infoJson(workspace)
 
             assertEquals(JsonNull, json.at("settings", "file"))
             assertEquals(JsonNull, json.at("settings", "resources", "workers", "value"))
-            assertEquals(2048, json.at("settings", "resources", "workerHeapMib", "value").jsonPrimitive.int)
+            assertEquals(JsonNull, json.at("settings", "resources", "workerHeapMib", "value"))
         }
     }
 

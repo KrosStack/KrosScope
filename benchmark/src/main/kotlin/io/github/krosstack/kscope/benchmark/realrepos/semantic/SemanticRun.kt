@@ -1,5 +1,7 @@
 package io.github.krosstack.kscope.benchmark.realrepos.semantic
 
+import io.github.krosstack.kscope.benchmark.git.RunDirectoryLock
+import io.github.krosstack.kscope.benchmark.realrepos.ParaphraseRow
 import io.github.krosstack.kscope.benchmark.realrepos.RealCommitTask
 import io.github.krosstack.kscope.benchmark.realrepos.RealRepositoryManifest
 import io.github.krosstack.kscope.benchmark.realrepos.RealSplit
@@ -15,14 +17,8 @@ import io.github.krosstack.kscope.retrieval.RetrievalStage
 import io.github.krosstack.kscope.semantic.store.GenerationFile
 import io.github.krosstack.kscope.service.KrosScope
 import io.github.krosstack.kscope.spi.embedding.EmbeddingProvider
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardOpenOption.CREATE
-import java.nio.file.StandardOpenOption.WRITE
 
 internal class SemanticRun(private val options: SemanticOptions, private val provider: EmbeddingProvider) {
     private val storage = RealRunStorage(options.output)
@@ -41,9 +37,8 @@ internal class SemanticRun(private val options: SemanticOptions, private val pro
         require(tasks.map { it.id }.containsAll(options.replayTasks))
         val queries = paraphrases(tasks)
         Files.createDirectories(options.output)
-        return FileChannel.open(options.output.resolve(".run.lock"), CREATE, WRITE).use { channel ->
-            channel.tryLock().use { lock ->
-                requireNotNull(lock) { "Semantic run is already active" }
+        return RunDirectoryLock(options.output).locked {
+            lockScratch {
                 val binding = checkpoint.bind(
                     listOf(
                         KscopeJson.encodeToString(manifest),
@@ -56,6 +51,12 @@ internal class SemanticRun(private val options: SemanticOptions, private val pro
                 tasks.map { task -> execute(manifest, task, queries.getValue(task.id), binding) }
             }
         }
+    }
+
+    private fun <T> lockScratch(operation: () -> T): T {
+        val scratch = canonicalFuturePath(options.scratch)
+        val output = canonicalFuturePath(options.output)
+        return if (scratch == output) operation() else RunDirectoryLock(scratch).locked(operation)
     }
 
     private fun execute(
@@ -95,6 +96,7 @@ internal class SemanticRun(private val options: SemanticOptions, private val pro
             val rebuild = !scope.isIndexed()
             val scan = scope.scan(rebuild = rebuild)
             check(scan.diagnostics.errors == 0) { "Parent scan failed" }
+            check(scan.failedUnits.isEmpty()) { "Parent scan left the index incomplete." }
             val scanned = System.nanoTime()
             val indexing = SemanticGeneration(provider)
             val generation = indexing.update(scope, workspace, storage.index(repository.id))
@@ -180,10 +182,7 @@ internal class SemanticRun(private val options: SemanticOptions, private val pro
             val path = Path.of(
                 options.flags.getValue("--paraphrases"),
             ).resolve(options.split.name).resolve("$repository.jsonl")
-            val rows = Files.readAllLines(path, Charsets.UTF_8).filter { it.isNotBlank() }.map {
-                val row = KscopeJson.parseToJsonElement(it).jsonObject
-                row.getValue("id").jsonPrimitive.content to row.getValue("paraphrase").jsonPrimitive.contentOrNull
-            }
+            val rows = Files.readAllLines(path, Charsets.UTF_8).filter { it.isNotBlank() }.map(ParaphraseRow::parse)
             require(rows.map { it.first }.distinct().size == rows.size)
             val byId = rows.toMap()
             selected.map {

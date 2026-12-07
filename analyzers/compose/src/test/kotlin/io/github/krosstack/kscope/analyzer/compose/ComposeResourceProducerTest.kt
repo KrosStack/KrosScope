@@ -163,4 +163,11 @@ class ComposeResourceProducerTest {
         val warning = facts.filterIsInstance<Fact.OfDiagnostic>().single().value
         assertEquals("compose.resource.xml-malformed", warning.code.value)
     }
+
+    @Test
+    fun `resource declaration ranges are recomputed after an empty resource fix`() {
+        val ref = producer.descriptor.producer
+
+        assertEquals("kscope.compose.resources" to "0.1.4", ref.id to ref.version)
+    }
 }

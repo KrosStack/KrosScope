@@ -1,9 +1,9 @@
 package io.github.krosstack.kscope.engine.incremental
 
-import io.github.krosstack.kscope.engine.AppDependsOnCoreProvider
 import io.github.krosstack.kscope.engine.RecordingProducer
 import io.github.krosstack.kscope.engine.TestWorkspace
 import io.github.krosstack.kscope.engine.assertMatchesRebuild
+import io.github.krosstack.kscope.engine.build.AppDependsOnCoreProvider
 import io.github.krosstack.kscope.engine.coreRegistry
 import io.github.krosstack.kscope.engine.scanningSample
 import io.github.krosstack.kscope.model.OwnershipKind

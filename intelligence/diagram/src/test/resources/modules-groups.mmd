@@ -1,0 +1,18 @@
+---
+title: "2 repositories: 41 modules in 3 boxes, 2 of 3 dependencies between them drawn"
+config:
+  theme: neutral
+---
+flowchart TB
+  subgraph p1["alpha"]
+    g1["core<br/>14 modules"]
+    g2["feature<br/>14 modules"]
+  end
+  subgraph p2["beta"]
+    g3["core<br/>13 modules"]
+  end
+  g1 --> g2
+  g2 --> g3
+%% A box with a count is a group of modules; "kscope diagram modules NAME" opens it.
+%% 1 dependency follows from other dependencies and is left out; --all draws it.
+%% 2 dependencies inside the groups are not drawn; name a group to see them.

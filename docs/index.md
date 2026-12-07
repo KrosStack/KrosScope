@@ -4,7 +4,8 @@
 
 `kscope` indexes a Kotlin, Android or Kotlin Multiplatform project and tells you which files a task touches, what a
 change can affect, and which source to read within a token budget. It runs on your machine, with no network, cloud
-service or language model, and the same inputs always give the same output.
+service or language model required, and the same inputs always give the same facts.
+Optional local semantic search adds learned file ranking.
 
 [Get started](getting-started.md){ .md-button .md-button--primary }
 [View on GitHub](https://github.com/KrosStack/KrosScope){ .md-button }
@@ -47,7 +48,8 @@ Open a new terminal afterwards. [Installing kscope](install.md) covers other ver
 
 -   __See what a change reaches__
 
-    `kscope impact` and `kscope related` list what a change to a symbol, file or module can affect.
+    `kscope impact` lists what a change can affect. `kscope related` ranks nearby code through dependencies,
+    consumers and containment.
 
     [:octicons-arrow-right-24: Support matrix](support-matrix.md)
 
@@ -67,20 +69,20 @@ KrosScope is ahead of both BM25 baselines on most task sets and metrics, and beh
 ![Changed files and source share in a context package, by token budget](benchmarks/charts/context-budget.light.svg#only-light)
 ![Changed files and source share in a context package, by token budget](benchmarks/charts/context-budget.dark.svg#only-dark)
 
-A 2,000-token package holds 38.9% of the changed files, against 14.7% for the better BM25 baseline. At 16,000
-tokens it holds 67.6% against 40.4%, but less of that package is source of the changed files (3.6% against 4.5%).
+A 2,000-token package holds 32.4% of the changed files, against 14.7% for the better BM25 baseline. At 16,000
+tokens it holds 67.6% against 40.4%, but less of that package is source of the changed files (3.7% against 4.5%).
 
 ![Changed files found in the first five and ten results](benchmarks/charts/localization.light.svg#only-light)
 ![Changed files found in the first five and ten results](benchmarks/charts/localization.dark.svg#only-dark)
 
 In the first ten results, 46.5% of the changed files are found, against 43.4% for the better BM25 baseline. Both
-charts are means over the 60 held-out tasks of two public repositories.
+charts are means over the 60 test-half tasks of two public repositories.
 
 ![Seconds per operation on two workspaces](benchmarks/charts/speed.light.svg#only-light)
 ![Seconds per operation on two workspaces](benchmarks/charts/speed.dark.svg#only-dark)
 
 On a clone of Now in Android with 715 files, an update after an edit inside a function body takes 8.6 s and
-`analyze` through `kscope serve` takes 1.6 s. These are single runs on one shared machine.
+`analyze` through `kscope serve` takes 0.8 s. The scan and the update are single runs and the query time is a median of five, on one idle machine.
 
 ## Next steps
 

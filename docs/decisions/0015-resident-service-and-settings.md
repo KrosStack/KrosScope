@@ -108,6 +108,14 @@ in a file of the user that only the service reads: the registered workspaces and
 | Resources | Analyzer workers and their memory |
 | Freshness | Watching on or off, and its quiet period |
 
+Without an explicit heap, each Kotlin analysis worker gets 4 GiB when the files it analyses for its shard hold at
+least 16 MiB of source (modules it reads only for context do not count), and 2 GiB otherwise. `KSCOPE_WORKER_HEAP`
+or the workspace `resources.worker-heap-mib` applies one explicit heap to every worker. The initial count budgets 2 GiB heaps (or the
+explicit heap) plus 1 GiB native overhead per worker from free memory after a 3 GiB client reserve, limited to one
+worker per two processors and at most eight, or the workspace `resources.workers` ceiling. Planning then splits again
+with one fewer worker until the planned heaps and overhead fit. `KSCOPE_WORKERS` sets the count without a memory cap.
+At least one worker remains, with the heap its shard needs, even if memory is short.
+
 The three levels:
 
 | Level | What it does | Cost |

@@ -2,9 +2,17 @@ package io.github.krosstack.kscope.benchmark.agent.verification
 
 import io.github.krosstack.kscope.benchmark.agent.AgentTaskSpec
 import io.github.krosstack.kscope.benchmark.agent.CompileStatus
+import io.github.krosstack.kscope.benchmark.agent.FailureCode
+import io.github.krosstack.kscope.benchmark.agent.RunFailure
 import io.github.krosstack.kscope.benchmark.agent.VerificationRecord
 
-internal class GradleLog(val text: String, val exitCode: Int?, val timedOut: Boolean, val seconds: Long)
+internal class GradleLog(
+    val text: String,
+    val exitCode: Int?,
+    val timedOut: Boolean,
+    val seconds: Long,
+    val failureDetail: String? = null,
+)
 
 internal object VerificationAssessment {
     private val failedTask = Regex("Execution failed for task '([^']+)'")
@@ -17,10 +25,10 @@ internal object VerificationAssessment {
         val listed = (spec.failToPass + spec.passToPass).toSet()
         val others = results.count { (id, outcome) -> id !in listed && outcome == TestOutcome.FAILED }
         val compile = if (compileFailed(log, results)) CompileStatus.FAILED else CompileStatus.PASSED
-        val passed = !log.timedOut && compile == CompileStatus.PASSED &&
+        val passed = !log.timedOut && log.failureDetail == null && compile == CompileStatus.PASSED &&
             failToPassPassed == spec.failToPass.size && regressions.isEmpty()
         return VerificationRecord(
-            passed = passed,
+            passed = passed.takeIf { log.failureDetail == null },
             compile = compile,
             failToPassPassed = failToPassPassed,
             failToPassTotal = spec.failToPass.size,
@@ -30,6 +38,7 @@ internal object VerificationAssessment {
             gradleExitCode = log.exitCode,
             timedOut = log.timedOut,
             seconds = log.seconds,
+            failure = log.failureDetail?.let { RunFailure(FailureCode.WORKSPACE_ERROR, it) },
         )
     }
 

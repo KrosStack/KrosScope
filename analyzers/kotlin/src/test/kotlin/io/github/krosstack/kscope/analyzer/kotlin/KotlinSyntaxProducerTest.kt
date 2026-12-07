@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
 
 class KotlinSyntaxProducerTest {
     private val fixture = ProducerFixture()
-    private val syntax = ProducerRef("kscope.analyzer.kotlin.syntax", "0.1.0")
+    private val syntax = ProducerRef("kscope.analyzer.kotlin.syntax", "0.1.5")
 
     @AfterTest
     fun cleanUp() {

@@ -76,7 +76,31 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "extensions.getByType<LibraryExtension>()"
+                            "expression": "extensions.getByType<LibraryExtension>()",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "getByType",
+                                    "receiver": null,
+                                    "arguments": [],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 10,
+                                        "startColumn": 40,
+                                        "endLine": 10,
+                                        "endColumn": 69
+                                    },
+                                    "typeArguments": [
+                                        "LibraryExtension"
+                                    ]
+                                },
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "extensions",
+                                    "receiver": null
+                                }
+                            }
                         }
                     ],
                     "body": [
@@ -112,7 +136,12 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "extension"
+                            "expression": "extension",
+                            "structure": {
+                                "type": "access",
+                                "name": "extension",
+                                "receiver": null
+                            }
                         }
                     ],
                     "body": [
@@ -150,7 +179,12 @@
                                 {
                                     "name": null,
                                     "literal": null,
-                                    "expression": "extension"
+                                    "expression": "extension",
+                                    "structure": {
+                                        "type": "access",
+                                        "name": "extension",
+                                        "receiver": null
+                                    }
                                 }
                             ],
                             "body": [],
@@ -183,7 +217,28 @@
                                         "startColumn": 13,
                                         "endLine": 11,
                                         "endColumn": 40
-                                    }
+                                    },
+                                    "assignedValues": {
+                                        "compose": {
+                                            "value": {
+                                                "name": null,
+                                                "literal": "true",
+                                                "expression": "true",
+                                                "structure": {
+                                                    "type": "literal",
+                                                    "value": "true",
+                                                    "kind": "BOOLEAN"
+                                                }
+                                            },
+                                            "range": {
+                                                "startLine": 33,
+                                                "startColumn": 13,
+                                                "endLine": 33,
+                                                "endColumn": 27
+                                            }
+                                        }
+                                    },
+                                    "hasLambda": true
                                 },
                                 {
                                     "name": "dependencies",
@@ -202,7 +257,50 @@
                                                 {
                                                     "name": null,
                                                     "literal": null,
-                                                    "expression": "libs.findLibrary(\"androidx-compose-bom\").get()"
+                                                    "expression": "libs.findLibrary(\"androidx-compose-bom\").get()",
+                                                    "structure": {
+                                                        "type": "call",
+                                                        "call": {
+                                                            "name": "get",
+                                                            "receiver": null,
+                                                            "arguments": [],
+                                                            "body": [],
+                                                            "assignments": {},
+                                                            "range": {
+                                                                "startLine": 36,
+                                                                "startColumn": 64,
+                                                                "endLine": 36,
+                                                                "endColumn": 69
+                                                            }
+                                                        },
+                                                        "receiver": {
+                                                            "type": "call",
+                                                            "call": {
+                                                                "name": "findLibrary",
+                                                                "receiver": null,
+                                                                "arguments": [
+                                                                    {
+                                                                        "name": null,
+                                                                        "literal": "androidx-compose-bom",
+                                                                        "expression": "\"androidx-compose-bom\""
+                                                                    }
+                                                                ],
+                                                                "body": [],
+                                                                "assignments": {},
+                                                                "range": {
+                                                                    "startLine": 36,
+                                                                    "startColumn": 28,
+                                                                    "endLine": 36,
+                                                                    "endColumn": 63
+                                                                }
+                                                            },
+                                                            "receiver": {
+                                                                "type": "access",
+                                                                "name": "libs",
+                                                                "receiver": null
+                                                            }
+                                                        }
+                                                    }
                                                 }
                                             ],
                                             "body": [
@@ -235,7 +333,35 @@
                                                 {
                                                     "name": null,
                                                     "literal": null,
-                                                    "expression": "platform(bom)"
+                                                    "expression": "platform(bom)",
+                                                    "structure": {
+                                                        "type": "call",
+                                                        "call": {
+                                                            "name": "platform",
+                                                            "receiver": null,
+                                                            "arguments": [
+                                                                {
+                                                                    "name": null,
+                                                                    "literal": null,
+                                                                    "expression": "bom",
+                                                                    "structure": {
+                                                                        "type": "access",
+                                                                        "name": "bom",
+                                                                        "receiver": null
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "body": [],
+                                                            "assignments": {},
+                                                            "range": {
+                                                                "startLine": 37,
+                                                                "startColumn": 30,
+                                                                "endLine": 37,
+                                                                "endColumn": 43
+                                                            }
+                                                        },
+                                                        "receiver": null
+                                                    }
                                                 }
                                             ],
                                             "body": [],
@@ -254,7 +380,50 @@
                                                 {
                                                     "name": null,
                                                     "literal": null,
-                                                    "expression": "libs.findLibrary(\"androidx.compose.ui\").get()"
+                                                    "expression": "libs.findLibrary(\"androidx.compose.ui\").get()",
+                                                    "structure": {
+                                                        "type": "call",
+                                                        "call": {
+                                                            "name": "get",
+                                                            "receiver": null,
+                                                            "arguments": [],
+                                                            "body": [],
+                                                            "assignments": {},
+                                                            "range": {
+                                                                "startLine": 38,
+                                                                "startColumn": 75,
+                                                                "endLine": 38,
+                                                                "endColumn": 80
+                                                            }
+                                                        },
+                                                        "receiver": {
+                                                            "type": "call",
+                                                            "call": {
+                                                                "name": "findLibrary",
+                                                                "receiver": null,
+                                                                "arguments": [
+                                                                    {
+                                                                        "name": null,
+                                                                        "literal": "androidx.compose.ui",
+                                                                        "expression": "\"androidx.compose.ui\""
+                                                                    }
+                                                                ],
+                                                                "body": [],
+                                                                "assignments": {},
+                                                                "range": {
+                                                                    "startLine": 38,
+                                                                    "startColumn": 40,
+                                                                    "endLine": 38,
+                                                                    "endColumn": 74
+                                                                }
+                                                            },
+                                                            "receiver": {
+                                                                "type": "access",
+                                                                "name": "libs",
+                                                                "receiver": null
+                                                            }
+                                                        }
+                                                    }
                                                 }
                                             ],
                                             "body": [],
@@ -273,7 +442,8 @@
                                         "startColumn": 13,
                                         "endLine": 11,
                                         "endColumn": 40
-                                    }
+                                    },
+                                    "hasLambda": true
                                 }
                             ],
                             "assignments": {},
@@ -282,7 +452,8 @@
                                 "startColumn": 13,
                                 "endLine": 11,
                                 "endColumn": 40
-                            }
+                            },
+                            "hasLambda": true
                         },
                         {
                             "name": "apply",
@@ -297,7 +468,28 @@
                                 "startColumn": 13,
                                 "endLine": 11,
                                 "endColumn": 40
-                            }
+                            },
+                            "assignedValues": {
+                                "viewBinding": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": "true",
+                                        "expression": "true",
+                                        "structure": {
+                                            "type": "literal",
+                                            "value": "true",
+                                            "kind": "BOOLEAN"
+                                        }
+                                    },
+                                    "range": {
+                                        "startLine": 42,
+                                        "startColumn": 9,
+                                        "endLine": 42,
+                                        "endColumn": 27
+                                    }
+                                }
+                            },
+                            "hasLambda": true
                         },
                         {
                             "name": "apply",
@@ -340,7 +532,8 @@
                                         "startColumn": 13,
                                         "endLine": 11,
                                         "endColumn": 40
-                                    }
+                                    },
+                                    "hasLambda": true
                                 }
                             ],
                             "assignments": {},
@@ -349,7 +542,8 @@
                                 "startColumn": 13,
                                 "endLine": 11,
                                 "endColumn": 40
-                            }
+                            },
+                            "hasLambda": true
                         }
                     ],
                     "assignments": {},

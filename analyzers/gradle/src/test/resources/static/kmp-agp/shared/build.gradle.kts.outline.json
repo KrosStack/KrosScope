@@ -50,7 +50,8 @@
                 "startColumn": 1,
                 "endLine": 4,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "kotlin",
@@ -90,7 +91,41 @@
                         "startColumn": 5,
                         "endLine": 12,
                         "endColumn": 6
-                    }
+                    },
+                    "assignedValues": {
+                        "namespace": {
+                            "value": {
+                                "name": null,
+                                "literal": "sample.shared",
+                                "expression": "\"sample.shared\""
+                            },
+                            "range": {
+                                "startLine": 10,
+                                "startColumn": 9,
+                                "endLine": 10,
+                                "endColumn": 36
+                            }
+                        },
+                        "compileSdk": {
+                            "value": {
+                                "name": null,
+                                "literal": "36",
+                                "expression": "36",
+                                "structure": {
+                                    "type": "literal",
+                                    "value": "36",
+                                    "kind": "NUMBER"
+                                }
+                            },
+                            "range": {
+                                "startLine": 11,
+                                "startColumn": 9,
+                                "endLine": 11,
+                                "endColumn": 24
+                            }
+                        }
+                    },
+                    "hasLambda": true
                 },
                 {
                     "name": "sourceSets",
@@ -109,7 +144,30 @@
                                         {
                                             "name": null,
                                             "literal": null,
-                                            "expression": "project(\":data\")"
+                                            "expression": "project(\":data\")",
+                                            "structure": {
+                                                "type": "call",
+                                                "call": {
+                                                    "name": "project",
+                                                    "receiver": null,
+                                                    "arguments": [
+                                                        {
+                                                            "name": null,
+                                                            "literal": ":data",
+                                                            "expression": "\":data\""
+                                                        }
+                                                    ],
+                                                    "body": [],
+                                                    "assignments": {},
+                                                    "range": {
+                                                        "startLine": 16,
+                                                        "startColumn": 17,
+                                                        "endLine": 16,
+                                                        "endColumn": 33
+                                                    }
+                                                },
+                                                "receiver": null
+                                            }
                                         }
                                     ],
                                     "body": [],
@@ -147,7 +205,8 @@
                                 "startColumn": 9,
                                 "endLine": 18,
                                 "endColumn": 10
-                            }
+                            },
+                            "hasLambda": true
                         },
                         {
                             "name": "named",
@@ -191,7 +250,8 @@
                                         "startColumn": 13,
                                         "endLine": 22,
                                         "endColumn": 14
-                                    }
+                                    },
+                                    "hasLambda": true
                                 }
                             ],
                             "assignments": {},
@@ -200,7 +260,8 @@
                                 "startColumn": 9,
                                 "endLine": 23,
                                 "endColumn": 10
-                            }
+                            },
+                            "hasLambda": true
                         },
                         {
                             "name": "creating",
@@ -220,7 +281,28 @@
                                         {
                                             "name": null,
                                             "literal": null,
-                                            "expression": "commonMain.get()"
+                                            "expression": "commonMain.get()",
+                                            "structure": {
+                                                "type": "call",
+                                                "call": {
+                                                    "name": "get",
+                                                    "receiver": null,
+                                                    "arguments": [],
+                                                    "body": [],
+                                                    "assignments": {},
+                                                    "range": {
+                                                        "startLine": 25,
+                                                        "startColumn": 34,
+                                                        "endLine": 25,
+                                                        "endColumn": 39
+                                                    }
+                                                },
+                                                "receiver": {
+                                                    "type": "access",
+                                                    "name": "commonMain",
+                                                    "receiver": null
+                                                }
+                                            }
                                         }
                                     ],
                                     "body": [],
@@ -239,7 +321,8 @@
                                 "startColumn": 9,
                                 "endLine": 26,
                                 "endColumn": 10
-                            }
+                            },
+                            "hasLambda": true
                         },
                         {
                             "name": "getting",
@@ -259,7 +342,12 @@
                                         {
                                             "name": null,
                                             "literal": null,
-                                            "expression": "shared"
+                                            "expression": "shared",
+                                            "structure": {
+                                                "type": "access",
+                                                "name": "shared",
+                                                "receiver": null
+                                            }
                                         }
                                     ],
                                     "body": [],
@@ -278,7 +366,8 @@
                                 "startColumn": 9,
                                 "endLine": 29,
                                 "endColumn": 10
-                            }
+                            },
+                            "hasLambda": true
                         }
                     ],
                     "assignments": {},
@@ -287,7 +376,8 @@
                         "startColumn": 5,
                         "endLine": 30,
                         "endColumn": 6
-                    }
+                    },
+                    "hasLambda": true
                 }
             ],
             "assignments": {},
@@ -296,7 +386,8 @@
                 "startColumn": 1,
                 "endLine": 31,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         }
     ]
 }

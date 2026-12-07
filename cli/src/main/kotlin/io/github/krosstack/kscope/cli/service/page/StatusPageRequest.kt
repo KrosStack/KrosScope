@@ -3,10 +3,13 @@ package io.github.krosstack.kscope.cli.service.page
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.net.Socket
 
 internal data class StatusPageRequest(val method: String, val target: String, val host: String?) {
     companion object {
-        const val MAX_HEAD_BYTES = 8_192
+        const val MAX_HEAD_BYTES = 32_768
+
+        fun read(client: Socket): StatusPageRequest? = read(RequestHeadInput(client))
 
         fun read(input: InputStream): StatusPageRequest? = readHead(input)?.let(::parse)
 
@@ -24,23 +27,19 @@ internal data class StatusPageRequest(val method: String, val target: String, va
 
         private fun readHead(input: InputStream): String? {
             val bytes = ByteArrayOutputStream()
+            var tail = 0
             while (bytes.size() < MAX_HEAD_BYTES) {
                 val next = input.read()
                 if (next < 0) return null
                 bytes.write(next)
-                if (endsHead(bytes)) return bytes.toString(Charsets.ISO_8859_1).removeSuffix(HEAD_END)
+                tail = (tail shl Byte.SIZE_BITS) or next
+                if (tail == HEAD_END_BYTES) return bytes.toString(Charsets.ISO_8859_1).removeSuffix(HEAD_END)
             }
             throw IOException("Request head exceeds the limit")
         }
 
-        private fun endsHead(bytes: ByteArrayOutputStream): Boolean {
-            val size = bytes.size()
-            if (size < HEAD_END.length) return false
-            val tail = bytes.toByteArray().copyOfRange(size - HEAD_END.length, size)
-            return String(tail, Charsets.ISO_8859_1) == HEAD_END
-        }
-
         private const val REQUEST_LINE_PARTS = 3
         private const val HEAD_END = "\r\n\r\n"
+        private const val HEAD_END_BYTES = 0x0D0A0D0A
     }
 }

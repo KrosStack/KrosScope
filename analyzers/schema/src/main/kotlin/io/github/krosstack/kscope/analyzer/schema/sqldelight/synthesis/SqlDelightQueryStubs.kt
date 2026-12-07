@@ -10,6 +10,7 @@ import io.github.krosstack.kscope.analyzer.schema.stub.StubForm
 import io.github.krosstack.kscope.analyzer.schema.stub.StubFunction
 import io.github.krosstack.kscope.analyzer.schema.stub.StubParameter
 import io.github.krosstack.kscope.analyzer.schema.stub.StubTruth
+import io.github.krosstack.kscope.analyzer.schema.stub.StubTypes
 import io.github.krosstack.kscope.model.Certainty
 import io.github.krosstack.kscope.model.SymbolId
 
@@ -43,12 +44,16 @@ private class FunctionMaker(
  * mapper from the columns to the result; a statement that changes data gets a function that executes it. The rows
  * are the class of the table, one value or a class named for the query with a property for each column.
  */
-internal class SqlDelightQueryStubs(private val tableClasses: TableClasses, private val packageName: String) {
+internal class SqlDelightQueryStubs(
+    private val tableClasses: TableClasses,
+    private val packageName: String,
+    private val databaseName: String?,
+) {
     fun of(label: String, shape: QueryShape, queryId: SymbolId): QueryStubs {
         val truth = StubTruth(queryId, direct = true)
         val certainty = if (shape.isGuess) Certainty.HEURISTIC else Certainty.EXACT
         val parameters = shape.parameters.map { StubParameter(it.name, typeOf(it.type)) }
-        val rows = (shape.result as? QueryResult.RowOfTable)?.table?.let(tableClasses::symbolOf)
+        val rows = (shape.result as? QueryResult.RowOfTable)?.table?.let { tableClasses.symbolOf(databaseName, it) }
         val maker = FunctionMaker(label, parameters, truth, certainty, rows)
         val rowClassName = SqlDelightNaming.projectionClass(label)
         val functions = when (val result = shape.result) {
@@ -59,7 +64,7 @@ internal class SqlDelightQueryStubs(private val tableClasses: TableClasses, priv
             is QueryResult.Single -> listOf(maker.make("$QUERY<${result.type.written}>"))
 
             is QueryResult.RowOfTable ->
-                queryFunctions(maker, tableClasses.qualifiedName(result.table), columnsOf(result))
+                queryFunctions(maker, tableClasses.qualifiedName(databaseName, result.table), columnsOf(result))
 
             is QueryResult.Projection -> queryFunctions(maker, qualified(rowClassName), result.columns)
         }
@@ -68,7 +73,7 @@ internal class SqlDelightQueryStubs(private val tableClasses: TableClasses, priv
     }
 
     private fun queryFunctions(maker: FunctionMaker, rowType: String, columns: List<ResultColumn>): List<StubFunction> {
-        val arguments = columns.joinToString(", ") { "${it.name}: ${it.type.written}" }
+        val arguments = columns.joinToString(", ") { "${StubTypes.written(it.name)}: ${it.type.written}" }
         val mapper = StubParameter("mapper", "($arguments) -> T")
         return listOf(maker.make("$QUERY<T>", listOf(mapper), "T : Any"), maker.make("$QUERY<$rowType>"))
     }
@@ -76,14 +81,21 @@ internal class SqlDelightQueryStubs(private val tableClasses: TableClasses, priv
     private fun rowClassOf(name: String, projection: QueryResult.Projection, truth: StubTruth) = StubClass(
         name = name,
         form = StubForm.DATA_CLASS,
-        constructor = projection.columns.map { StubParameter(it.name, it.type.written, isProperty = true) },
+        constructor = projection.columns.map { rowPropertyOf(it) },
         truth = truth.copy(direct = false),
+    )
+
+    private fun rowPropertyOf(column: ResultColumn) = StubParameter(
+        name = column.name,
+        type = column.type.written,
+        isProperty = true,
+        certainty = if (column.type.isGuess) Certainty.HEURISTIC else Certainty.EXACT,
     )
 
     private fun typeOf(type: ParameterType): String = when (type) {
         is ParameterType.OfColumn -> type.type.written
         is ParameterType.Many -> "Collection<${type.element.base}>"
-        is ParameterType.Row -> tableClasses.qualifiedName(type.table)
+        is ParameterType.Row -> tableClasses.qualifiedName(databaseName, type.table)
         ParameterType.Count -> "Long"
         ParameterType.Unknown -> "Any?"
     }

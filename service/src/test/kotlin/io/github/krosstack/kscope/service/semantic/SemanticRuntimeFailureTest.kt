@@ -3,6 +3,8 @@ package io.github.krosstack.kscope.service.semantic
 import io.github.krosstack.kscope.retrieval.SemanticState
 import io.github.krosstack.kscope.service.readWorkspaceFiles
 import io.github.krosstack.kscope.service.semantic.SemanticTestWorkspace.LIB
+import io.github.krosstack.kscope.service.semantic.query.SemanticQueryFixture
+import io.github.krosstack.kscope.service.semantic.recovery.SemanticRecovery
 import org.junit.jupiter.api.io.TempDir
 import java.io.IOException
 import java.nio.file.Files
@@ -11,6 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SemanticRuntimeFailureTest {
@@ -18,6 +21,32 @@ class SemanticRuntimeFailureTest {
     lateinit var root: Path
 
     private val scratch get() = root.resolveSibling("${root.fileName}-scratch")
+
+    @Test
+    fun `a refresh failure while publishing does not consume a worker retry`() {
+        SemanticQueryFixture(root).use { fixture ->
+            val fake = FakeSemanticComponents(root.resolve("components"))
+            val recovery = SemanticRecovery { 0L }
+            var refreshes = 0
+            val workspace = SemanticWorkspace(
+                fixture.workspace.indexed,
+                fixture.workspace.graph,
+                fixture.workspace.files,
+                fixture.workspace.revision,
+                {
+                    refreshes++
+                    if (refreshes == 2) throw IOException("Publication refresh unreadable")
+                    false
+                },
+            )
+            SemanticRuntime(fixture.directory, fake::open, fake::unavailable, workspace, recovery).use { runtime ->
+                while (runtime.advance()) refreshes = 0
+                assertTrue(runtime.notice.orEmpty().contains("Publication refresh unreadable"))
+                assertNull(recovery.reason)
+                assertTrue(recovery.mayStart(0))
+            }
+        }
+    }
 
     @Test
     fun `a warm cleanup failure does not abort a foreground scan or bypass its retry delay`() {
@@ -56,7 +85,7 @@ class SemanticRuntimeFailureTest {
             assertEquals(1L, heldLeases())
             while (scope.semantic.advance()) continue
             assertEquals(0L, heldLeases())
-            assertEquals(0L, leasesAtCleanup)
+            assertEquals(0L, leasesAtCleanup, scope.semanticNotice())
             assertEquals(closed + 1, fake.closed)
             assertEquals(SemanticState.WORKER_UNAVAILABLE, scope.semanticStatus().state)
             assertTrue(scope.semanticNotice().orEmpty().contains("Worker unavailable"))
@@ -80,7 +109,9 @@ class SemanticRuntimeFailureTest {
                 { 0L },
                 { if (refreshFails) throw IOException("Refresh unreadable") else false },
             )
-            SemanticRuntime(root.resolve(".kscope"), fake::open, fake::unavailable, workspace).use { runtime ->
+            val recovery = SemanticRecovery { 0L }
+            val semantic = SemanticRuntime(root.resolve(".kscope"), fake::open, fake::unavailable, workspace, recovery)
+            semantic.use { runtime ->
                 Files.delete(root.resolve(".kscope/embeddings-chunks.json"))
                 while (fake.starts == 1) assertTrue(runtime.advance())
                 assertEquals(1L, heldLeases())
@@ -94,6 +125,7 @@ class SemanticRuntimeFailureTest {
                 assertEquals(1, fake.closed)
                 assertTrue(runtime.notice.orEmpty().contains("Refresh unreadable"))
                 assertTrue(runtime.notice.orEmpty().contains("Reservation locked"))
+                assertTrue(recovery.reason.orEmpty().contains("Reservation locked"))
             }
             assertEquals(1, fake.closed)
         }
@@ -114,7 +146,9 @@ class SemanticRuntimeFailureTest {
                 { revision },
                 { false },
             )
-            SemanticRuntime(root.resolve(".kscope"), fake::open, fake::unavailable, workspace).use { runtime ->
+            val recovery = SemanticRecovery { 0L }
+            val semantic = SemanticRuntime(root.resolve(".kscope"), fake::open, fake::unavailable, workspace, recovery)
+            semantic.use { runtime ->
                 Files.delete(root.resolve(".kscope/embeddings-chunks.json"))
                 while (fake.starts == 1) assertTrue(runtime.advance())
                 val lease = Files.list(root.resolve(".kscope/embeddings-leases")).use { it.toList().single() }
@@ -125,6 +159,7 @@ class SemanticRuntimeFailureTest {
                 revision++
                 runtime.invalidate()
                 assertEquals(1, fake.closed)
+                assertTrue(recovery.reason.orEmpty().contains("Reservation locked"))
                 assertEquals(SemanticState.WORKER_UNAVAILABLE, runtime.status.state)
                 assertTrue(runtime.notice.orEmpty().contains(lease.toString()))
                 assertTrue(runtime.notice.orEmpty().contains("Reservation locked"))
@@ -158,7 +193,13 @@ class SemanticRuntimeFailureTest {
         var opened = 0
         val unused = { error("unused") }
         val workspace = SemanticWorkspace({ true }, unused, unused, { 0L }, { false })
-        val runtime = SemanticRuntime(root, { problem.also { opened++ } }, { problem }, workspace) { clock }
+        val runtime = SemanticRuntime(
+            root,
+            { problem.also { opened++ } },
+            { problem },
+            workspace,
+            SemanticRecovery { clock },
+        )
         assertTrue(!runtime.advance())
         clock += 60_000L
         runtime.advance()

@@ -1,14 +1,11 @@
 package io.github.krosstack.kscope.benchmark.realrepos.context
 
 import io.github.krosstack.kscope.benchmark.context.ContextBenchmarkMethod
+import io.github.krosstack.kscope.benchmark.realrepos.ParaphraseRow
 import io.github.krosstack.kscope.benchmark.realrepos.RealCommitTask
 import io.github.krosstack.kscope.benchmark.realrepos.RealIdentifier
 import io.github.krosstack.kscope.benchmark.realrepos.RealRepositoryManifest
 import io.github.krosstack.kscope.benchmark.realrepos.RealSplit
-import io.github.krosstack.kscope.model.KscopeJson
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -25,7 +22,7 @@ internal class SemanticContextOptions(val flags: Map<String, String>) {
     fun queries(tasks: List<RealCommitTask>): Map<String, String?> =
         tasks.groupBy { it.repository }.toSortedMap().flatMap { (repository, selected) ->
             val path = Path.of(flags.getValue("--paraphrases")).resolve(split.name).resolve("$repository.jsonl")
-            val rows = Files.readAllLines(path).filter(String::isNotBlank).map(::row)
+            val rows = Files.readAllLines(path).filter(String::isNotBlank).map(ParaphraseRow::parse)
             require(rows.map { it.first }.distinct().size == rows.size) { "Duplicate paraphrase IDs." }
             val queries = rows.toMap()
             selected.map { task ->
@@ -33,16 +30,6 @@ internal class SemanticContextOptions(val flags: Map<String, String>) {
                 task.id to queries[task.id]?.also { require(it.isNotBlank()) { "Blank paraphrase: ${task.id}" } }
             }
         }.toMap().toSortedMap()
-
-    private fun row(line: String): Pair<String, String?> {
-        val row = KscopeJson.parseToJsonElement(line) as? JsonObject
-        val id = (row?.get("id") as? JsonPrimitive)?.takeIf { it.isString }?.content
-        val paraphrase = row?.get("paraphrase") as? JsonPrimitive
-        require(id != null && paraphrase != null && (paraphrase is JsonNull || paraphrase.isString)) {
-            "Malformed paraphrase row: $line"
-        }
-        return id to paraphrase.takeUnless { it is JsonNull }?.content
-    }
 
     companion object {
         val METHODS = listOf(ContextBenchmarkMethod.FULL_COMPILER, ContextBenchmarkMethod.FULL_SEMANTIC_COMPILER)

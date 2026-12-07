@@ -1,6 +1,8 @@
 package io.github.krosstack.kscope.analyzer.gradle.catalog
 
 import io.github.krosstack.kscope.model.SymbolId
+import io.github.krosstack.kscope.spi.worker.ScriptExpression
+import io.github.krosstack.kscope.spi.worker.ScriptLiteralKind
 
 /** An entry of a registered catalog and the symbol that stands for it. */
 internal class CatalogReference(val registered: RegisteredCatalog, val entry: CatalogEntry) {
@@ -17,9 +19,6 @@ internal sealed interface CatalogLookup {
     data object NotACatalog : CatalogLookup
 }
 
-private val accessPath = Regex("""[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*""")
-private val lookupCall = Regex("""\.find(Library|Bundle|Plugin|Version)\(\s*["']([^"']+)["']\s*\)""")
-
 /** Resolves the catalogs a build can read, by their name in the build. */
 internal class CatalogResolver(private val catalogs: Map<String, RegisteredCatalog>) {
     val isEmpty: Boolean get() = catalogs.isEmpty()
@@ -27,10 +26,8 @@ internal class CatalogResolver(private val catalogs: Map<String, RegisteredCatal
     fun registered(): Collection<RegisteredCatalog> = catalogs.values
 
     /** `libs.kotlin.test`, `libs.bundles.views`, `libs.plugins.android.library` and `libs.versions.kotlin.get()`. */
-    fun lookup(expression: String): CatalogLookup {
-        val text = expression.trim()
-        val path = accessPath.matchAt(text, 0)?.value
-        val segments = path?.split('.')?.let { if (text.startsWith("(", path.length)) it.dropLast(1) else it }
+    fun lookup(expression: ScriptExpression): CatalogLookup {
+        val segments = accessSegments(expression)
         val registered = segments?.firstOrNull()?.let(catalogs::get)
         return if (segments == null || registered == null) {
             CatalogLookup.NotACatalog
@@ -39,16 +36,38 @@ internal class CatalogResolver(private val catalogs: Map<String, RegisteredCatal
         }
     }
 
-    /** `catalog.findLibrary("junit")` and its siblings, which name the catalog only through a variable. */
-    fun lookupByName(expression: String): CatalogLookup {
-        val match = lookupCall.find(expression)
-        val registered = catalogs["libs"] ?: catalogs.values.singleOrNull()
-        return if (match == null || registered == null) {
+    fun lookupByName(expression: ScriptExpression): CatalogLookup {
+        val call = lookupCall(expression)
+        val registered = catalogs.values.singleOrNull()
+        val alias = call?.call?.arguments?.singleOrNull()?.structure?.literalString()
+        return if (call == null || registered == null || alias == null) {
             CatalogLookup.NotACatalog
         } else {
-            found(registered, sectionOf(match.groupValues[1]), Aliases.accessor(match.groupValues[2]))
+            found(registered, sectionOf(call.call.name.removePrefix("find")), Aliases.accessor(alias))
         }
     }
+
+    private fun lookupCall(expression: ScriptExpression): ScriptExpression.Call? = when (expression) {
+        is ScriptExpression.Access -> expression.receiver?.takeIf { expression.name in AccessChains.properties }
+            ?.let(::lookupCall)
+
+        is ScriptExpression.Call -> expression.takeIf { !it.call.hasLambda && it.call.body.isEmpty() }?.let(
+            ::lookupFromCall,
+        )
+
+        else -> null
+    }
+
+    private fun lookupFromCall(expression: ScriptExpression.Call): ScriptExpression.Call? {
+        val receiver = expression.receiver ?: return null
+        return when {
+            expression.call.name in lookupNames -> expression
+            AccessChains.isUnwrap(expression) -> lookupCall(receiver)
+            else -> null
+        }
+    }
+
+    private fun accessSegments(expression: ScriptExpression): List<String>? = AccessChains.segmentsOf(expression)
 
     private fun sectionOf(kind: String): CatalogSection = when (kind) {
         "Library" -> CatalogSection.LIBRARIES
@@ -62,10 +81,19 @@ internal class CatalogResolver(private val catalogs: Map<String, RegisteredCatal
         val section = CatalogSection.entries.firstOrNull { prefix != null && it.accessorPrefix == prefix }
             ?: CatalogSection.LIBRARIES
         val accessor = if (section == CatalogSection.LIBRARIES) segments else segments.drop(1)
-        if (accessor.isEmpty()) return CatalogLookup.NotACatalog
-        val longest = accessor.indices.reversed().map { accessor.take(it + 1).joinToString(".") }
-            .firstOrNull { registered.catalog.entry(section, it) != null }
-        return found(registered, section, longest ?: accessor.joinToString("."))
+        val matched = accessor.indices.reversed().firstOrNull {
+            registered.catalog.entry(section, accessor.take(it + 1).joinToString(".")) != null
+        }
+        return when {
+            accessor.isEmpty() -> CatalogLookup.NotACatalog
+
+            matched == null -> found(registered, section, accessor.joinToString("."))
+
+            accessor.drop(matched + 1).all { it in AccessChains.properties } ->
+                found(registered, section, accessor.take(matched + 1).joinToString("."))
+
+            else -> CatalogLookup.NotACatalog
+        }
     }
 
     private fun found(registered: RegisteredCatalog, section: CatalogSection, accessor: String): CatalogLookup {
@@ -76,4 +104,10 @@ internal class CatalogResolver(private val catalogs: Map<String, RegisteredCatal
             CatalogLookup.Missing(registered.catalog.name, accessor)
         }
     }
+    private companion object {
+        val lookupNames = setOf("findLibrary", "findBundle", "findPlugin", "findVersion")
+    }
 }
+
+private fun ScriptExpression.literalString(): String? =
+    (this as? ScriptExpression.Literal)?.takeIf { it.kind == ScriptLiteralKind.STRING }?.value

@@ -36,7 +36,7 @@ internal class KotlinReferences(
     fun name(name: KtNameReferenceExpression, from: NodeRef) {
         val role = KotlinRoles.of(name)
         val shape = shapeOf(role) ?: return
-        val access = if (role == Role.Value) KotlinRoles.accessOf(name) else Access.NONE
+        val access = if (role == Role.Value) accessOf(name) else Access.NONE
         val hint = (name.parent as? KtUserType)?.let(KotlinRoles::typeNameOf) ?: name.getReferencedName()
         val site = ReferenceSite(from, name.offsets(), hint)
         val attempt = attemptOf(name, role)
@@ -47,6 +47,12 @@ internal class KotlinReferences(
             reporter.report(site, shape, attempt) { targets.map(it, access, shape.allowsLibrary) }
         }
         if (role == Role.Call && isImplicitInvoke(name, attempt)) reportInvokedVariable(name, site)
+    }
+
+    private fun accessOf(name: KtNameReferenceExpression): Access {
+        val access = KotlinRoles.accessOf(name)
+        val compound = KotlinRoles.compoundAssignmentOf(name) ?: return access
+        return if (resolver.callsAssignOperator(compound)) Access.READ else access
     }
 
     fun import(directive: KtImportDirective, fileRef: NodeRef) {

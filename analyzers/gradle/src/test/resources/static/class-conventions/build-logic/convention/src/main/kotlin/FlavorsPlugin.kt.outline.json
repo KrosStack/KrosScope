@@ -91,7 +91,16 @@
                                                                 {
                                                                     "name": null,
                                                                     "literal": null,
-                                                                    "expression": "flavor.name"
+                                                                    "expression": "flavor.name",
+                                                                    "structure": {
+                                                                        "type": "access",
+                                                                        "name": "name",
+                                                                        "receiver": {
+                                                                            "type": "access",
+                                                                            "name": "flavor",
+                                                                            "receiver": null
+                                                                        }
+                                                                    }
                                                                 }
                                                             ],
                                                             "body": [],
@@ -103,7 +112,23 @@
                                                                 "startColumn": 17,
                                                                 "endLine": 8,
                                                                 "endColumn": 39
-                                                            }
+                                                            },
+                                                            "assignedValues": {
+                                                                "dimension": {
+                                                                    "value": {
+                                                                        "name": null,
+                                                                        "literal": "tier",
+                                                                        "expression": "\"tier\""
+                                                                    },
+                                                                    "range": {
+                                                                        "startLine": 56,
+                                                                        "startColumn": 21,
+                                                                        "endLine": 56,
+                                                                        "endColumn": 39
+                                                                    }
+                                                                }
+                                                            },
+                                                            "hasLambda": true
                                                         }
                                                     ],
                                                     "assignments": {},
@@ -112,7 +137,8 @@
                                                         "startColumn": 17,
                                                         "endLine": 8,
                                                         "endColumn": 39
-                                                    }
+                                                    },
+                                                    "hasLambda": true
                                                 }
                                             ],
                                             "assignments": {},
@@ -121,7 +147,8 @@
                                                 "startColumn": 17,
                                                 "endLine": 8,
                                                 "endColumn": 39
-                                            }
+                                            },
+                                            "hasLambda": true
                                         }
                                     ],
                                     "assignments": {},
@@ -130,7 +157,8 @@
                                         "startColumn": 17,
                                         "endLine": 8,
                                         "endColumn": 39
-                                    }
+                                    },
+                                    "hasLambda": true
                                 }
                             ],
                             "assignments": {},
@@ -152,7 +180,8 @@
                     },
                     "typeArguments": [
                         "LibraryExtension"
-                    ]
+                    ],
+                    "hasLambda": true
                 }
             ],
             "range": {

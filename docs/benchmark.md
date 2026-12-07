@@ -46,6 +46,13 @@ Gold data lives outside the scanned tree, in `benchmark/reference/`:
 
 - Gold entries address symbols by module, fully qualified name and signature, independent of KrosScope's
   internal identifiers.
+  A shortened address of a Kotlin `JvmOverloads` declaration must match an overload obtained by successively
+  removing defaulted parameters from right to left, retaining required parameters and extension receivers.
+  Exact declaration signatures take precedence. Default positions come from the analyzer's structured
+  `kotlin.parameter-defaults` fact, never from signature text, so truncated or absent headers do not hide overloads.
+  Missing, malformed or inconsistent facts leave shortened addresses unmapped with
+  `jvm-overload-parameters-unresolved`, including when an unknown competing declaration prevents a unique match.
+  Several established matches remain ambiguous; a non-generated parameter subsequence is no match.
 - A level of support is claimed only where a gold-backed test proves it. The [support matrix](support-matrix.md)
   lists the relationships that KrosScope claims, the class that proves each and the measured levels.
 - Every closed-world file also lists the `declarations` it makes (kind, qualified name and line of each class,
@@ -607,8 +614,9 @@ ratio; cache hit ratio; success-normalized cost and tokens.
 Method:
 
 - Fully crossed and paired: every task under every arm, same model, agent version, prompt template,
-  permissions and environment; arm order randomized within each task and repeat; each run in a fresh session
-  with isolated configuration so no arm reuses another's cache.
+  permissions and environment; arm order randomized within each task and repeat; each run starts fresh.
+  Configuration isolation depends on the adapter: Codex inherits the invoking account's configuration and
+  environment, so personal instructions, plugins and shared caches can affect runs.
 - At least three repetitions per task and arm; success reported as pass@1 averaged over repetitions.
 - The index is built at the task's base state; workspace copies carry no post-fix history.
 - Success is decided by executable checks (compilation, fail-to-pass tests, pass-to-pass tests).
@@ -691,7 +699,23 @@ Each run gets its own copy of the workspace below the system temporary directory
 - A task directory without a task package is refused.
 - A run that stops because of the agent (authentication, timeout, non-zero exit, an error result, a stream
   without result) is a failed run with a reason and never a task failure.
-- A timeout stops only the process tree the harness started.
+- Each timed command starts inside containment established before the command can create descendants.
+  On Windows, a Job Object with kill-on-close contains the supervisor and inherited descendants, including
+  those whose intermediate parents exit; closing its last handle terminates the job.
+  On Linux, the supervisor establishes a process group and becomes a child subreaper before command launch.
+  Orphaned descendants are reparented to that supervisor even after `setsid()` changes their session or group.
+  Cleanup repeatedly kills and reaps its children, including newly adopted descendants, before signalling the
+  group. This closes the detachment gap without depending on observation timing.
+  On macOS, the process group is supplemented by continuous descendant observation, started before command
+  release. Observed descendants remain tracked after their parents exit, including those in another session.
+  A descendant that both detaches and loses its parent before an observation can escape on macOS.
+  Unix cleanup also runs on supervisor SIGTERM; the caller signals the established group and ends remembered
+  descendants even if the supervisor has already exited. An uncatchable supervisor SIGKILL can prevent Linux
+  subreaper cleanup; its detached descendants are then covered only if observed before reparenting.
+  Normal exit, timeout and failed exit observation all release containment before returning.
+  The command's exit status, standard input, environment and streamed output retain their usual meanings.
+  Failure to establish containment is reported as a start failure; the command is not started uncontained.
+  Containment startup has a separate 15-second limit; the command keeps its configured execution timeout.
 
 `agent-report` writes `aggregate.json` and `report.md`: success beside tokens, cost and turns per arm and per
 task, ratios to arm A, tokens and cost per solved task, and the failed, missing and warned runs. The report holds
@@ -711,7 +735,9 @@ no paths, prompts or source.
     about 32,000 characters on Windows.
 - `codex` runs `codex exec --json --ephemeral --skip-git-repo-check -s workspace-write -C <workspace>` with the
   prompt on standard input. Unlike `claude`, it has a shell by design, so its runs can build and test and are not
-  comparable with `claude` runs.
+  comparable with `claude` runs. It inherits the invoking account's configuration and environment; `--ephemeral`
+  does not provide an isolated configuration directory. Record that configuration with the environment of a result,
+  as in the [pilot's limitations](benchmarks/agent-pilot.md#results).
 
 Telemetry is read from the event stream and tolerates unknown event types and missing fields.
 

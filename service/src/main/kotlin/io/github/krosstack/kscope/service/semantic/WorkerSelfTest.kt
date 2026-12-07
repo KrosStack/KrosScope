@@ -14,6 +14,7 @@ import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 internal class WorkerSelfTest(
     private val directory: ComponentDirectory,
     private val manifest: ComponentManifest = ComponentManifest.shipped(),
+    private val budget: OptionalProcessBudget = OptionalProcessBudget(SemanticComponents.reservations(directory.root)),
 ) {
     internal fun check(): DoctorCheck? {
         val checks = directory.trySemanticLock(LOCK_TIMEOUT_MILLIS) { listOfNotNull(run()) }
@@ -29,28 +30,41 @@ internal class WorkerSelfTest(
             .filter { it.directory.fileName.toString() == it.version }
         val worker = manifest.installed("semantic", installed)
             ?: return@exclusively null
-        modelDirectory(installed)?.let {
-            val jdkHome = Path.of(System.getProperty("java.home"))
-            val problem = try {
-                provider(worker.directory, it, jdkHome).use { provider ->
-                    provider.embedQuery("self-test")
-                }
-                null
-            } catch (failure: IOException) {
-                failureText(failure.message)
-            } catch (failure: IllegalArgumentException) {
-                failureText(failure.message)
-            } catch (failure: IllegalStateException) {
-                failureText(failure.message)
+        modelDirectory(installed)?.let { model ->
+            when (val admitted = budget.tryReserve()) {
+                is OptionalProcessBudget.Reservation.Refused ->
+                    DoctorCheck("semantic-worker", false, "Self-test skipped: ${admitted.reason}")
+
+                is OptionalProcessBudget.Reservation.Granted -> admitted.reservation.use { probe(worker, model) }
             }
-            val marker = worker.directory.resolve(PROBLEM_FILE)
-            if (problem == null) {
-                Files.deleteIfExists(marker)
-            } else {
-                writeProblem(marker, problem)
-            }
-            DoctorCheck("semantic-worker", problem == null, problem ?: "Semantic worker answered.")
         }
+    }
+
+    private fun probe(worker: InstalledComponent, model: Path): DoctorCheck {
+        val jdkHome = Path.of(System.getProperty("java.home"))
+        var diagnostics = ""
+        val problem = try {
+            provider(worker.directory, model, jdkHome).use { provider ->
+                provider.embedQuery("self-test")
+                provider.close()
+                diagnostics = provider.diagnosticText
+            }
+            null
+        } catch (failure: IOException) {
+            failureText(failure.message)
+        } catch (failure: IllegalArgumentException) {
+            failureText(failure.message)
+        } catch (failure: IllegalStateException) {
+            failureText(failure.message)
+        }
+        val marker = worker.directory.resolve(PROBLEM_FILE)
+        if (problem == null) {
+            Files.deleteIfExists(marker)
+        } else {
+            writeProblem(marker, problem)
+        }
+        val success = listOf("Semantic worker answered.", diagnostics).filter { it.isNotBlank() }.joinToString(" ")
+        return DoctorCheck("semantic-worker", problem == null, problem ?: success)
     }
 
     private fun provider(component: Path, model: Path, jdkHome: Path): WorkerEmbeddingProvider {
@@ -66,7 +80,12 @@ internal class WorkerSelfTest(
                 else -> throw failure
             }
         }
-        return WorkerEmbeddingProvider(layout.first, layout.second, redact = { redact(it, jdkHome) })
+        return WorkerEmbeddingProvider(
+            layout.first,
+            layout.second,
+            redact = { redact(it, jdkHome) },
+            diagnostics = {},
+        )
     }
 
     private fun failureText(message: String?): String = "$FAILURE_PREFIX $message. $JDK_REQUIREMENT"
@@ -96,12 +115,14 @@ internal class WorkerSelfTest(
         }
 
     internal companion object {
+        internal fun failed(check: DoctorCheck): Boolean = !check.available && check.detail.startsWith(FAILURE_PREFIX)
+
         private const val COMPONENTS_TOKEN = "<components>"
         private const val JDK_TOKEN = "<jdk>"
         internal const val LOCK_TIMEOUT_MILLIS = 3000L
         internal const val PROBLEM_FILE = "kscope-self-test.txt"
         internal const val FAILURE_PREFIX = "Self-test failed:"
-        internal const val JDK_REQUIREMENT = "Requires a JDK 17 whose bundled Microsoft Visual C++ runtime is " +
-            "14.40 or newer, for example Temurin 17.0.21 or newer."
+        internal const val JDK_REQUIREMENT = "On Windows, use a JDK with a current Microsoft Visual C++ runtime, " +
+            "or install the current Visual C++ redistributable and remove old DLL copies from loader precedence."
     }
 }

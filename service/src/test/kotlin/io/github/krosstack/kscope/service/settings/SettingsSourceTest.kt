@@ -11,7 +11,7 @@ import kotlin.test.assertNull
 
 class SettingsSourceTest {
     private val root: Path = Files.createTempDirectory("kscope-settings-source")
-    private val none = ResourcesReport(SettingValue(null, "default"), SettingValue(2048, "default"))
+    private val none = ResourcesReport(SettingValue(null, "default"), SettingValue(null, "default"))
 
     @AfterTest
     fun cleanUp() {
@@ -106,7 +106,7 @@ class SettingsSourceTest {
         assertEquals(3, source.workerSettings().workers)
         source.prepareScan()
 
-        val resources = ResourcesReport(SettingValue(3, "options"), SettingValue(2048, "default"))
+        val resources = ResourcesReport(SettingValue(3, "options"), SettingValue(null, "default"))
         assertEquals(defaultReport(null, resources), source.report(notIndexed))
     }
 

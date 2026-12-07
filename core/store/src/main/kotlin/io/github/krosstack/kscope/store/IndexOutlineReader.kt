@@ -19,6 +19,10 @@ public object IndexOutlineReader {
             ReadOnlyConnection.open(databaseFile).use(::outlineOf)
         } catch (failure: SQLException) {
             IndexRead.Unusable(IndexState.Damaged(failure.message.orEmpty()))
+        } catch (failure: IllegalStateException) {
+            IndexRead.Unusable(IndexState.Damaged(failure.message.orEmpty()))
+        } catch (failure: IllegalArgumentException) {
+            IndexRead.Unusable(IndexState.Damaged(failure.message.orEmpty()))
         }
     }
 

@@ -70,7 +70,7 @@ internal enum class CompileStatus { PASSED, FAILED }
 
 @Serializable
 internal data class VerificationRecord(
-    val passed: Boolean,
+    val passed: Boolean?,
     val compile: CompileStatus,
     val failToPassPassed: Int,
     val failToPassTotal: Int,
@@ -80,7 +80,10 @@ internal data class VerificationRecord(
     val gradleExitCode: Int? = null,
     val timedOut: Boolean = false,
     val seconds: Long = 0,
-)
+    val failure: RunFailure? = null,
+) {
+    val verdict: Boolean? get() = passed.takeIf { failure == null }
+}
 
 @Serializable
 internal data class GoldRecord(
@@ -117,6 +120,8 @@ internal data class RunRecord(
     val inputs: String = "",
 ) {
     val key: String get() = runKey(taskId, arm, repeat)
+    val effectiveFailure: RunFailure? get() = failure ?: verification?.failure
+    val completed: Boolean get() = status == RunStatus.COMPLETED && effectiveFailure == null
 
     companion object {
         const val RECORD_SCHEMA_VERSION = 1
@@ -134,4 +139,5 @@ internal data class RunBinding(
     val estimator: String,
     val promptVersion: String,
     val dryRun: Boolean,
+    val repeats: Int = 0,
 )

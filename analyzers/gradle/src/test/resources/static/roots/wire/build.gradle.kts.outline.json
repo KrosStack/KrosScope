@@ -50,7 +50,8 @@
                 "startColumn": 1,
                 "endLine": 4,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "wire",
@@ -68,7 +69,8 @@
                         "startColumn": 5,
                         "endLine": 7,
                         "endColumn": 14
-                    }
+                    },
+                    "hasLambda": true
                 }
             ],
             "assignments": {},
@@ -77,7 +79,8 @@
                 "startColumn": 1,
                 "endLine": 8,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         }
     ]
 }

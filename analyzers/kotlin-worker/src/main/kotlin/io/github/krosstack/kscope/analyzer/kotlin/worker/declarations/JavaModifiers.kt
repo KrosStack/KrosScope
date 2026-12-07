@@ -6,6 +6,7 @@ import com.intellij.psi.PsiMember
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiModifier
 import com.intellij.psi.PsiRecordComponent
+import io.github.krosstack.kscope.analyzer.kotlin.worker.declarations.annotations.AnnotationUse
 import io.github.krosstack.kscope.model.SymbolFlag
 import io.github.krosstack.kscope.model.Visibility
 

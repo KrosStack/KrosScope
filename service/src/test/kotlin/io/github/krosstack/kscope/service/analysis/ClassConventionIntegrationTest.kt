@@ -10,6 +10,7 @@ import io.github.krosstack.kscope.spi.graph.RelationshipQuery
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -28,6 +29,95 @@ class ClassConventionIntegrationTest {
 
     private fun GraphReader.dependencies() =
         relationships(RelationshipQuery(kinds = setOf(RelationKind.DEPENDS_ON), limit = Int.MAX_VALUE))
+
+    private fun configureHelper(statements: String) {
+        sample.write(
+            "build-logic/convention/src/main/kotlin/AndroidDefaults.kt",
+            """
+            import org.gradle.api.Project
+            import com.android.build.api.dsl.LibraryExtension
+
+            fun Project.configureAndroid() {
+                extensions.configure<LibraryExtension> {
+                    $statements
+                }
+            }
+            """.trimIndent(),
+        )
+        sample.write(
+            "build-logic/convention/src/main/kotlin/FeaturePlugin.kt",
+            """
+            import org.gradle.api.Plugin
+            import org.gradle.api.Project
+
+            class FeaturePlugin : Plugin<Project> {
+                override fun apply(target: Project) {
+                    with(target) {
+                        apply(plugin = "com.android.library")
+                        configureAndroid()
+                    }
+                }
+            }
+            """.trimIndent(),
+        )
+    }
+
+    private fun assertCompileSdk(expected: String?) {
+        KrosScope.open(sample.root).use { service ->
+            val scan = service.scan()
+            val module = service.graph().structure().modules.single { it.path == ":feature" }
+            assertEquals(expected, module.attributes["android.compileSdk"])
+            val problems = scan.diagnostics.entries.filter {
+                it.code == "gradle.static.value-not-analysed" && "compileSdk" in it.message
+            }
+            if (expected == null) {
+                assertNull(module.attributes["android.compileSdk"])
+                assertEquals(1, problems.size)
+            } else {
+                assertTrue(problems.isEmpty(), "$problems")
+            }
+        }
+    }
+
+    @Test
+    fun `conflicting SDK values in a helper are unresolved in either order`() {
+        listOf("compileSdkVersion(34)\ncompileSdk = 35", "compileSdk = 35\ncompileSdkVersion(34)").forEach {
+            configureHelper(it)
+            assertCompileSdk(null)
+        }
+    }
+
+    @Test
+    fun `equal SDK values in a helper resolve in either order, catalog calls included`() {
+        sample.write("gradle/libs.versions.toml", "[versions]\nsdk = \"35\"\n")
+        val catalog = "libs.versions.sdk.get().toInt()"
+        listOf(
+            "compileSdkVersion(35)\ncompileSdk = 35",
+            "compileSdk = 35\ncompileSdkVersion(35)",
+            "compileSdkVersion($catalog)\ncompileSdk = $catalog",
+        ).forEach {
+            configureHelper(it)
+            assertCompileSdk("35")
+        }
+    }
+
+    @Test
+    fun `a direct SDK assignment after a setter wins`() {
+        sample.write(
+            "feature/build.gradle.kts",
+            "plugins { id(\"com.android.library\") }\nandroid {\ncompileSdkVersion(34)\ncompileSdk = 35\n}",
+        )
+        assertCompileSdk("35")
+    }
+
+    @Test
+    fun `a direct SDK setter after an assignment wins`() {
+        sample.write(
+            "feature/build.gradle.kts",
+            "plugins { id(\"com.android.library\") }\nandroid {\ncompileSdk = 35\ncompileSdkVersion(34)\n}",
+        )
+        assertCompileSdk("34")
+    }
 
     @Test
     fun `the module that applies a plugin class gets what the class applies and declares`() {

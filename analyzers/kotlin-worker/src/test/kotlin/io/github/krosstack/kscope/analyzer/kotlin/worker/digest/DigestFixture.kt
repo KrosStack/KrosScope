@@ -1,6 +1,7 @@
 package io.github.krosstack.kscope.analyzer.kotlin.worker.digest
 
 import io.github.krosstack.kscope.analyzer.kotlin.worker.ResponseWriter
+import io.github.krosstack.kscope.analyzer.kotlin.worker.Sha256
 import io.github.krosstack.kscope.analyzer.kotlin.worker.WorkerLoop
 import io.github.krosstack.kscope.analyzer.kotlin.worker.WorkerService
 import io.github.krosstack.kscope.model.ArtifactRef
@@ -21,7 +22,8 @@ internal class DigestFixture(private val root: Path) {
     fun file(name: String, text: String? = null): WorkerFile {
         val path = root.resolve(name)
         if (text != null) Files.writeString(path, text)
-        return WorkerFile(ArtifactRef(RepositoryId("sample"), RepoPath(name)), path.toString(), ContentHash("content"))
+        val hash = ContentHash(Sha256.hex(text.orEmpty().toByteArray()))
+        return WorkerFile(ArtifactRef(RepositoryId("sample"), RepoPath(name)), path.toString(), hash)
     }
 
     fun responses(sources: List<WorkerFile>): List<WorkerResponse> {

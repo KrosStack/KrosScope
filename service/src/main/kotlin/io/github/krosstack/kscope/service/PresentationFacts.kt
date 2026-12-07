@@ -10,9 +10,9 @@ import io.github.krosstack.kscope.model.Resolution
 import io.github.krosstack.kscope.model.Symbol
 import io.github.krosstack.kscope.model.SymbolId
 import io.github.krosstack.kscope.service.graph.PointLookups
+import io.github.krosstack.kscope.spi.WorkspaceFiles
 import java.io.IOException
 import java.nio.file.Files
-import java.nio.file.Path
 
 /** How a file is listed by a frontend: as code to edit or read, as a document, or as binary content. */
 public enum class ArtifactKind { CODE, DOCUMENT, BINARY }
@@ -25,24 +25,20 @@ public enum class ArtifactKind { CODE, DOCUMENT, BINARY }
 public fun KrosScope.artifactKinds(files: Collection<ArtifactRef>): Map<ArtifactRef, ArtifactKind> {
     memory.load()
     val wanted = files.toSet()
-    val locations = workspaceLocations()
+    val workspaceFiles = readWorkspaceFiles()
     return graph().artifacts().filter { it.ref in wanted }.associate { artifact ->
         artifact.ref to when {
             artifact.type.category == ArtifactCategory.DOCUMENTATION -> ArtifactKind.DOCUMENT
-            hasBinaryHead(workspaceRoot, locations.pathOf(artifact.ref)) -> ArtifactKind.BINARY
+            hasBinaryHead(workspaceFiles, artifact.ref) -> ArtifactKind.BINARY
             else -> ArtifactKind.CODE
         }
     }
 }
 
-private fun hasBinaryHead(root: Path, path: String): Boolean {
-    val file = root.resolve(path).normalize()
-    if (!file.startsWith(root)) return false
-    return try {
-        Files.newInputStream(file).use { input -> input.readNBytes(HEAD_BYTES).any { it == ZERO } }
-    } catch (_: IOException) {
-        false
-    }
+private fun hasBinaryHead(files: WorkspaceFiles, ref: ArtifactRef): Boolean = try {
+    Files.newInputStream(files.absolutePath(ref)).use { input -> input.readNBytes(HEAD_BYTES).any { it == ZERO } }
+} catch (_: IOException) {
+    false
 }
 
 private const val HEAD_BYTES = 8_192

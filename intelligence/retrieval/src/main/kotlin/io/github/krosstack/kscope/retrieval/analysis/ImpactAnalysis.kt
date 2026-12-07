@@ -1,5 +1,6 @@
 package io.github.krosstack.kscope.retrieval.analysis
 
+import io.github.krosstack.kscope.model.ArtifactRef
 import io.github.krosstack.kscope.model.Certainty
 import io.github.krosstack.kscope.model.NodeRef
 import io.github.krosstack.kscope.model.RelationKind
@@ -14,7 +15,7 @@ import io.github.krosstack.kscope.retrieval.target
 internal class ImpactAnalysis(private val graph: RetrievalGraph) {
     fun analyze(text: String): ImpactResult {
         val roots = graph.resolve(text)
-        val artifactRoots = roots.filterIsInstance<NodeRef.OfArtifact>().map { it.ref }.toSet()
+        val artifactRoots = roots.flatMap(::ownedFiles).toSet()
         val expandedRoots = (roots + graph.nodes(artifactRoots)).distinct().sortedBy(::nodeKey)
         val reached = expandedRoots.associateWith { ImpactEntry(it, 0, "exact", emptyList()) }.toMutableMap()
         val queue = ArrayDeque(expandedRoots)
@@ -36,10 +37,16 @@ internal class ImpactAnalysis(private val graph: RetrievalGraph) {
             text,
             roots,
             affected,
-            facts.scope(files),
+            facts.scope(files, reached.keys.filterIsInstance<NodeRef.OfModule>().map { it.id }),
             files.filter { it in graph.tests }.sortedBy(graph.locations::pathOf),
             facts.near(files).filter { it.target() == null },
         )
+    }
+
+    private fun ownedFiles(root: NodeRef): List<ArtifactRef> = when (root) {
+        is NodeRef.OfArtifact -> listOf(root.ref)
+        is NodeRef.OfModule -> graph.artifacts.keys.filter { graph.module(it) == root.id }
+        else -> emptyList()
     }
 
     private fun steps(node: NodeRef): List<Pair<NodeRef, Relationship>> {

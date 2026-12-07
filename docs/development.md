@@ -164,9 +164,9 @@ workspace and its gold data from there. The methodology, metrics and policy are 
 | Context | `./gradlew :benchmark:run --args="context-benchmark --mode default --out <dir>"` | `context-benchmark.json`, `context-benchmark.md` |
 | JSON schemas | `./gradlew :benchmark:run --args="schemas --out docs/schemas"` | The files in [schemas](schemas/README.md) |
 
-- Default mode executes no build code. `--mode trusted` runs the Gradle build of the reference workspace so that
-  every file compiles against the Android classpath. It needs the Android SDK, and the matching test needs
-  `-Pkscope.integration=true`.
+- Default mode executes no build code. For conformance only, `--mode trusted` runs the Gradle build of the reference
+  workspace so that every file compiles against the Android classpath. It needs the Android SDK, and the matching
+  test needs `-Pkscope.integration=true`. Localization and context accept only `--mode default`.
 - The conformance and localization commands exit with 1 when their gate is not met.
 - `ApiSchemasTest` fails when the checked-in schemas differ from the serialized results, so regenerate the
   schemas after you change a result.
@@ -194,7 +194,14 @@ The published results are in [benchmarks](benchmarks/README.md). Their charts ar
 | A query fails with `No index found` and exit code 1 | The folder and its parent folders have no usable index. Run `kscope scan` in the workspace first. |
 | `scan --trust-build` falls back to the static model with a Java version warning | The build needs a newer JDK than the one running `kscope`. Run `kscope` on that JDK, or set `KSCOPE_GRADLE_JAVA_HOME` to its home directory; see [cli.md](cli.md#--trust-build). |
 | The index is unreadable | Run `kscope scan --rebuild`. The index is derived data and can be deleted at any time. |
-| A scan fails with a worker error | Run `kscope doctor`. For an out-of-memory error, set `KSCOPE_WORKER_HEAP` (default `2g`) or lower `KSCOPE_WORKERS`; see [cli.md](cli.md#environment-variables). |
+| A scan fails with a worker error | Run `kscope doctor`. For an out-of-memory error, set `KSCOPE_WORKER_HEAP` (default `4g` for an analysis shard with at least 16 MiB of source, `2g` for the rest) or lower `KSCOPE_WORKERS`; see [cli.md](cli.md#environment-variables). |
 | A Gradle run runs out of memory | The repository sets 1,536 MB for the Gradle and Kotlin daemons in `gradle.properties`. Raise it in your own Gradle user properties, not in the repository. |
 | Non-ASCII task text is garbled on Windows | Use `--task-file`; see [cli.md](cli.md#text-encodings). |
 | Integration tests do not run | They are skipped without `-Pkscope.integration=true`. |
+
+An explicit `KSCOPE_WORKER_HEAP` or workspace `resources.worker-heap-mib` applies to every worker. Otherwise the
+files a shard's worker analyses decide its heap; modules it reads only for context do not count. The initial worker
+count uses 2 GiB heaps (or the explicit heap), 1 GiB native overhead per worker and a 3 GiB client reserve. Planning
+splits again with one fewer worker until the planned heaps plus overhead fit free memory, keeping the processor limit
+of one worker per two processors and at most eight, or the workspace count ceiling. `KSCOPE_WORKERS` bypasses the
+memory cap. One worker always remains, with the heap its shard needs, even when that exceeds the budget.

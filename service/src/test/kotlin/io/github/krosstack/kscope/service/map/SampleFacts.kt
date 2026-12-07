@@ -1,11 +1,9 @@
 package io.github.krosstack.kscope.service.map
 
-import io.github.krosstack.kscope.model.ArtifactRef
 import io.github.krosstack.kscope.model.Certainty
 import io.github.krosstack.kscope.model.NodeRef
 import io.github.krosstack.kscope.model.RelationKind
 import io.github.krosstack.kscope.model.Relationship
-import io.github.krosstack.kscope.model.RepoPath
 import io.github.krosstack.kscope.model.SymbolOrigin
 import io.github.krosstack.kscope.service.map.tree.MapFacts
 
@@ -43,7 +41,6 @@ internal fun sampleFacts() = MapFacts(
     ),
     symbols = sampleSymbols(),
     relationships = sampleRelationships(),
-    commits = mapOf(ArtifactRef(repo, RepoPath(A_FILE)) to 7),
 )
 
 private fun sampleSymbols() = listOf(

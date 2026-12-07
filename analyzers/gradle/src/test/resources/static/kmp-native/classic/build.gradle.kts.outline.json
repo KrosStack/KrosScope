@@ -50,7 +50,8 @@
                 "startColumn": 1,
                 "endLine": 4,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "kotlin",
@@ -90,7 +91,8 @@
                 "startColumn": 1,
                 "endLine": 9,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "android",
@@ -106,7 +108,41 @@
                 "startColumn": 1,
                 "endLine": 14,
                 "endColumn": 2
-            }
+            },
+            "assignedValues": {
+                "namespace": {
+                    "value": {
+                        "name": null,
+                        "literal": "sample.classic",
+                        "expression": "\"sample.classic\""
+                    },
+                    "range": {
+                        "startLine": 12,
+                        "startColumn": 5,
+                        "endLine": 12,
+                        "endColumn": 33
+                    }
+                },
+                "compileSdk": {
+                    "value": {
+                        "name": null,
+                        "literal": "36",
+                        "expression": "36",
+                        "structure": {
+                            "type": "literal",
+                            "value": "36",
+                            "kind": "NUMBER"
+                        }
+                    },
+                    "range": {
+                        "startLine": 13,
+                        "startColumn": 5,
+                        "endLine": 13,
+                        "endColumn": 20
+                    }
+                }
+            },
+            "hasLambda": true
         }
     ]
 }

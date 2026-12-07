@@ -14,10 +14,12 @@ private const val GENERATOR = "wire"
  * file, whose ids name the module that holds the file: the two identities are not the same.
  */
 internal class WireInputStubs(private val readings: ProtoReadings, private val types: ProtoTypeIndex) {
-    fun of(home: StubHome, target: SpecTarget): GeneratorOutcome {
+    fun of(home: StubHome, target: SpecTarget, inputs: List<SpecTarget>): GeneratorOutcome {
         val file = readings.of(target.artifact) ?: return GeneratorOutcome.EMPTY
         val source = ProtoIdentities(target.placement.identity, file.packageName)
-        val stub = WireKotlinPlan(file, source, types).stub()
+        val files = inputs.mapNotNull { readings.of(it.artifact) }.toSet() + readings.compilationOf(home.module.id)
+        val scoped = types.within(file, files)
+        val stub = WireKotlinPlan(file, source, scoped).stub()
         return home.stubbed(stub, GENERATOR, "wire-input/${target.virtualName}.kt")
     }
 }

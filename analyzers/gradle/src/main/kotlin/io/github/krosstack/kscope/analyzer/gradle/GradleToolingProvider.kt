@@ -1,6 +1,7 @@
 package io.github.krosstack.kscope.analyzer.gradle
 
 import io.github.krosstack.kscope.analyzer.gradle.mapping.BuildModelMapper
+import io.github.krosstack.kscope.analyzer.gradle.statics.StaticDiagnostics
 import io.github.krosstack.kscope.analyzer.gradle.tooling.BuildInputs
 import io.github.krosstack.kscope.analyzer.gradle.tooling.BuildRootFetcher
 import io.github.krosstack.kscope.analyzer.gradle.tooling.FetchOutcome
@@ -45,7 +46,7 @@ public class GradleToolingProvider internal constructor(
     public constructor(indexDirectory: Path, factsFrom: BuildModelProvider? = null) :
         this(indexDirectory, factsFrom, GradleJavaHome.fromEnvironment(), ToolingApiFetcher())
 
-    override val producer: ProducerRef = ProducerRef("kscope.build.gradle.tooling", "2")
+    override val producer: ProducerRef = ProducerRef("kscope.build.gradle.tooling", "7")
 
     override val requiresTrust: Boolean = true
 
@@ -95,10 +96,13 @@ public class GradleToolingProvider internal constructor(
     }
 
     private fun fileFactsOf(request: BuildModelRequest): FileFacts = when (val result = factsFrom?.provide(request)) {
-        is BuildModelResult.Provided -> FileFacts(result.facts, emptyList())
+        is BuildModelResult.Provided -> FileFacts(result.facts, result.diagnostics.filter(::concernsFileFacts))
         is BuildModelResult.Failed -> FileFacts(emptyList(), listOf(unavailableFacts(result)))
         BuildModelResult.NotApplicable, null -> FileFacts(emptyList(), emptyList())
     }
+
+    private fun concernsFileFacts(diagnostic: Diagnostic): Boolean =
+        diagnostic.code.value == StaticDiagnostics.SCRIPT_NOT_ANALYSED
 
     private fun unavailableFacts(failure: BuildModelResult.Failed) = Diagnostic(
         DiagnosticSeverity.WARNING,
@@ -112,6 +116,8 @@ public class GradleToolingProvider internal constructor(
 
     private fun failed(code: String, message: String) = BuildModelResult.Failed(ReasonCode(code), message)
 
+    private class FileFacts(val facts: List<Fact>, val diagnostics: List<Diagnostic>)
+
     private companion object {
         const val DIRECTORY = "gradle-model"
         const val GRADLE_FAILED = "gradle.tooling.failed"
@@ -120,5 +126,3 @@ public class GradleToolingProvider internal constructor(
         const val FACTS_UNAVAILABLE = "gradle.tooling.file-facts-unavailable"
     }
 }
-
-private class FileFacts(val facts: List<Fact>, val diagnostics: List<Diagnostic>)

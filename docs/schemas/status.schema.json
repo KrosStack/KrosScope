@@ -177,6 +177,16 @@
                         }
                     ]
                 },
+                "semanticNotice": {
+                    "anyOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
                 "server": {
                     "$ref": "#/$defs/io_github_krosstack_kscope_service_status_ServerStatus"
                 },

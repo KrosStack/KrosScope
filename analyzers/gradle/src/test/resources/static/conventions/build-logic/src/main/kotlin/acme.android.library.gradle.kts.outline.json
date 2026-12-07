@@ -50,7 +50,8 @@
                 "startColumn": 1,
                 "endLine": 6,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "configure",
@@ -70,7 +71,28 @@
                         "startColumn": 5,
                         "endLine": 13,
                         "endColumn": 6
-                    }
+                    },
+                    "assignedValues": {
+                        "minSdk": {
+                            "value": {
+                                "name": null,
+                                "literal": "24",
+                                "expression": "24",
+                                "structure": {
+                                    "type": "literal",
+                                    "value": "24",
+                                    "kind": "NUMBER"
+                                }
+                            },
+                            "range": {
+                                "startLine": 12,
+                                "startColumn": 9,
+                                "endLine": 12,
+                                "endColumn": 20
+                            }
+                        }
+                    },
+                    "hasLambda": true
                 }
             ],
             "assignments": {
@@ -81,7 +103,31 @@
                 "startColumn": 1,
                 "endLine": 14,
                 "endColumn": 2
-            }
+            },
+            "typeArguments": [
+                "LibraryExtension"
+            ],
+            "assignedValues": {
+                "compileSdk": {
+                    "value": {
+                        "name": null,
+                        "literal": "36",
+                        "expression": "36",
+                        "structure": {
+                            "type": "literal",
+                            "value": "36",
+                            "kind": "NUMBER"
+                        }
+                    },
+                    "range": {
+                        "startLine": 9,
+                        "startColumn": 5,
+                        "endLine": 9,
+                        "endColumn": 20
+                    }
+                }
+            },
+            "hasLambda": true
         }
     ]
 }

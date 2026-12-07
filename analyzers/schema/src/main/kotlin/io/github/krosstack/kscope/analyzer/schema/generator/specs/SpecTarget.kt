@@ -1,6 +1,7 @@
 package io.github.krosstack.kscope.analyzer.schema.generator.specs
 
 import io.github.krosstack.kscope.analyzer.schema.Placement
+import io.github.krosstack.kscope.analyzer.schema.stub.VirtualPaths
 import io.github.krosstack.kscope.model.Artifact
 import io.github.krosstack.kscope.model.SymbolId
 
@@ -10,5 +11,5 @@ import io.github.krosstack.kscope.model.SymbolId
  */
 internal class SpecTarget(val artifact: Artifact, val placement: Placement, val symbol: SymbolId) {
     val virtualName: String
-        get() = "${artifact.ref.repository.value}_${artifact.ref.path.value.replace('/', '_')}"
+        get() = "${VirtualPaths.flat(artifact.ref.repository.value)}_${VirtualPaths.flat(artifact.ref.path.value)}"
 }

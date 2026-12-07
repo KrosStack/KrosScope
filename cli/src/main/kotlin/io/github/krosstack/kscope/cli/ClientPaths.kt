@@ -1,8 +1,10 @@
 package io.github.krosstack.kscope.cli
 
 import com.github.ajalt.clikt.core.FileNotFound
+import com.github.ajalt.clikt.core.UsageError
 import java.io.IOException
 import java.nio.file.Files
+import java.nio.file.InvalidPathException
 import java.nio.file.Path
 
 internal object ClientPaths {
@@ -62,7 +64,11 @@ internal object ClientPaths {
     private fun unescape(argument: String, enabled: Boolean): String =
         if (enabled && argument.startsWith("@@")) argument.drop(1) else argument
 
-    fun absolute(path: String, directory: Path): String = directory.resolve(path).normalize().toString()
+    fun absolute(path: String, directory: Path): String = try {
+        directory.resolve(path).normalize().toString()
+    } catch (_: InvalidPathException) {
+        throw UsageError("The path is not valid: $path")
+    }
 
     fun indexLocation(workspace: Path): String =
         workspace.toAbsolutePath().normalize().resolve(".kscope").toString().replace('\\', '/')

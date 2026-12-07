@@ -2,8 +2,9 @@
 
 ## In short
 
-- **Local only:** KrosScope needs no network access, cloud service or language model. The only sockets it opens
-  are loopback sockets, for `kscope serve` and `kscope service`.
+- **Local analysis:** default scanning and querying need no network access or cloud service. The servers listen
+  only on loopback. Explicit component downloads, remote Git registration and trusted builds can contact remote
+  machines.
 - **Nothing runs by default:** at the default level, scanning an untrusted repository does not execute its code.
 - **`--level exact` is the exception:** it (and `--trust-build`, its alias) runs the workspace's build scripts with
   the permissions of the current user, so use it only for workspaces you trust. A workspace can ask for it in
@@ -52,10 +53,13 @@ Out of scope:
 
 KrosScope analyses a workspace on the local machine.
 
-- It needs no network access, cloud service or language model, and it opens no connection to another machine.
+- Default scanning and querying need no network access or cloud service. Optional semantic ranking runs locally.
 - Git history is read through the local `git` executable.
-- The only sockets it opens are loopback sockets: the one of `kscope serve`, which the next section describes, and
-  those of `kscope service`, which a later section describes. It opens them only when you start those commands.
+- Listening sockets are loopback only: the one of `kscope serve`, which the next section describes, and those of
+  `kscope service`, which a later section describes. It opens them only when you start those commands.
+- `kscope components install` downloads files over HTTPS unless you supply them with `--from`.
+  `kscope workspace add` with a remote Git URL runs `git clone` and needs access to that remote.
+  A trusted build can also make network connections with your permissions.
 
 ### `kscope serve` listens on the loopback interface
 
@@ -204,9 +208,10 @@ option. See [ADR 0018](docs/decisions/0018-stored-trust-for-exact.md).
 
 ### Analyzer isolation
 
-Kotlin and Java analysis runs in a child JVM, separate from the engine. An analyzer failure degrades to
-`not-analysed` facts instead of a failed scan. The isolation is for stability and dependency separation; it
-is not a security sandbox.
+Kotlin and Java analysis runs in a child JVM, separate from the engine. If the worker fails or cannot start,
+unanswered units receive error diagnostics and are recorded as failed. The scan commits an incomplete index,
+exits with 4 and retries those units on the next scan. The isolation is for stability and dependency separation;
+it is not a security sandbox.
 
 ## Dependencies
 

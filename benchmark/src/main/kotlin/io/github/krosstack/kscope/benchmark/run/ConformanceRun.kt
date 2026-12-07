@@ -40,5 +40,6 @@ public class ConformanceRun(
         errors = scan.diagnostics.errors,
         warnings = scan.diagnostics.warnings,
         infos = scan.diagnostics.infos,
+        failedUnits = scan.failedUnits,
     )
 }

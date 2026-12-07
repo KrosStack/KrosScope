@@ -38,4 +38,5 @@ public data class StatusResult(
     public val server: ServerStatus,
     public val checkMillis: Long,
     public val toolVersion: String,
+    public val semanticNotice: String? = null,
 )

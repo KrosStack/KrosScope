@@ -36,6 +36,32 @@ class ShippedPageTest {
     }
 
     @Test
+    fun `every named script import is exported by its target module`() {
+        files.filter { it.endsWith(".js") }.forEach { name ->
+            SCRIPT_IMPORT.findAll(checkNotNull(resource(name))).forEach { imported ->
+                val target = imported.groupValues[2]
+                val exports = SCRIPT_EXPORT.findAll(checkNotNull(resource(target))).map { it.groupValues[1] }.toSet()
+                val names = imported.groupValues[1].split(',').map { it.substringBefore(" as ").trim() }.toSet()
+                assertEquals(emptySet(), names - exports, "$name imports from $target")
+            }
+        }
+    }
+
+    @Test
+    fun `every script export is consumed by a static import`() {
+        val scripts = files.filter { it.endsWith(".js") }.associateWith { checkNotNull(resource(it)) }
+        scripts.forEach { (name, source) ->
+            val exports = SCRIPT_EXPORT.findAll(source).map { it.groupValues[1] }.toSet()
+            val imports = scripts.values.flatMap { script ->
+                SCRIPT_IMPORT.findAll(script).filter { it.groupValues[2] == name }.flatMap { imported ->
+                    imported.groupValues[1].split(',').map { it.substringBefore(" as ").trim() }
+                }
+            }.toSet()
+            assertEquals(emptySet(), exports - imports, name)
+        }
+    }
+
+    @Test
     fun `the page asks for nothing from another host`() {
         files.forEach { name ->
             val addresses = ADDRESS.findAll(resource(name).orEmpty()).map { it.value }.toSet() - SVG_NAMESPACES
@@ -46,6 +72,8 @@ class ShippedPageTest {
     private companion object {
         const val DIRECTORY = "/io/github/krosstack/kscope/cli/serve/map"
         val IMPORT = Regex("""from "\./([^"]+)"""")
+        val SCRIPT_IMPORT = Regex("""import\s*\{([^}]+)}\s*from\s*"\./([^"]+)";""")
+        val SCRIPT_EXPORT = Regex("""\bexport\s+(?:async\s+)?(?:function|class|const)\s+(\w+)""")
         val ADDRESS = Regex("""https?://[^\s"'`)]+""")
         val SVG_NAMESPACES = setOf("http://www.w3.org/2000/svg")
     }

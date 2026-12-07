@@ -1,9 +1,11 @@
 package io.github.krosstack.kscope.semantic.worker
 
+import io.github.krosstack.kscope.semantic.worker.runtime.WindowsRuntimeCheck
 import io.github.krosstack.kscope.spi.embedding.EmbeddingProtocol
 import io.github.krosstack.kscope.spi.embedding.EmbeddingRequest
 import io.github.krosstack.kscope.spi.embedding.EmbeddingResponse
 import org.junit.jupiter.api.io.TempDir
+import java.io.StringWriter
 import java.nio.file.Path
 import java.util.zip.ZipFile
 import kotlin.test.Test
@@ -25,7 +27,7 @@ class CudaWorkerTest {
             val failure = assertIs<EmbeddingResponse.Failed>(
                 worker.exchange(EmbeddingRequest.Handshake(EmbeddingProtocol.VERSION)),
             )
-            listOf("ExceptionInInitializerError", "IOException", "onnxruntime", "not found", "CUDA 13", "cuDNN 9")
+            listOf("IOException", "onnxruntime", "not found", "CUDA 13", "cuDNN 9")
                 .forEach { assertContains(failure.reason, it) }
             assertEquals(0, worker.awaitExit())
         }
@@ -33,13 +35,27 @@ class CudaWorkerTest {
 
     @Test
     fun `cuda without its runtime fails the handshake with dependency names`(@TempDir directory: Path) {
-        WorkerClient(directory, "cuda").use { worker ->
-            val reply = worker.exchange(EmbeddingRequest.Handshake(EmbeddingProtocol.VERSION))
-            val failure = assertIs<EmbeddingResponse.Failed>(reply)
-            listOf("cuda initialization failed", "onnxruntime_gpu", "CUDA 13", "cuDNN 9").forEach {
-                assertContains(failure.reason, it)
-            }
+        val protocol = StringWriter()
+        val checks = mutableListOf<String>()
+        val exit = startWorker(
+            WorkerArguments(arrayOf(directory.toString(), "cuda")),
+            protocol.buffered(),
+            runtimeCheck = {
+                checks += "runtime"
+                WindowsRuntimeCheck.Verdict(true, "Compatible test runtime")
+            },
+            cudaAvailable = {
+                checks += "cuda"
+                false
+            },
+            nativeDirectory = null,
+        )
+        val failure = assertIs<EmbeddingResponse.Failed>(EmbeddingProtocol.decodeResponse(protocol.toString().trim()))
+        listOf("cuda initialization failed", "onnxruntime_gpu", "CUDA 13", "cuDNN 9").forEach {
+            assertContains(failure.reason, it)
         }
+        assertEquals(listOf("runtime", "cuda"), checks)
+        assertEquals(0, exit)
     }
 
     @Test

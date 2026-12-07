@@ -31,7 +31,8 @@
                 "startColumn": 1,
                 "endLine": 3,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "android",
@@ -51,7 +52,51 @@
                         "startColumn": 5,
                         "endLine": 9,
                         "endColumn": 6
-                    }
+                    },
+                    "assignedValues": {
+                        "version": {
+                            "value": {
+                                "name": null,
+                                "literal": null,
+                                "expression": "release(36)",
+                                "structure": {
+                                    "type": "call",
+                                    "call": {
+                                        "name": "release",
+                                        "receiver": null,
+                                        "arguments": [
+                                            {
+                                                "name": null,
+                                                "literal": "36",
+                                                "expression": "36",
+                                                "structure": {
+                                                    "type": "literal",
+                                                    "value": "36",
+                                                    "kind": "NUMBER"
+                                                }
+                                            }
+                                        ],
+                                        "body": [],
+                                        "assignments": {},
+                                        "range": {
+                                            "startLine": 8,
+                                            "startColumn": 19,
+                                            "endLine": 8,
+                                            "endColumn": 30
+                                        }
+                                    },
+                                    "receiver": null
+                                }
+                            },
+                            "range": {
+                                "startLine": 8,
+                                "startColumn": 9,
+                                "endLine": 8,
+                                "endColumn": 30
+                            }
+                        }
+                    },
+                    "hasLambda": true
                 },
                 {
                     "name": "flavorDimensions",
@@ -101,7 +146,23 @@
                                 "startColumn": 9,
                                 "endLine": 15,
                                 "endColumn": 10
-                            }
+                            },
+                            "assignedValues": {
+                                "dimension": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": "tier",
+                                        "expression": "\"tier\""
+                                    },
+                                    "range": {
+                                        "startLine": 14,
+                                        "startColumn": 13,
+                                        "endLine": 14,
+                                        "endColumn": 31
+                                    }
+                                }
+                            },
+                            "hasLambda": true
                         },
                         {
                             "name": "register",
@@ -122,7 +183,23 @@
                                 "startColumn": 9,
                                 "endLine": 18,
                                 "endColumn": 10
-                            }
+                            },
+                            "assignedValues": {
+                                "dimension": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": "tier",
+                                        "expression": "\"tier\""
+                                    },
+                                    "range": {
+                                        "startLine": 17,
+                                        "startColumn": 13,
+                                        "endLine": 17,
+                                        "endColumn": 31
+                                    }
+                                }
+                            },
+                            "hasLambda": true
                         },
                         {
                             "name": "register",
@@ -143,7 +220,23 @@
                                 "startColumn": 9,
                                 "endLine": 21,
                                 "endColumn": 10
-                            }
+                            },
+                            "assignedValues": {
+                                "dimension": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": "store",
+                                        "expression": "\"store\""
+                                    },
+                                    "range": {
+                                        "startLine": 20,
+                                        "startColumn": 13,
+                                        "endLine": 20,
+                                        "endColumn": 32
+                                    }
+                                }
+                            },
+                            "hasLambda": true
                         },
                         {
                             "name": "register",
@@ -164,7 +257,23 @@
                                 "startColumn": 9,
                                 "endLine": 24,
                                 "endColumn": 10
-                            }
+                            },
+                            "assignedValues": {
+                                "dimension": {
+                                    "value": {
+                                        "name": null,
+                                        "literal": "store",
+                                        "expression": "\"store\""
+                                    },
+                                    "range": {
+                                        "startLine": 23,
+                                        "startColumn": 13,
+                                        "endLine": 23,
+                                        "endColumn": 32
+                                    }
+                                }
+                            },
+                            "hasLambda": true
                         }
                     ],
                     "assignments": {},
@@ -173,7 +282,8 @@
                         "startColumn": 5,
                         "endLine": 25,
                         "endColumn": 6
-                    }
+                    },
+                    "hasLambda": true
                 }
             ],
             "assignments": {
@@ -184,7 +294,23 @@
                 "startColumn": 1,
                 "endLine": 26,
                 "endColumn": 2
-            }
+            },
+            "assignedValues": {
+                "namespace": {
+                    "value": {
+                        "name": null,
+                        "literal": "sample.multi",
+                        "expression": "\"sample.multi\""
+                    },
+                    "range": {
+                        "startLine": 6,
+                        "startColumn": 5,
+                        "endLine": 6,
+                        "endColumn": 31
+                    }
+                }
+            },
+            "hasLambda": true
         }
     ]
 }

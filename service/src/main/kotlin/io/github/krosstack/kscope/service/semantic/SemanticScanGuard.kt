@@ -8,14 +8,14 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Serializes graph scans and vector publication of one index directory across threads and processes. Callers take it
- * before the generation lock and never hold it during inference. A directory that does not exist yet holds no index
- * or generation to fence, so it is not created here (the scan that creates it also writes its ignore file); only the
- * in-process monitor protects that first scan.
+ * before the generation lock and never hold it during inference. A directory that does not exist yet is made by
+ * [create], so that the first scan is fenced across processes as well.
  */
-internal class SemanticScanGuard(directory: Path) {
+internal class SemanticScanGuard(directory: Path, private val create: () -> Unit = {}) {
     private val directory = directory.toAbsolutePath().normalize()
 
     fun <T> exclusively(action: () -> T): T {
+        if (!Files.isDirectory(directory)) create()
         val existing = if (Files.isDirectory(directory)) directory.toRealPath() else null
         return synchronized(monitors.computeIfAbsent(existing ?: directory) { Any() }) {
             if (existing == null) action() else locked(existing, action)

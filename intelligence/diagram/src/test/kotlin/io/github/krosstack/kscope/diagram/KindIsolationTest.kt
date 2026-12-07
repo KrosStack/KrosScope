@@ -1,8 +1,5 @@
 package io.github.krosstack.kscope.diagram
 
-import io.github.krosstack.kscope.diagram.build.symbol.SymbolGraph
-import io.github.krosstack.kscope.diagram.build.symbol.callFlowWorld
-import io.github.krosstack.kscope.diagram.build.symbol.diagram
 import io.github.krosstack.kscope.diagram.emit.DiagramJson
 import io.github.krosstack.kscope.model.KscopeJson
 import kotlinx.serialization.json.Json
@@ -12,22 +9,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 internal class KindIsolationTest {
-    private val symbolOnly = listOf(
-        "selected",
-        "position",
-        "symbolId",
-        "byKind",
-        "notExpanded",
-        "membersNotRead",
-        "callsNotDrawn",
-        "notInType",
-        "notCallable",
-        "withoutSymbol",
-        "withinType",
-        "beyondDepth",
-        "stopped",
-    )
-
     private val encodingDefaults = Json(KscopeJson) { prettyPrint = true }
 
     private fun existing(kind: DiagramKind): Diagram =
@@ -46,18 +27,37 @@ internal class KindIsolationTest {
     }
 
     @Test
-    fun `the new fields never appear in module and component json`() {
+    fun `projection counts belong to modules and components and disappear when zero`() {
         for (kind in listOf(DiagramKind.MODULES, DiagramKind.COMPONENTS)) {
-            val text = existing(kind).encodedWithDefaults()
-            symbolOnly.forEach { assertFalse(text.contains("\"$it\""), it) }
+            val diagram = existing(kind)
+            val counted = diagram.copy(omitted = diagram.omitted.copy(withoutNode = 2, withinNode = 3))
+            assertTrue(counted.encodedWithDefaults().contains("\"withoutNode\": 2"))
+            assertTrue(counted.encodedWithDefaults().contains("\"withinNode\": 3"))
+            val quiet = diagram.copy(omitted = diagram.omitted.copy(withoutNode = 0, withinNode = 0))
+            assertFalse(quiet.encodedWithDefaults().contains("\"withoutNode\""))
+            assertFalse(quiet.encodedWithDefaults().contains("\"withinNode\""))
         }
     }
 
     @Test
-    fun `symbol json is the same with and without encoding defaults`() {
-        val diagram = SymbolGraph(callFlowWorld()).diagram("app.Checkout.pay", depth = 2)
-        assertEquals(DiagramJson.render(diagram), diagram.encodedWithDefaults())
-        assertTrue(DiagramJson.render(diagram).contains("\"selected\": true"))
-        assertTrue(DiagramJson.render(diagram).contains("\"position\": 1"))
+    fun `structure flags and selected modules survive json while their defaults stay absent`() {
+        val diagram = (
+            DiagramBuilder(DiagramGraph()).build(
+                DiagramRequest(
+                    DiagramKind.MODULES,
+                    node = ":module0",
+                    depth = 2,
+                    withTests = true,
+                    withShortcuts = true,
+                ),
+            ) as DiagramResult.Built
+            ).diagram
+        val text = diagram.encodedWithDefaults()
+        assertTrue("\"selected\": true" in text)
+        assertTrue("\"isCycle\": true" in text)
+        assertTrue("\"isTest\": true" in text)
+        assertTrue("\"isShortcut\": true" in text)
+        assertFalse("\"words\"" in text)
+        assertFalse("\"modules\"" in text)
     }
 }

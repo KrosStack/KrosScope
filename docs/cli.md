@@ -3,6 +3,8 @@
 Every command and option of `kscope`, the `kscope.toml` settings and the environment variables. The
 [README](https://github.com/KrosStack/KrosScope/blob/main/README.md) gives the overview; `kscope <command> --help` prints the options of one command.
 
+In path examples, `<root>` stands for the workspace directory.
+
 ## Common options
 
 They are accepted before and after the command name; an option after the command wins. A command honours only the
@@ -13,13 +15,13 @@ ones listed for it here.
 | `--workspace DIR` | The project to work on. It must exist. | The current directory. A command that reads the index then also looks in the [parent folders](#the-index-of-a-parent-folder). | Every command except `skill`. `service add` and `service remove` take their own. |
 | `--format text\|json\|markdown\|dot` | How to print the result; see [Output formats](#output-formats). | `text` | `scan`, `context`, `analyze`, `info`, `status`, `symbol`, `impact`, `related`, `graph`, `doctor`, `benchmark`. `dot` is for `graph` only. |
 | `--format mermaid\|dot\|json` | How `diagram` prints; see [`diagram`](#diagram). | `mermaid` | `diagram` only, which also takes `--progress`, `--quiet` and `--no-server`. `text` and `markdown` exit with 2. |
-| `--progress auto\|always\|never` | When to show progress on standard error; see [Progress](#progress). | `auto` | `scan`, `context`, `analyze`, `symbol`, `impact`, `related`, `graph` |
+| `--progress auto\|always\|never` | When to show progress on standard error; see [Progress](#progress). | `auto` | `scan`, `context`, `analyze`, `symbol`, `impact`, `related`, `graph`, `diagram` |
 | `-q`, `--quiet` | No progress; standard error then carries errors only. | Off | Same as `--progress` |
 | `--detail brief\|standard\|full` | How much text to print; see [Output size](#output-size). Text and markdown, and the size of the `analyze` JSON lists. | `standard` | `analyze`, `symbol`, `related` |
 | `--sections LIST` | Prints only these sections, a comma-separated list. Text and markdown only. | All | `analyze`, `symbol`, `related` |
 | `--task-file FILE` | Reads the task from a UTF-8 file; see [Text encodings](#text-encodings). | None | `analyze`, `context` |
-| `--no-server` | Answers without the server that [`serve`](#serve) or the [service](#service) runs for the workspace. | Off | `scan`, `context`, `analyze`, `info`, `symbol`, `impact`, `related`, `graph`, `mcp` |
-| `--no-ml`, `--ml on\|off` | Answers without learned signals when off. Analysis JSON reports `semantic.state` as `off`; context JSON has no semantic status. A `scan` with it off builds no semantic index. | `on` | `analyze`, `context`, `scan` |
+| `--no-server` | Answers without the server that [`serve`](#serve) or the [service](#service) runs for the workspace. | Off | `scan`, `context`, `analyze`, `info`, `symbol`, `impact`, `related`, `graph`, `diagram`, `mcp` |
+| `--no-ml`, `--ml on\|off` | Answers without learned signals when off. Analysis JSON reports `semantic.state` as `off`; context JSON has no semantic status. A `scan` with it off builds no semantic index. `serve` sets the initial background embedding mode; `mcp` keeps ML off for its tools for the whole session. | `on` | `analyze`, `context`, `scan`, `serve`, `mcp` |
 | `--version`, `-h`, `--help` | Print the version, or the help of the tool or a command, and exit. | | |
 
 `--detail` and `--sections` on any other command exit with 2, and so do they with `--format json`, except `--detail` for `analyze`; see [Output size](#output-size). `--no-ml` wins over
@@ -28,12 +30,13 @@ semantic status; rankings, context estimates and text output stay the same. Cont
 
 ## Output formats
 
-The JSON of `analyze` carries `schemaVersion` 3 and a `semantic` object; its `state` is `off`, `not-installed`, `disabled`, `used`, `behind`, `worker-unavailable` or `static-fallback`. The other results stay at version 1.
+The JSON of `analyze` carries `schemaVersion` 3 and a `semantic` object; its `state` is `off`, `not-installed`, `disabled`, `used`, `behind`, `worker-unavailable` or `static-fallback`. Other versioned results stay at version 1.
+`components list` and `components status` print arrays without `schemaVersion`.
 
 | Format | For | Notes |
 |---|---|---|
 | `text` | People | The default. The answer in one line, then sections under headings. |
-| `json` | Programs and agents | Stable. Every result has `schemaVersion` and, when read from an index, `indexLevel`. A result read from the [index of a parent folder](#the-index-of-a-parent-folder) also has `indexLocation`, and, when the answer was [limited to one repository](#the-index-of-a-parent-folder), `narrowedTo` and the other fields described there. One from an index that is behind has [`indexFreshness`](#how-fresh-the-index-is). See the [schemas](schemas/README.md). |
+| `json` | Programs and agents | Query result objects have `schemaVersion` and, when read from an index, `indexLevel`; component listings are unversioned arrays. A result read from the [index of a parent folder](#the-index-of-a-parent-folder) also has `indexLocation`, and, when the answer was [limited to one repository](#the-index-of-a-parent-folder), `narrowedTo` and the other fields described there. One from an index that is behind has [`indexFreshness`](#how-fresh-the-index-is). See the [schemas](schemas/README.md). |
 | `markdown` | Prompts | `context` prints the context package itself, `graph` prints DOT, the others print their text. |
 | `dot` | Graphviz | `graph` only. The other commands that take `--format` exit with 2. |
 | `mermaid` | Markdown pages and Mermaid tools | `diagram` only, where it is the default; `diagram` also prints `dot` and `json`. The other commands that take `--format` exit with 2. |
@@ -88,6 +91,19 @@ Inside a Git work tree the files come from `git ls-files`, so `.gitignore` appli
 Errors and warnings are listed under `Problems`; notes are only counted, and `--format json` lists all. An invalid
 [`kscope.toml`](#settings-file) stops the scan with exit 1 before it touches the index. `update` is a hidden alias of
 `scan` for old scripts.
+
+If the committed index holds any unit under the retry fingerprint, `scan` and `update` exit with **4 (index
+incomplete)**. The summary adds a `Failed` line with the number of failed units, says that the index is incomplete
+and the next scan retries them, and names their producer and owner (kind and key). It names at most 10 units and
+counts the rest. A complete index has no such line. Exit 4 takes precedence over a verification mismatch (3);
+the verification result is still printed, but cannot establish completeness while units failed. Forwarded scans
+have the same output and exit codes.
+
+With `--format json`, `failedUnits` lists **every** unit stored as failed, sorted by producer id, owner kind and
+owner key. Each entry has `producer`, `ownerKind` (such as `source-set`), `ownerKey` (such as `:app@main`) and
+`reasons`, the sorted, distinct error reason codes stored for that unit. Missing legacy reasons are reported as
+`engine.retry.reason-unavailable` with a warning; no reason is inferred from message text.
+The list is empty for a complete index. It describes committed unit state, rather than counting error diagnostics.
 
 A scan works on the folder given or the current one and never on a parent folder. Before it makes an index in a folder
 that the index of a parent folder already covers, it [says so in one line](#the-index-of-a-parent-folder).
@@ -263,9 +279,12 @@ library, a web bundle or a shared API spec.
   the workspace. Nothing in the workspace or the checkout changes, and nothing is built.
 - **When it takes effect.** At the next `kscope scan`, also for a server or the service. `remove` leaves the checkout on
   disk and the next scan drops its files from the index.
-- **Refusals,** with exit 1 and no change: a directory that is not a work tree, a work tree without a commit, a
-  checkout inside the workspace or containing it, a name in use, a failed clone, a `remove` of an unknown name, and any
-  change while `workspaces.toml` cannot be read.
+- **Refusals,** with exit 1 and no registration change: a directory that is not a work tree, a work tree without a
+  commit, a checkout inside the workspace or containing it, a name in use, a failed clone, a `remove` of an unknown
+  name, and any change while `workspaces.toml` cannot be read.
+- **Refused clones.** If registration is refused after cloning, the fresh checkout is removed without following
+  links outside it. If cleanup cannot be completed, the refusal also names the checkout directory and tells you to
+  delete it before the next attempt. The original refusal reason is preserved.
 
 ### `workspace artifacts`
 
@@ -321,16 +340,19 @@ kscope components status [--format text|json]
 | `--format text\|json` | Lists manifest entries or installed components as text or JSON. | `text` |
 
 - **Before downloading,** `install` prints the component's name, version, licence, total size and URLs, then asks
-  `Download? [y/N]`. Non-terminal input without `--yes` exits with 2 after showing that information.
+  `Download? [y/N]`. Non-terminal input without `--yes`, or any answer other than `y` (case-insensitive), exits with
+  2 after showing that information. An unknown component name also exits with 2.
 - **Verification.** Files must match the manifest's byte counts and SHA-256 hashes. Mirrors are tried in order.
   ZIP entries are checked for escapes and written as plain files, so an archive can never create a link.
   Expanded bytes are limited to eight times the archive size. Failure discards
   staging and leaves an existing installation intact. Archives are removed after extraction.
 - **Semantic self-test.** Installing `semantic` or `semantic-model` tests the worker when both are installed. `install`
   starts the installed worker, requires its handshake and one small embedding within the provider's existing
-  deadlines, then stops it. The result line says `Semantic worker answered.` on success. On failure, installed files
-  are kept, the command exits with 1, and the result includes the reason and the Windows requirement: a JDK 17 whose
-  bundled Microsoft Visual C++ runtime is 14.40 or newer, for example Temurin 17.0.21 or newer. `list` and `status`
+  deadlines, then stops it. It uses kscope's JVM and the worker's Windows runtime pre-check. The result line says
+  `Semantic worker answered.` on success, followed by its runtime verdict (including an unresolved version).
+  On failure, installed files are kept, the command exits with 1, and the result includes the cause. A loaded
+  `msvcp140.dll` older than 14.40 is refused before ONNX starts: use a JDK with a current runtime, or install the
+  current Visual C++ redistributable **and** remove old DLL copies from loader precedence. `list` and `status`
   show the installed component with its failed self-test as problem text; reinstalling or running `doctor` retries it.
 - **Where files live.** `~/.kscope/components/NAME/VERSION/`, overridden by `KSCOPE_COMPONENTS_HOME` (or the
   `kscope.components.home` Java property, which wins). Only directories carrying a matching `kscope-component.json`
@@ -350,6 +372,9 @@ kscope components status [--format text|json]
 
 Compiles the files and declarations worth reading for a task from the index and the current files, cut to a token
 budget. Run `scan` first.
+
+Below a multi-repository parent index, the current folder selects the repository to search; `--workspace <root>`
+searches the whole workspace. See [Repository narrowing](#the-index-of-a-parent-folder).
 
 ```
 kscope context [TASK] [--task-file FILE] [--budget TOKENS] [--level minimal|recommended|deep|full]
@@ -399,13 +424,17 @@ A one-shot ML-on query opens and closes its query resources for that command. Us
 Answers two kinds of question, and its first line says which one it understood.
 
 ```
-kscope analyze [TASK] [--task-file FILE] [--as task|symbol] [--stage full|lexical]
+kscope analyze [TASK] [--task-file FILE] [--as task|symbol] [--stage full|lexical] [--no-ml | --ml on|off]
 ```
 
 - **A task,** in your own words: the files, modules and tests it is likely to touch, ranked by how well the task
   matches names, code and relationships, with which to edit and which to read.
 - **A name or a file:** a card with the declaration, where it sits, what it depends on, what refers to it, its tests
   and what a change to it affects.
+
+Task searches below a multi-repository parent index are limited to the current folder's repository;
+`--workspace <root>` searches all repositories. Name cards can follow links across repositories. See
+[Repository narrowing](#the-index-of-a-parent-folder).
 
 | Option | What it does | Default |
 |---|---|---|
@@ -482,8 +511,13 @@ and an `Impact` line (the headline of [`impact`](#impact)).
   them. Both are grouped by node with every relation, closest kinds first (`extends`, `implements`, `overrides`,
   `type-uses`, `calls`, `references`, `imports`). For a file the card adds `Declares`.
 - A name that several declarations share is not guessed: the card shows the first by symbol id, the headline says there
-  are several, and `Other declarations with this name` lists the rest with the `path:line` that picks each, as in
-  `kscope analyze path/File.kt:42`. The exit code is 0.
+  are several, and `Other declarations with this name` uses the shared `name / pass this to choose it` table.
+  Each value is a `path:line` checked by the resolver, or the symbol id when the location cannot select that
+  declaration alone. The check converts the location as the command converts what you type from your folder, so
+  a value may start with `../` or `./`; a value never starts with `@` or `-`. The value column is never shortened, and the `Next:` commands quote a symbol id as
+  one argument: in single quotes (an inner single quote is written as the POSIX form), or in double quotes when it
+  holds an apostrophe and none of `$`, `` ` ``, `\`, `"` and `!`. Pass it as one argument to `kscope analyze`; symbol ids are read as names even though they
+  contain spaces. The exit code is 0.
 
 ### Output size
 
@@ -578,13 +612,15 @@ kscope status [--format text|json]
 ```
 
 ```
-kscope: index /work/app/.kscope; level resolved; scanned 2d ago; behind: 2 of 8 repositories at another commit, 1 of 8 working trees changed (3 files); server not running
+kscope: index <root>/app/.kscope; level resolved; scanned 2d ago; behind: 2 of 8 repositories at another commit, 1 of 8 working trees changed (3 files); server not running
 ```
 
 | Option | What it does | Default |
 |---|---|---|
 | `--workspace DIR` | The workspace. Without it, the index of the nearest folder that has one is reported, as for [`info`](#the-index-of-a-parent-folder). | The current directory |
 | `--format text\|json` | One line, or the [JSON](#status-json) below. | `text` |
+
+`--format markdown` also prints the same line as text. `dot` and `mermaid` exit with 2.
 
 - **It only reads.** It reads the index file read-only, `scan.json`, the files of Git, one `git status` for each
   working tree and the file of the server. It does not open the store, load the graph or start a server, and it never
@@ -612,7 +648,7 @@ kscope: index /work/app/.kscope; level resolved; scanned 2d ago; behind: 2 of 8 
     - `server unknown (pid 4120 is alive, but it cannot be checked)`: the process lives, but the file has no start
       time (a server of an earlier version) or the system does not tell its start. It is never reported as running.
 - **Exit codes.** 0 for any index that can be read, also when it is behind or not checked. 1 when there is no index
-  (`kscope: no index in /work/app; run kscope scan`), or the index is of another format or cannot be read; the
+  (`kscope: no index in <root>/app; run kscope scan`), or the index is of another format or cannot be read; the
   line says which, on standard output. 2 for a usage error. There is no option that makes a behind index exit non-zero.
 
 <a id="status-json"></a>
@@ -645,11 +681,13 @@ value, writes the line to standard error and exits with 1.
 ## `symbol`
 
 Looks up declarations by name: `kscope symbol NAME`, where `NAME` is a simple or qualified name, a symbol id, or a
-location such as `path/File.kt:42`.
+location such as `path/File.kt:42`. A member also resolves with its type in front, such as `Greeter.greet`.
 
 - Exact declarations come first, then ranked matches down to the [relevance cut-off](#relevance-cut-off). The headline
   says how many matches are relevant and how many declarations were scored.
 - A name that several declarations share lists each candidate with the value that picks it and exits with 2.
+  The `name / pass this to choose it` table prints a checked `path:line` when it selects that declaration alone from
+  the original folder; otherwise it prints the symbol id. JSON keeps symbol ids.
 - `--detail` and `--sections` apply (sections `headline`, `best`, `matches`; see [Output size](#output-size)).
 
 ## `impact`
@@ -660,6 +698,7 @@ Lists what a change to a symbol, file or module can affect, nearest first, with 
 - `NODE` is a path of the workspace (with its repository directory when there are several; see
   [Paths](#paths-in-a-workspace-of-several-repositories)), `path:line`, a symbol id, a qualified or simple name, or a
   module path such as `:core:model`.
+- A member can also be named with its enclosing type or extension receiver, such as `Greeter.greet`.
 - Impact follows consumers and inheritance in reverse and generated boundaries forward. Every entry has a distance and
   a certainty, which is the weakest edge on its path; another path to the same node may differ.
 - A name that several declarations share lists the candidates with the value that picks each and exits with 2. A name
@@ -695,150 +734,807 @@ and resolution state of every relationship, including unresolved ones.
 
 ## `diagram`
 
-Draws the modules, the repositories or one symbol as a diagram: `kscope diagram KIND [NODE]`.
+Draws module dependencies, repository connections, or the flow of one declaration:
 
 ```
-kscope diagram modules|components|symbol [NODE] [--depth N] [--links N] [--characters N] [--format mermaid|dot|json]
+kscope diagram modules [NODE] [--depth N] [--tests] [--all] [--unresolved] [--links N] [--characters N] [--format mermaid|dot|json]
+kscope diagram components [NODE] [--depth N] [--unresolved] [--links N] [--characters N] [--format mermaid|dot|json]
+kscope diagram symbol NODE [--depth N] [--boxes N] [--state] [--sequence] [--characters N] [--format mermaid|dot|json]
 ```
 
 | `KIND` | What it draws | `NODE` |
 |---|---|---|
-| `modules` | How the modules depend on each other, grouped by repository. A dependency cycle is marked. | Optional: a module path such as `:core:model`, or a module id. With it, the diagram holds the modules within `--depth` steps of it. |
-| `components` | How the repositories connect through their modules, by dependencies and bindings. | Optional: a repository name or id. |
-| `symbol` | The types around a class, or the calls around a function. | Required: a name, a qualified name, a symbol id or `path:line`, written as for [`impact`](#impact). |
+| `modules` | Declared module dependencies, top to bottom, grouped and reduced, with cycles marked. | Optional module path such as `:core:model`, module id, or group such as `core` or `:core`. A module opens its neighbourhood; a group opens its members. |
+| `components` | Repository connections through module dependencies and bindings. | Optional repository name or id. |
+| `symbol` | The whole flow of a declaration, top to bottom, with one band per module and one box per declaration. A type aggregates the flows of its member functions into type boxes. | Required name, qualified name, symbol id or `path:line`, resolved as for [`impact`](#impact). |
+
+The title's `ForYouViewModel.updateTopicSelection` can be passed as `NODE`, as can the simple name
+(`updateTopicSelection`), its fully qualified name or `path:line`; when several declarations match, the command lists
+them with the value that picks each.
 
 | Option | What it does | Default |
 |---|---|---|
-| `--depth N` | How many steps away from `NODE` the diagram reaches. For `modules` and `components`, 0 draws `NODE` alone. For `symbol`, 0 means no depth limit: the walk goes to the boundary, within the links and read budgets. | 1 |
-| `--links N` | The most lines to draw. Relationships between the same two nodes can share one line. | 300 |
-| `--characters N` | The most characters the Mermaid text of the diagram may have. | 40,000 |
+| `--depth N` | Cuts after N levels. For `symbol`, 0 keeps the selection and any starters within the caps. For a module or repository, 0 draws `NODE` alone. A group ignores depth. | No depth limit for `symbol`; 1 for modules and components |
+| `--boxes N` | Symbol only: caps the boxes in the picture, retaining the selection; at least 1. | 26 |
+| `--sequence` | Symbol only: prints the declaration flow as a Mermaid sequence, in stored call-site order. Types have a flowchart only. | Off |
+| `--state` | Symbol only: adds the returning-state boxes and arrows to the flowchart. JSON carries them in `state`. | Off |
+| `--links N` | Modules and components only: caps drawn lines, including lines to reason boxes; declarations can share a line. | 300 |
+| `--tests` | Modules only: draws dependencies declared only by tests, as dashed arrows. Accepted with JSON, where it changes nothing. | Off |
+| `--all` | Modules only: draws shortcuts that other production paths already give. Accepted with JSON, where it changes nothing. | Off |
+| `--unresolved` | Modules and components only: draws unresolved dependencies as dotted arrows to reason boxes. Accepted with JSON, where it changes nothing. | Off |
+| `--characters N` | Caps the Mermaid source length, including its closing newline, for every format. With `--sequence`, measures the sequence source. | 40,000 |
+| `--format mermaid\|dot\|json` | Mermaid source, Graphviz DOT, or structured JSON. A sequence has no DOT form. | `mermaid` |
 
-- **Formats.** `--format mermaid` (the default) prints Mermaid source, which Markdown pages and Mermaid tools draw;
-  `dot` prints Graphviz DOT; `json` prints the nodes, groups, edges and what was left out, with `schemaVersion` and
-  `indexLevel` like the other commands (see the [schemas](schemas/README.md)). `text` and `markdown` exit with 2. The
-  default is `mermaid` because a diagram has no text form, and the size limit is counted in Mermaid characters.
-- **Size.** The limit is the length of the Mermaid text whatever the format, so the three formats show the same
-  diagram. The title says how many nodes and lines are drawn out of how many nodes and relationships exist, such as
-  `Modules: 17 of 17 nodes, 45 of 54 links`. Relationships of one kind between the same two nodes share a line, so
-  the line count can be lower than the relationship count with nothing cut. A cut shows as fewer nodes in the title
-  and in the `Omitted links:` footer, which counts what was left out by certainty; relationships are dropped from the
-  end until the diagram fits, and a certainty class that is dropped whole appears as a summary node. Every
-  relationship says how certain it is: solid is exact, dashed probable or heuristic, dotted unresolved or not
-  analysed.
-- **Names.** A symbol is resolved as for `impact`, so `path:line` picks the declaration around that line. A module or
-  repository is matched by its path, name or id and nothing else.
+`modules` draws one box per module and one line per ordered pair with a declared dependency. Several declarations
+of the pair share a line. A pair is production if any declaration is production; otherwise it is test-only. It does
+not infer dependencies from calls. A module label is its path; `:` reads `root project`. Equal labels gain their
+build directory, then their repository when needed. Names are never shortened.
+
+A path such as `:core:data` belongs to the group `core`. A one-part path such as `:app`, or a path without a colon,
+has no group. Groups belong to repositories. With several repositories, group captions also name the repository,
+and ungrouped modules sit under their repository. Production cycles have heavy arrows and are always drawn.
+A shortcut is a production dependency that another path already gives. Shortcuts, test-only dependencies and
+unresolved dependencies are left out and counted by default. `--all`, `--tests` and `--unresolved` draw them.
+Only production lines determine cycles and shortcuts. Tests never change that decision.
+
+A module as `NODE` opens the modules within `--depth` steps in either direction. Test-only steps count only when
+`--tests` is on, or for JSON. Cycles and shortcuts are decided inside that picture: a path outside it cannot replace
+a line inside it. A group as `NODE` (`core` or `:core`, tried after module matching) opens every group of that name,
+with only the lines between its modules. Depth is ignored. Counts say how many dependencies enter and leave it.
+The named module has a heavy border. Without `NODE`, an index of more than 40 modules uses one box per group;
+its label includes the module count. Ungrouped modules keep their own boxes. Lines then connect these boxes,
+and dependencies inside groups are counted. Name a group to open it.
+
+`components` draws one box per repository and one line per source, relation kind and sub-kind, and target repository.
+It uses stored dependencies and bindings between different repositories. Each line reads from its source to its
+target, such as `depends on, by Maven coordinates` or `is served by`. Exact connections are solid; likely ones
+are dashed. A repository as `NODE` opens its neighbourhood and has a heavy border. `--unresolved` draws unresolved
+links to reason boxes. Components have no test-only or shortcut reduction.
+
+In both pictures, when some boxes have lines and others do not, the boxes without lines stand together under
+`not connected`. When every box has no line, boxes stay in their groups or stand plain. JSON keeps their real group.
+The title names the scope, the boxes and the drawn lines. Group boxes count
+modules and boxes separately. The key and the nonzero omission counts follow as comment lines: `%%` in Mermaid,
+`//` in DOT. A dotted reason box says why dependencies could not resolve and how many it represents.
+
+For these two kinds, `--links` caps the lines in their stable order. `--characters` measures each prefix from
+that cap down to zero lines, including each candidate's comments and closing newline, and takes the first that
+fits. Dropping lines can make the sentences longer. After a cut, boxes without a drawn line are dropped and
+counted; the selection stays. DOT and JSON use this same Mermaid measure. If every candidate exceeds the budget,
+the command reports the smallest measured length. JSON asks for all test-only, shortcut and unresolved lines
+before applying these limits, so its picture can be larger than the default Mermaid or DOT picture.
+
+A declaration flow follows calls, callbacks passed on, implementations, native bindings, served routes, loads,
+generation and cross-home property reads down to the project boundary. Passing a callback on does not walk its body.
+Names are never shortened. Boxes show their class or file above their declaration name, with a parameter suffix only
+when overloads need distinguishing. Roles are proved from indexed kinds, annotations, flags and origins; a name such
+as `ViewModel` alone establishes no role. A heavier border marks the selection, a dashed box lists up to four names
+that leave the project followed by `+N`, joined to their owner by a plain line without an arrowhead. Blue borders
+mark returning state. A root project band is labelled `root project` in a single-repository index, or with its
+repository name in a multi-repository index. Comment lines after the picture hold the key and the counts.
+
+The key describes shapes before roles, using only the shapes present in that picture. `RoleWords` supplies the
+shared role words; shape descriptions belong to each output form.
+
+| Role | Mermaid shape | DOT shape |
+|---|---|---|
+| UI function | rounded box | tabbed box |
+| view model | hexagon | hexagon |
+| database access | cylinder | cylinder |
+| interface | box with double sides | box with double sides |
+| class | box | box |
+| function | box with round ends | rounded box |
+| property | slanted box | slanted box |
+| test | trapezoid | trapezoid |
+| generated or native | box with a point | box with a point |
+
+The key also uses `plain line = outside names of this box`, `dashed border = leaves the project`,
+`heavy border = selection`, and `blue border = state` when present. Arrow words read from source to target.
+
+| Arrow kind | Word on the arrow | Style |
+|---|---|---|
+| `calls` | None | Solid |
+| `passes` | passes on | Dotted |
+| `implemented` | implemented by | Dotted |
+| `native` | implemented natively by | Solid |
+| `serves` | served by | Solid |
+| `loads` | loads | Solid |
+| `generates` | generates | Solid |
+| `from` | generated from | Solid |
+| `reads` | reads | Dotted |
+| `queries` | queries | Solid |
+
+The sequence has one participant per stable home identity and band, in first-appearance order: types use their simple
+name, files with one flow declaration use its full name and suffix, and files with several declarations use their file name.
+For each group of equal labels, add the first differing qualifier and repeat on any labels still alike, keeping every
+earlier addition: types try band, enclosing types, package, repository; single-declaration files try band, file name,
+folder, repository; other files try band, folder, repository; other homes try band, repository.
+When no remaining qualifier differs, number the group in first-appearance order from the second member:
+`Fake`, `Fake (2)`, `Fake (3)`; keep numbers inside existing parentheses, as in `Fake (:core:data, 2)`.
+Enclosing types precede the name; other additions share parentheses, separated by commas, as in `A.Store (p)` or
+`read (Actions.kt, src)`, using only the walk's home, kind, band and declaring-type facts.
+Calls use the called name; implementation steps say `implemented by`; callbacks and reads use dashed messages.
+Other messages put their relationship word before the name. Leaving the project is a note beside the participant.
+A call within one home is a message to itself. This describes stored call-site order, not branches or runtime control
+flow.
+
+The flow title is `Flow of ForYouViewModel.updateTopicSelection`, or `Flow of the class ForYouViewModel` for a type.
+A sequence starts with `Sequence of ForYouViewModel.updateTopicSelection` and uses the same cut sentences.
+When the box cap or depth cuts calls, it adds the visible box count and known calls not drawn, for example
+`Flow of ForYouViewModel.updateTopicSelection: 7 boxes, 7 calls not drawn, 3 starters not drawn`.
+Starter cuts appear even when calls are also cut. All counts choose singular or plural, including `+1 call`,
+`1 test that starts it` and `1 implementation in test-support modules`. A read-limited flow also says
+`the read limit ended the walk`; it does not invent a number for unread calls. If `--characters` is exceeded, the
+command tries smaller box caps in descending order and takes the first that fits, the largest fitting cap.
+Source lengths are not monotone: omitted content can make titles and comments longer, so binary search is invalid.
+When a walk draws fewer boxes than its cap, equivalent caps down to the drawn box count are skipped. If no cap fits,
+it reports the smallest source length seen across all caps. A fitting request needs one walk; otherwise at most
+`--boxes` walks are needed. The walk alone counts omissions and produces ordered steps. DOT
+and JSON use the same Mermaid budget.
+
+JSON for `symbol` is the `Flow`, including `order`, whether or not `--sequence` was given. Its schema is
+[`flow.schema.json`](schemas/README.md); modules and components keep `diagram.schema.json`. JSON includes
+`schemaVersion`, `indexLevel` and, when applicable, `indexLocation`. Default-valued optional flow fields are absent.
+Each home carries `homeKey` (the type id, repository and file path, or generator) and `homeKind` (`TYPE`, `FILE` or
+`GENERATOR`); both are absent when there is no home.
+`text` and `markdown` are usage errors.
+
+A symbol is resolved as for `impact`, so `path:line` picks the declaration around that line. A module or
+  repository is matched by its path, name or id. Modules also accept a group name.
+  An ambiguous name prints a `name / pass this to choose it` table, shared by `symbol`, `impact`, `related`,
+  `graph --node`, `diagram symbol` and the analyze card, including served commands. A value is the declaration's
+  `path:line` only when typing that exact text from the original folder (converted as the command converts it, so
+  possibly written from that folder with `../`) returns that declaration alone. Otherwise
+  it is the symbol id: shared lines, missing locations, paths that need a repository directory, and narrowed searches
+  whose location does not uniquely resolve keep the id. A location that starts with `@` (read as a file of
+  arguments) or `-` (read as an option) is written with a `./` in front when that form selects the declaration, and
+  otherwise keeps the id; quoting does not stop the parser from reading it. JSON candidates stay symbol ids. When all values are locations,
+  the closing sentence simply says to run the command again with one of them.
 - Standard output holds the diagram, or the message when the name matches nothing. Other messages go to standard
   error.
 
 | Outcome | Message | Exit code |
 |---|---|---|
-| Name matches nothing | `No declaration matches "NAME".` (`No module matches` or `No repository matches` for the other kinds), on standard output, as for `symbol`; with `--format json` the `node-resolution` result with `requested` set and an empty `candidates` list. | 0 |
-| Name shared by several declarations | The candidates and the value that picks each, on standard output, as for `symbol`; with `--format json` the `node-resolution` result. | 2 |
-| `symbol` names something that is not a type or a function | `NAME is a KIND, which a diagram does not draw. Name a type or a function.` | 2 |
-| `--characters` too small | `--characters N is too small; the diagram needs at least M characters.` | 2 |
-| `symbol` without `NODE`, or a format other than `mermaid`, `dot` or `json` | A usage error. | 2 |
-| No index | `error: No index found. Run `kscope scan` first.` | 1 |
+| Nothing matches | `No declaration matches "NAME".`; module/repository messages retain their respective names. JSON prints `node-resolution` with empty candidates. | 0 |
+| Several declarations match | The shared `NodeAnswer` ambiguity table, with `path:line` values computed only for text output. JSON retains symbol ids. | 2 |
+| Unsupported selection | `NAME is a KIND, which a diagram does not draw. Name a type or a function.` Properties are supported; constructors and parameters are not. | 2 |
+| Missing `NODE` | `diagram symbol needs a node: a symbol name, a symbol id or a file location such as path/File.kt:42.` | 2 |
+| `--links` with `symbol` | `--links is not available for symbol; use --boxes.` | 2 |
+| `--sequence --format dot` | `--sequence has no DOT form; use --format mermaid or json.` | 2 |
+| `--sequence` for a type | `--sequence is not available for a type; the level of types has a flowchart only.` | 2 |
+| `--sequence`, `--state` or `--boxes` with modules/components | `OPTION is available for diagram symbol only.` | 2 |
+| `--tests` with components/symbol | `--tests is available for diagram modules only.` | 2 |
+| `--all` with components/symbol | `--all is available for diagram modules only.` | 2 |
+| `--unresolved` with symbol | `--unresolved is available for diagram modules and components only.` | 2 |
+| Box cap below 1 | `--boxes must be at least 1.` | 2 |
+| Negative depth/links, or character budget below 1 | Parser range error. | 2 |
+| Unsupported format | `--format FORMAT is not available for diagram; use mermaid, dot or json.` | 2 |
+| Character budget too small | `--characters N is too small; the diagram needs at least M characters.` | 2 |
+| No index | `error: No index found. Run kscope scan first.` | 1 |
 
-A running [server](#serve) answers `diagram` and prints the same bytes and exit code as a command without one.
+The client checks option combinations and rejects a type sequence before forwarding to a running [server](#serve).
+The server runs the same parser on the raw arguments and returns the same bytes and exit code as a one-shot command.
 
 ### What a diagram leaves out
 
-The footer of the Mermaid and DOT output prints each non-zero reason as a count and the words below. In JSON the
-reasons are the integer fields of `omitted`, absent when 0, and the schema carries the same definitions.
+After a flowchart or sequence, Mermaid comments (`%%`) explain only the shapes and line styles in that picture, then
+the nonzero counts. DOT uses `//` comments. Calls not drawn also appear as `+N calls` on their source boxes. Comments
+count tests that start the selection, production starters not drawn, test-support implementations per box, state
+properties not drawn or not searched, and member functions not walked. Read exhaustion says
+`the read limit ended the walk`. The corresponding JSON fields live in `counts` and on each box, and carry schema
+descriptions. Zero counts are absent.
 
-| Field | Definition |
-|---|---|
-| `notInType` | Links with an end in no type: a top-level function, a file facade or a class the index lacks. |
-| `notCallable` | Links with a caller or target that is no callable: the call level draws callables only. |
-| `withoutSymbol` | Links with an end that has no symbol: an external library or an id the index lacks. |
-| `withinType` | Links between two members of one type: a type has no edge to itself. |
-| `beyondDepth` | Links from a symbol the walk did not follow: the depth limit, or a caller followed upstream only. |
-| `stopped` | Links to symbols not reached: the walk stopped at the node limit or the read limit. |
-| `notExpanded` | Symbols not expanded: the walk stopped before it read their links. Counts symbols, not links. |
-| `membersNotRead` | Members not read: the read limit left their links unread. Counts members, not links. |
-| `callsNotDrawn` | Calls to targets that are no callable, not drawn, by target kind. A by-kind view of part of `notCallable`. |
+Modules and components retain `omitted.withoutNode` (links whose source or resolved target cannot map to an indexed
+module or repository, excluding indexed nodes omitted by depth or drawing limits) and
+`omitted.withinNode` (links inside one such node). With `NODE`, only links touching the reached scope count; without
+`NODE`, links touching neither node count too. Budget cuts preserve these counts.
 
-A line between two types, such as `depends; compiler=3; exact=3`, merges the calls, references and type uses between
-them; `byKind` in the JSON says how many of each.
+For modules, comments count shortcuts, test-only pairs, unresolved declarations, likely dependencies, pairs inside
+group boxes, and pairs entering or leaving an opened group. Components count unresolved links. Both count lines
+cut by a budget, boxes dropped with them, links with an end outside the node kinds, and links inside one node.
+Only nonzero counts appear. For example:
+
+```
+%% 17 dependencies are left out by the limit of 40 lines (--links).
+%% 17 dependencies are left out by the limit of 2,000 characters (--characters).
+%% 30 modules without a drawn dependency are left out with them.
+```
+
+The budget sentence names the limit that cut last. Unresolved declarations also dropped by a budget are counted
+without promising that `--unresolved` will fit them. Evidence counts and certainty are in JSON's `byEvidence`,
+`byState` and `weakest`. `label` holds just the relation kind and sub-kind.
+Component arrow words are in `words`. `isTest`, `isShortcut` and `isCycle` mark lines; an absent flag means false.
+`legend` holds only the key sentences that apply, without comment markers. `title` is the plain title sentence.
+JSON includes every eligible structural line within the selected scope, grouping and budgets, even without the
+three drawing options. `--tests`, `--all` and `--unresolved` are accepted for their kinds with JSON and change no bytes.
+
+Calls into libraries have written outside names only when indexing without a classpath. With a classpath the Kotlin
+analyzer stores nothing for those calls, so there are no outside names for the flow to show. A picture cannot recover
+links that no analyzer stored.
 
 ### Examples
 
-The examples run on this repository. Each prints Mermaid source, shortened here with `...`.
+The examples below show module, repository and symbol diagrams; CLI JSON adds the metadata described above.
 
-The modules around `:service`, which depends on the analyzers, `:core:model` and the other modules it wires together:
+Declared module dependencies, with production cycles and counted omissions:
 
-```
-$ kscope diagram modules :service
+`kscope diagram modules`:
+
+```mermaid
 ---
-title: "Modules: 17 of 17 nodes, 45 of 54 links"
-...
-flowchart LR
-  subgraph g1["repo"]
-    n15[":analyzers:android"]
-    ...
-    n54[":cli"]
-    ...
-    n74[":core:model"]
-    ...
-    n149[":service"]
+title: "2 repositories: 10 modules, 9 of 10 dependencies drawn"
+config:
+  theme: neutral
+---
+flowchart TB
+  subgraph g1["alpha"]
+    n1[":module0"]
+    n2[":module1"]
+    n3[":module2"]
+    n4[":module3"]
+    n5[":module4"]
   end
-  ...
-  n54 -->|"depends_on; build-model=2; exact=2"| n149
-  ...
-  n149 -->|"depends_on; build-model=1; exact=1"| n15
-  ...
+  subgraph g2["beta"]
+    n6[":module5"]
+    n7[":module6"]
+    n8[":module7"]
+    n9[":module8"]
+    n10[":module9"]
+  end
+  n1 ==> n2
+  n1 --> n6
+  n2 ==> n1
+  n2 --> n3
+  n2 --> n7
+  n3 --> n4
+  n3 --> n8
+  n4 --> n9
+  n5 --> n10
+%% Heavy arrow: part of a dependency cycle.
+%% 1 dependency follows from other dependencies and is left out; --all draws it.
+%% 1 dependency that only tests declare is left out; --tests draws it.
+%% 5 dependencies could not be resolved and are left out; --unresolved draws them.
+%% 5 dependencies are likely, not certain; --format json says which.
 ```
 
-The repositories of the workspace. Dependencies and bindings that no module of the workspace answers appear as dotted
-arrows to a reason node, with the number of relationships behind it:
+The fixture with every line requested, including test-only and unresolved dependencies:
 
-```
-$ kscope diagram components
-...
-flowchart LR
-  n1["repo"]
-  ...
-  r2["gradle.static.project-not-a-module (3)"]:::reason
-  ...
-  n1 -.->|"? depends_on; build-model=3; unresolved=3"| r2
-  linkStyle 3 stroke-dasharray:2 3
-  ...
-```
+`kscope diagram modules --tests --all --unresolved`:
 
-The calls around a function, with the declarations that call it and the ones it calls. A name that several functions
-share lists them instead; pass a qualified name or `path:line` then:
-
-```
-$ kscope diagram symbol answerAbout
+```mermaid
 ---
-title: "Call flow of io.github.krosstack.kscope.cli.answerAbout: 12 of 12 nodes, 19 of 20 links"
-...
-  n1 -->|"3: calls; compiler=1; exact=1"| n2
-  n1 -->|"5: calls; compiler=1; exact=1"| n3
-  n4 -.->|"8: calls; compiler=1; probable=1"| n1
-  linkStyle 2 stroke-dasharray:6 3
-  n5 -->|"8: calls; compiler=1; exact=1"| n1
-  ...
-  footer["Omitted links: exact=0, ...; 64 links from a symbol the walk did not follow: the depth limit, or a caller followed upstream only"]:::metadata
+title: "2 repositories: 11 modules, 11 dependencies"
+config:
+  theme: neutral
+---
+flowchart TB
+  subgraph g1["alpha"]
+    n1[":module0"]
+    n2[":module1"]
+    n3[":module2"]
+    n4[":module3"]
+    n5[":module4"]
+  end
+  subgraph g2["beta"]
+    n6[":module5"]
+    n7[":module6"]
+    n8[":module7"]
+    n9[":module8"]
+    n10[":module9"]
+  end
+  subgraph none["not connected"]
+    n11[":unused"]
+  end
+  r1["could not be resolved: artifact.missing (3)"]:::reason
+  r2["could not be resolved: artifact.not-analysed (2)"]:::reason
+  n1 ==> n2
+  n1 --> n4
+  n1 -.-> n5
+  n1 --> n6
+  n2 ==> n1
+  n2 --> n3
+  n2 --> n7
+  n3 --> n4
+  n3 --> n8
+  n4 --> n9
+  n4 -.-> r1
+  n5 --> n10
+  n5 -.-> r2
+  n6 -.-> r1
+  n7 -.-> r2
+  n8 -.-> r1
+  n9 ~~~ n11
+  classDef reason stroke-dasharray:2 3
+%% Heavy arrow: part of a dependency cycle.
+%% Dashed arrow: only tests need it.
+%% Dotted box: dependencies that could not be resolved, with the reason and how many.
+%% 5 dependencies are likely, not certain; --format json says which.
 ```
 
-The types around a class, here with the tests that use it. In the title, `67 of 312 links` means 67 lines for 312
-relationships, because relationships of one kind between the same two nodes share a line. A smaller `--links` or
-`--characters` cuts the diagram further:
+A group opened to show its modules:
 
+`kscope diagram modules core`:
+
+```mermaid
+---
+title: "core: 2 modules, 1 dependency"
+config:
+  theme: neutral
+---
+flowchart TB
+  subgraph g2["alpha › core"]
+    n2[":core:a"]
+    n3[":core:b"]
+  end
+  n2 --> n3
+%% 1 dependency from other modules into this group is not drawn.
+%% 1 dependency from this group to other modules is not drawn.
 ```
-$ kscope diagram symbol DiagramBuilder --format dot
-digraph diagram {
-  graph [label="Type relations of io.github.krosstack.kscope.diagram.DiagramBuilder: 15 of 15 nodes, 67 of 312 links", labelloc=t];
-  rankdir=LR;
-  n1 [label="io.github.krosstack.kscope.diagram.DiagramBuilder", style=filled, fillcolor=gold, penwidth=2];
-  n2 [label="io.github.krosstack.kscope.spi.graph.GraphReader"];
-  ...
-  n1 -> n2 [label="depends; compiler=1; exact=1", style=solid];
-  n1 -> n3 [label="depends; compiler=1; exact=1", style=solid];
-  ...
-  footer [label="Omitted links: exact=0, ...; 18 links between two members of one type: a type has no edge to itself; ...", shape=note];
+
+An index of 41 modules, using one box per group:
+
+`kscope diagram modules`:
+
+```mermaid
+---
+title: "2 repositories: 41 modules in 3 boxes, 2 of 3 dependencies between them drawn"
+config:
+  theme: neutral
+---
+flowchart TB
+  subgraph p1["alpha"]
+    g1["core<br/>14 modules"]
+    g2["feature<br/>14 modules"]
+  end
+  subgraph p2["beta"]
+    g3["core<br/>13 modules"]
+  end
+  g1 --> g2
+  g2 --> g3
+%% A box with a count is a group of modules; "kscope diagram modules NAME" opens it.
+%% 1 dependency follows from other dependencies and is left out; --all draws it.
+%% 2 dependencies inside the groups are not drawn; name a group to see them.
+```
+
+Repository connections, in words:
+
+`kscope diagram components`:
+
+```mermaid
+---
+title: "2 repositories, 6 connections"
+config:
+  theme: neutral
+---
+flowchart LR
+  n1["alpha"]
+  n2["beta"]
+  n1 -->|"generates code from"| n2
+  n1 -->|"depends on, through a JAR file"| n2
+  n1 -.->|"depends on, by Maven coordinates"| n2
+  n1 -.->|"bundles the web build of"| n2
+  n2 -.->|"loads native code from"| n1
+  n2 -.->|"is served by"| n1
+%% Dashed arrow: likely, not certain.
+%% 5 links could not be resolved and are left out; --unresolved draws them.
+%% 7 links are inside one repository.
+```
+
+A repository without connections stands plain:
+
+`kscope diagram components`:
+
+```mermaid
+---
+title: "1 repository, 0 connections"
+config:
+  theme: neutral
+---
+flowchart LR
+  n1["alpha"]
+```
+
+An opened group whose modules have no dependencies keeps its group:
+
+`kscope diagram modules ui`:
+
+```mermaid
+---
+title: "ui: 19 modules, 0 dependencies"
+config:
+  theme: neutral
+---
+flowchart TB
+  subgraph g1["ui"]
+    n1[":ui:m01"]
+    n2[":ui:m02"]
+    n3[":ui:m03"]
+    n4[":ui:m04"]
+    n5[":ui:m05"]
+    n6[":ui:m06"]
+    n7[":ui:m07"]
+    n8[":ui:m08"]
+    n9[":ui:m09"]
+    n10[":ui:m10"]
+    n11[":ui:m11"]
+    n12[":ui:m12"]
+    n13[":ui:m13"]
+    n14[":ui:m14"]
+    n15[":ui:m15"]
+    n16[":ui:m16"]
+    n17[":ui:m17"]
+    n18[":ui:m18"]
+    n19[":ui:m19"]
+  end
+```
+
+`kscope diagram symbol updateTopicSelection`:
+
+```text
+---
+title: "Flow of ForYouViewModel.updateTopicSelection: 7 boxes, 7 calls not drawn, 3 starters not drawn"
+---
+flowchart TB
+  subgraph band_0[":app"]
+    b0{{"ForYouViewModel<br/>updateTopicSelection"}}:::selected
+    b4(["ForYouViewModel<br/>onSaved"])
+    b5("ForYouScreen")
+  end
+  subgraph band_1["tasktide-api › :server"]
+    b1[["Topics<br/>setTopics"]]
+    b2(["RemoteTopics<br/>setTopics"])
+  end
+  subgraph band_2[":data"]
+    b3(["LocalTopics<br/>setTopics<br/>+7 calls"])
+    b6[("TopicsDatabase<br/>write")]
+    b6_outside["launch, put, close, flush +1"]:::outside
+    b6 --- b6_outside
+  end
+  b5 --> b0
+  b0 --> b1
+  b1 -. implemented by .-> b2
+  b1 -. implemented by .-> b3
+  b0 -. passes on .-> b4
+  b3 --> b6
+classDef selected stroke-width:3px
+classDef outside stroke-dasharray:5 5
+%% key: rounded box = UI function
+%% key: hexagon = view model
+%% key: cylinder = database access
+%% key: box with double sides = interface
+%% key: box with round ends = function
+%% key: solid arrow = calls
+%% key: dotted arrow = passes on, implemented by
+%% key: heavy border = selection
+%% key: dashed border = leaves the project
+%% key: plain line = outside names of this box
+%% 7 calls not drawn
+%% 2 tests that start it
+%% 3 starters not drawn
+%% Topics.setTopics: 1 implementation in test-support modules
+```
+
+`kscope diagram symbol updateTopicSelection --sequence`:
+
+```text
+---
+title: "Sequence of ForYouViewModel.updateTopicSelection: 7 boxes, 7 calls not drawn, 3 starters not drawn"
+---
+sequenceDiagram
+  participant p0 as ForYouScreen
+  participant p1 as ForYouViewModel
+  participant p2 as Topics
+  participant p3 as RemoteTopics
+  participant p4 as LocalTopics
+  participant p5 as TopicsDatabase
+  p0->>p1: updateTopicSelection
+  p1->>p2: setTopics
+  p2-->>p3: implemented by
+  p2-->>p4: implemented by
+  p4->>p5: write
+  Note right of p5: leaves the project: launch, put, close, flush +1
+  p1-->>p1: onSaved
+%% key: solid message = calls
+%% key: dashed message = passes on, implemented by
+%% 7 calls not drawn
+%% 2 tests that start it
+%% 3 starters not drawn
+%% Topics.setTopics: 1 implementation in test-support modules
+```
+
+`kscope diagram symbol updateTopicSelection --format dot`:
+
+```dot
+digraph flow {
+  graph [label="Flow of ForYouViewModel.updateTopicSelection: 7 boxes, 7 calls not drawn, 3 starters not drawn", labelloc=t];
+  rankdir=TB;
+  subgraph cluster_0 {
+    label=":app";
+    b0 [label="ForYouViewModel\nupdateTopicSelection", shape=hexagon, penwidth=3];
+    b4 [label="ForYouViewModel\nonSaved", shape=box, style=rounded];
+    b5 [label="ForYouScreen", shape=tab];
+  }
+  subgraph cluster_1 {
+    label="tasktide-api › :server";
+    b1 [label="Topics\nsetTopics", shape=box, peripheries=2];
+    b2 [label="RemoteTopics\nsetTopics", shape=box, style=rounded];
+  }
+  subgraph cluster_2 {
+    label=":data";
+    b3 [label="LocalTopics\nsetTopics\n+7 calls", shape=box, style=rounded];
+    b6 [label="TopicsDatabase\nwrite", shape=cylinder];
+    b6_outside [label="launch, put, close, flush +1", shape=note, style=dashed];
+    b6 -> b6_outside [arrowhead=none];
+  }
+  b5 -> b0;
+  b0 -> b1;
+  b1 -> b2 [label="implemented by", style=dotted];
+  b1 -> b3 [label="implemented by", style=dotted];
+  b0 -> b4 [label="passes on", style=dotted];
+  b3 -> b6;
+  // key: tabbed box = UI function
+  // key: hexagon = view model
+  // key: cylinder = database access
+  // key: box with double sides = interface
+  // key: rounded box = function
+  // key: solid arrow = calls
+  // key: dotted arrow = passes on, implemented by
+  // key: heavy border = selection
+  // key: dashed border = leaves the project
+  // key: plain line = outside names of this box
+  // 7 calls not drawn
+  // 2 tests that start it
+  // 3 starters not drawn
+  // Topics.setTopics: 1 implementation in test-support modules
 }
+```
+
+`kscope diagram symbol updateTopicSelection --format json`:
+
+```json
+{
+    "kind": "declaration",
+    "root": "b0",
+    "bands": [
+        {
+            "key": "app",
+            "label": ":app"
+        },
+        {
+            "key": "api",
+            "label": ":server",
+            "repository": "tasktide-api"
+        },
+        {
+            "key": "db",
+            "label": ":data"
+        }
+    ],
+    "boxes": [
+        {
+            "key": "b0",
+            "name": "updateTopicSelection",
+            "home": "ForYouViewModel",
+            "homeKey": "kscope gradle sample//:0 main ForYouViewModel#",
+            "homeKind": "TYPE",
+            "role": "view-model",
+            "proof": "fixture",
+            "band": 0,
+            "row": 0,
+            "depth": 0,
+            "isSelected": true
+        },
+        {
+            "key": "b1",
+            "name": "setTopics",
+            "home": "Topics",
+            "homeKey": "kscope gradle sample//:1 main Topics#",
+            "homeKind": "TYPE",
+            "role": "interface",
+            "proof": "fixture",
+            "band": 1,
+            "row": 1,
+            "depth": 1,
+            "testDoubles": 1
+        },
+        {
+            "key": "b2",
+            "name": "setTopics",
+            "home": "RemoteTopics",
+            "homeKey": "kscope gradle sample//:1 main RemoteTopics#",
+            "homeKind": "TYPE",
+            "role": "function",
+            "proof": "fixture",
+            "band": 1,
+            "row": 2,
+            "depth": 1
+        },
+        {
+            "key": "b3",
+            "name": "setTopics",
+            "home": "LocalTopics",
+            "homeKey": "kscope gradle sample//:2 main LocalTopics#",
+            "homeKind": "TYPE",
+            "role": "function",
+            "proof": "fixture",
+            "band": 2,
+            "row": 3,
+            "depth": 1,
+            "moreCalls": 7
+        },
+        {
+            "key": "b4",
+            "name": "onSaved",
+            "home": "ForYouViewModel",
+            "homeKey": "kscope gradle sample//:0 main ForYouViewModel#",
+            "homeKind": "TYPE",
+            "role": "function",
+            "proof": "fixture",
+            "band": 0,
+            "row": 4,
+            "depth": 1,
+            "isPassedOn": true
+        },
+        {
+            "key": "b5",
+            "name": "ForYouScreen",
+            "role": "ui-function",
+            "proof": "fixture",
+            "band": 0,
+            "row": 5,
+            "depth": -1,
+            "isStarter": true
+        },
+        {
+            "key": "b6",
+            "name": "write",
+            "home": "TopicsDatabase",
+            "homeKey": "kscope gradle sample//:2 main TopicsDatabase#",
+            "homeKind": "TYPE",
+            "role": "database",
+            "proof": "fixture",
+            "band": 2,
+            "row": 6,
+            "depth": 1,
+            "outside": [
+                "launch",
+                "put",
+                "close",
+                "flush",
+                "commit"
+            ]
+        }
+    ],
+    "arrows": [
+        {
+            "from": "b5",
+            "to": "b0",
+            "how": "calls"
+        },
+        {
+            "from": "b0",
+            "to": "b1",
+            "how": "calls"
+        },
+        {
+            "from": "b1",
+            "to": "b2",
+            "how": "implemented"
+        },
+        {
+            "from": "b1",
+            "to": "b3",
+            "how": "implemented"
+        },
+        {
+            "from": "b0",
+            "to": "b4",
+            "how": "passes"
+        },
+        {
+            "from": "b3",
+            "to": "b6",
+            "how": "calls"
+        }
+    ],
+    "order": [
+        {
+            "from": "b5",
+            "to": "b0",
+            "how": "calls",
+            "depth": 0
+        },
+        {
+            "from": "b0",
+            "to": "b1",
+            "how": "calls",
+            "depth": 1
+        },
+        {
+            "from": "b1",
+            "to": "b2",
+            "how": "implemented",
+            "depth": 2
+        },
+        {
+            "from": "b1",
+            "to": "b3",
+            "how": "implemented",
+            "depth": 2
+        },
+        {
+            "from": "b3",
+            "to": "b6",
+            "how": "calls",
+            "depth": 3
+        },
+        {
+            "from": "b6",
+            "depth": 4,
+            "outside": [
+                "launch",
+                "put",
+                "close",
+                "flush",
+                "commit"
+            ]
+        },
+        {
+            "from": "b0",
+            "to": "b4",
+            "how": "passes",
+            "depth": 1
+        }
+    ],
+    "counts": {
+        "boxes": 7,
+        "testStarters": 2,
+        "moreStarters": 3
+    }
+}
+```
+
+`kscope diagram symbol ForYouViewModel`:
+
+```text
+---
+title: "Flow of the class ForYouViewModel"
+---
+flowchart TB
+  subgraph band_0[":app"]
+    b0{{"ForYouViewModel"}}:::selected
+  end
+classDef selected stroke-width:3px
+%% key: hexagon = view model
+%% key: heavy border = selection
+%% 2 member functions not walked
+```
+
+`kscope diagram symbol updateTopicSelection --state`:
+
+```text
+---
+title: "Flow of ForYouViewModel.updateTopicSelection"
+---
+flowchart TB
+  subgraph band_0[":app"]
+    b5("ForYouScreen")
+    b0{{"ForYouViewModel<br/>updateTopicSelection"}}:::selected
+    s0[/"ForYouViewModel<br/>topics"/]:::state
+  end
+  b5 --> b0
+  b5 -. reads .-> s0
+classDef selected stroke-width:3px
+classDef state stroke:blue
+%% key: rounded box = UI function
+%% key: hexagon = view model
+%% key: slanted box = property
+%% key: solid arrow = calls
+%% key: dotted arrow = reads
+%% key: heavy border = selection
+%% key: blue border = state
+%% 1 property of the state not drawn
+%% 1 property of the state not searched
 ```
 
 ## `serve`
@@ -854,14 +1550,15 @@ kscope serve --stop
 ```
 
 Start it, then use the other commands as usual. While a server runs for a workspace, `scan`, `context`, `analyze`,
-`info`, `symbol`, `impact`, `related` and `graph` there are executed by it. Standard output and the exit code are byte
-for byte what the command gives without a server, in every format; only progress lines can differ. `doctor`,
+`info`, `symbol`, `impact`, `related`, `graph` and `diagram` there are executed by it. Standard output and the exit
+code are byte for byte what the command gives without a server, in every format; only progress lines can differ. `doctor`,
 `benchmark`, `info --structure`, `--help`, `--version` and every usage error stay in your own process.
 
 | Option | What it does | Default |
 |---|---|---|
 | `--watch` | Keeps the index up to date; see [Watching](#watching). | Off |
-| `--map` | Also serves a live map of the workspace to a browser; see [Map](#map). Not with `--status` or `--stop`. | Off |
+| `--map` | Also serves the code explorer in a browser; see [Map](#map). Not with `--status` or `--stop`. | Off |
+| `--no-ml`, `--ml on\|off` | Sets whether background embedding starts enabled. A later forwarded `scan` sets that mode again; query ML controls apply per request. `--no-ml` wins. | `on` |
 | `--idle-timeout MINUTES` | Stops by itself after this many minutes without a request. Automatic updates are not requests. | 0: never |
 | `--status` | Says whether a server runs, with its process id, version, start time, watcher state and map address. Exit 0 when one runs, 1 when none does. After 2 seconds without an answer it says the server did not answer. | |
 | `--stop` | Stops the server after the request it is running. With none running it says so and exits with 0. A workspace the [service](#service) keeps is not stopped this way (exit 1). | |
@@ -882,10 +1579,10 @@ for byte what the command gives without a server, in every format; only progress
 `kscope serve --watch` looks at the workspace every two seconds, waits until files stop changing, and runs the
 incremental scan itself, so a query sees an edit without `kscope scan`. It writes nothing but the index.
 
-- **It runs your build only where you trusted the workspace.** An automatic update is a scan at `syntax` or `resolved`.
-  It reaches `exact` only in a [trusted](#trust) workspace whose `kscope.toml` asks for `level = "exact"`, and it reads
-  the trust again at every update. Otherwise an `exact` index is not updated automatically, the build never runs, and
-  queries say so.
+- **It runs your build only where you trusted the workspace.** An automatic update reaches `exact` in a
+  [trusted](#trust) workspace whose `kscope.toml` asks for `level = "exact"` or whose index is already `exact`.
+  Removing the setting does not lower the indexed level. It reads the trust again at every update; without trust,
+  an `exact` index is not updated automatically, the build never runs, and queries say so.
 - **It deepens by itself.** The first scan without an index runs at `syntax`. Once files are quiet, the next update
   deepens it to `resolved` (or leaves it at `syntax` if `kscope.toml` says so, or goes to `exact` after `kscope trust`).
   A scan that stays shallow, as when the build fails, is retried after 10 seconds, then at doubling intervals, five
@@ -893,6 +1590,8 @@ incremental scan itself, so a query sees an edit without `kscope scan`. It write
 - **It looks, it does not listen.** It compares the file list a scan would read, with sizes and modification times; it
   reads no file content and uses no operating-system file watcher. In a Git work tree each look runs one
   `git ls-files`, using at most about 5% of one processor.
+  Build output that Git ignores, such as a `dist` directory that a scan reads, is not on that list: rebuilding it does
+  not start an update, so run `kscope scan` after a build to refresh what it holds.
 - **It waits for quiet and for Git.** An update starts when files were the same for two looks at least three seconds
   apart. During a rebase, merge, cherry-pick, revert or bisect, or while Git holds its index lock, nothing updates.
 - **It is bounded.** A query that arrives during an update waits for it. After a failed update it waits 10 seconds,
@@ -908,28 +1607,30 @@ the same line; see [How fresh the index is](#how-fresh-the-index-is).
 
 ### Map
 
-`kscope serve --map` also serves a map of the workspace to a browser. Its address, with a token, is printed at the start
-and by `--status`. The map shows repositories, modules, source sets, directories, files and symbols with the
-relationships between them by kind and certainty, including unresolved ones. It answers what a change to a file,
-module or symbol reaches and which files a task points at, using the code of [`impact`](#impact) and
-[`analyze`](#analyze), and it follows the index when a scan or the watcher updates it. `kscope service` does not offer
-it. What the page reads is not a stable interface; see [ADR 0021](decisions/0021-browser-map.md).
+`kscope serve --map` serves a code explorer for reading how a codebase works from the index. Open the address
+printed on standard error at startup in your browser; `--status` prints it again. The address contains a token.
+`kscope service` does not offer it.
+
+Browse the project tree and the members of the selected file. A trail shows where the selection belongs;
+the selection has a line of facts and pictures in tabs. Search by name, or describe a task in words to find
+the files to look at.
+
+- **Flow:** everything a declaration sets off, across modules and repositories, with each kind of step in words; ask to see the state that comes back.
+- **Sequence:** the same flow in the order of its steps.
+- **Inside:** what a folder, module or source set holds and what depends on what; click an arrow to list what it stands for.
+- **Uses:** who uses the selection and what it uses.
+- **Hierarchy:** what a type is built on and what is built on it, and the overridden members.
+- **What a change affects:** the files and tests a change of the selection reaches.
+
+Every selection, tab and task has its own address, so reload, back and forward work. The page follows the index
+when it changes and says when it was read. Press `?` for a key to what is on the screen.
+What the page reads is not a stable interface; see [ADR 0021](decisions/0021-browser-map.md).
 
 - It is read only, has no form, runs no command, loads nothing from a network and uses no cookie. It listens on
   `127.0.0.1` only, on a port the system picks, and serves at most 32 connections at a time.
 - The address holds a random 256-bit token, new at every start and written to no file. Other paths get 404, other
   methods than `GET` get 405, and a `Host` other than `127.0.0.1` or `localhost` with the map's port gets 403, so a
   web page cannot reach it through another name.
-
-The panel of a function or a type also draws a diagram of its neighbourhood, from the links that the index holds: the
-calls around a function, or the types around a type. It is the diagram that [`diagram symbol`](#diagram) prints, drawn
-by the page in layers, with callers on the left and what the symbol uses on the right. Solid lines are exact, dashed
-ones probable, dotted ones lead to the reason why the index could not resolve a relationship, and inheritance is thick.
-The diagram has a depth of 1, 2, 3 or all, says what it left out, and a click on one of its nodes selects the symbol
-that was drawn for it. The answer of the route holds the diagram, whose nodes carry their symbol id, and `files`, which
-names the node of the file in the map for each of those ids. A node without an id, such as a reason node, is not
-clickable.
-See [ADR 0024](decisions/0024-diagrams-from-links.md).
 
 ### Safety of the server
 
@@ -973,14 +1674,28 @@ You choose workspaces with `add` and `remove` (kept in `service.toml`) and start
 A service that is alive but does not answer is not one that does not run: `add`, `remove` and `stop` then say so on
 standard error and exit with 1 (`add` and `remove` have written the file by then).
 
+### Semantic worker failures
+
+A worker that exits before readiness is not retried until an ML-enabled scan or a server restart. Queries,
+index refreshes, idle release, and scans with `--no-ml` do not clear this block. A worker that fails after readiness
+waits five minutes, then ten minutes, and stops after the third failure. The reason and recovery action appear in
+`serve --status`, standalone `status` (also `semanticNotice` in JSON), and scan diagnostics as
+`semantic.worker.failed`. Standalone status reads the last saved diagnostic without starting a worker.
+An ML-enabled scan or a successful worker recovery clears that saved diagnostic.
+
+Worker crash files are kept under the machine service directory in `semantic-worker`, alongside the service's
+other data, rather than in the project. `KSCOPE_SERVICE_HOME` or `kscope.service.home` selects that service directory.
+Launch and process cleanup retain the five newest `hs_err_pid*.log` files. The worker also runs in that directory.
+Scans with `--no-ml` start no semantic worker.
+
 ### Status
 
 `kscope service status` prints a line for the service, its limits (`Limits: idle 30 minutes, memory none.`), whether it
 starts with your session, and a line for each workspace in the order of `service.toml`:
 
 ```
-/work/app: served. Watcher: up to date; last update 2026-10-11T08:31:02.554Z; 3 automatic updates.
-/work/old: not served, because the directory does not exist.
+<root>/app: served. Watcher: up to date; last update 2026-10-11T08:31:02.554Z; 3 automatic updates.
+<root>/old: not served, because the directory does not exist.
 ```
 
 - `served`: with what the watcher says ([Watching](#watching)) and `Index level: <level>.` `served, not in memory` means
@@ -1018,7 +1733,7 @@ and does not start the service now. Run it again after `kscope` or Java moved, o
 | System | What is registered |
 |---|---|
 | Windows | The value `KrosScope` in `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. A command line over 260 characters registers nothing; use a shorter service directory. |
-| Linux | The enabled systemd user unit `kscope.service` in `~/.config/systemd/user`. Without a systemd user manager, `install` exits with 1 and says to use `start`. |
+| Linux | The enabled systemd user unit `kscope.service` in `$XDG_CONFIG_HOME/systemd/user` when `XDG_CONFIG_HOME` is an absolute path, otherwise in `~/.config/systemd/user`. Without a systemd user manager, `install` exits with 1 and says to use `start`. |
 | macOS | The launch agent `io.github.krosstack.kscope.plist` in `~/Library/LaunchAgents`, which starts at your next login. |
 | Any other | Nothing; `install` and `uninstall` exit with 1 and say to use `start`. |
 
@@ -1098,7 +1813,7 @@ Codex reads `~/.codex/config.toml`:
 ```toml
 [mcp_servers.kscope]
 command = "kscope"
-args = ["mcp", "--watch", "--workspace", "/path/to/workspace"]
+args = ["mcp", "--watch", "--workspace", "<root>"]
 ```
 
 `kscope` has to be on the `PATH` of the host, or `command` has to be the full path of the launcher. A host that does
@@ -1245,14 +1960,15 @@ memory each gets, and how the service keeps the index fresh.
 | `freshness.watch` | Boolean | `true` | `false` stops the [service](#service) from updating this workspace by itself. `kscope serve` ignores it. |
 | `freshness.quiet-seconds` | Integer, 1 to 300 | `3` | How long files must stay the same before the service updates the index. |
 | `resources.workers` | Integer, 1 to 8 | Automatic; see [Kotlin and Java analysis](#kotlin-and-java-analysis) | How many Kotlin workers may analyse at once. |
-| `resources.worker-heap-mib` | Integer, 256 to 8192 | 2048 | The maximum heap of each Kotlin worker, in MiB. |
+| `resources.worker-heap-mib` | Integer, 256 to 8192 | Automatic: 4096 for a shard with at least 16 MiB of source, 2048 otherwise | An explicit maximum heap applies to every Kotlin worker, in MiB. |
 
 - **It is strict.** An unknown key or table, a wrong type, a value out of range and a syntax error make the file
   invalid. An error names the file, line and key, as in `kscope.toml:5: resources.workers: must be between 1 and 8`.
   Up to ten are reported.
 - **An invalid file stops `scan` only** (also `update` and a scan through a server): the errors go to standard error,
-  the exit code is 1 and the index is untouched. The queries do not read the file, and `info` reports the errors and
-  exits with 0.
+  the exit code is 1 and the index is untouched. Queries can read the file for optional component switches, so a
+  change can affect semantic ranking before another scan. When read by a query, an invalid file uses the default
+  switches; `info` reports the errors and exits with 0.
 - **The environment wins.** For each setting: the [environment variable](#environment-variables), then the file, then
   the default. An unusable variable counts as not set. A worker count from the file is still limited to what the memory
   holds; one from the variable is used as given.
@@ -1295,7 +2011,7 @@ resources are separate groups. Switching a group off or on redoes exactly the un
 | `KSCOPE_SERVICE_HOME` | The [service directory](#the-files-of-the-service). The system property `kscope.service.home` takes precedence. Default `.kscope/service` in your home directory. |
 | `KSCOPE_HOME` | The installation directory, when it cannot be found from the location of the `kscope` jars. The worker libraries are read from `workers/kotlin/lib` below it. |
 | `KSCOPE_GRADLE_JAVA_HOME` | The home directory of the JDK that runs Gradle for `scan --trust-build`, for a build that needs a newer JDK than the one that runs `kscope`. Default: the JVM of `kscope`. |
-| `KSCOPE_WORKER_HEAP` | The maximum heap of each Kotlin worker as an `-Xmx` value: digits with an optional `k`, `m` or `g`, such as `4g`. Overrides `resources.worker-heap-mib`. Default `2g`. |
+| `KSCOPE_WORKER_HEAP` | The maximum heap of every Kotlin worker as an `-Xmx` value: digits with an optional `k`, `m` or `g`, such as `4g`. Overrides `resources.worker-heap-mib`. Without an explicit heap, an analysis shard with at least 16 MiB of source gets `4g`, the rest `2g`. |
 | `KSCOPE_WORKERS` | The number of workers that may analyse at once. Overrides `resources.workers`. `1` analyses everything in one worker. Default: see [Kotlin and Java analysis](#kotlin-and-java-analysis). |
 
 ## Kotlin and Java analysis
@@ -1305,11 +2021,20 @@ of the distribution and runs on the JVM that runs `kscope`.
 
 - **How many.** A scan with at least 2 MiB of source for each extra worker shares the modules out over several workers
   that run at once; a small scan uses one. Without `KSCOPE_WORKERS` or `resources.workers` the number is one worker for
-  every two processors and for every worker heap plus 1 GiB of the memory left after 3 GiB for the client, at most 8.
-  The index does not depend on the number of workers.
+  every two processors, at most 8. The initial count uses 2 GiB heaps, or the explicit heap, plus 1 GiB per worker of
+  native overhead, from free memory after reserving 3 GiB for the client. The scan splits the modules, chooses each
+  shard's heap, and splits again with one fewer worker until the sum of those heaps and their native overhead fits.
+  `resources.workers` sets the initial ceiling instead of the processor limit; `KSCOPE_WORKERS` sets it as given,
+  without a memory cap. There is always at least one worker. The index does not depend on the number of workers.
+- **How much heap.** Without an explicit heap, a shard whose worker analyses at least 16 MiB of source gets 4 GiB; the
+  rest get 2 GiB. Modules a worker reads only for context do not count. `KSCOPE_WORKER_HEAP` or
+  `resources.worker-heap-mib` applies the same explicit heap to every worker. A single shard gets the same rule. A
+  single worker keeps the heap its shard needs even when that is more than the free memory allows.
 - **A worker that fails** fails only its own source sets, with an error diagnostic (`kotlin.worker-unavailable` or
   `kotlin.worker-failed`), and the scan goes on. When it ran out of memory or stopped answering, the error names
-  `KSCOPE_WORKER_HEAP` and `KSCOPE_WORKERS`. A worker silent for ten minutes is ended and its request fails.
+  `KSCOPE_WORKER_HEAP` and `KSCOPE_WORKERS`. A worker silent for ten minutes since its last answer or advancing file
+  progress is ended and its request fails. While analysing files, it sends progress after completing a file, at most
+  every five seconds. Repeated counts do not extend the limit, so a stalled worker still fails.
 
 ## Git history
 
@@ -1328,8 +2053,9 @@ current path. Otherwise the scan reports the informational diagnostic `history.n
 | 1 | Failure: no index (run `kscope scan`), a scan refused because of its [level](#levels), the workspace or index could not be read or written, an input such as a task file could not be used, an invalid [settings file](#settings-file) stopped `scan`, `status` found an index of another format or one that cannot be read, `benchmark` found its gate failed, or `skill` left alone a `kscope` folder it did not make. Run `kscope scan --rebuild` when the index is unreadable. |
 | 2 | Usage error or ambiguous node: an unknown command or option, an invalid value, a missing workspace directory, `--detail` or `--sections` where they do not apply (`--sections`, and `--detail` on other commands, with `--format json`), or several exact node candidates. |
 | 3 | `scan --verify` found that the incremental result differs from a clean rebuild. |
+| 4 | `scan` or `update` left units stored as failed: the index is incomplete and the next scan retries them. Takes precedence over 3. |
 
-`diagram` also ends with 2 when the symbol is not a type or a function, or `--characters` leaves no room for the
+`diagram` also ends with 2 for an unsupported declaration or option combination, or when `--characters` leaves no room for the
 diagram.
 
 Results go to standard output; progress and errors go to standard error. The exit codes do not depend on the output
@@ -1436,15 +2162,15 @@ passed over, also in the current folder. A folder that a running [server](#serve
 served query opens no index in your own process.
 
 - **They say which index answered.** Text, Markdown and DOT add one line on standard error, also with `--quiet`:
-  `Using the index of a parent folder: /work/.kscope. The answer covers the whole workspace /work, and paths are
+  `Using the index of a parent folder: <root>/.kscope. The answer covers the whole workspace <root>, and paths are
   relative to it.` When the answer is limited to one repository, as described below, the
-  line says so instead: `Using the index of a parent folder: /work/.kscope. Paths are relative to /work. Answer
-  limited to app/; pass --workspace /work for the whole workspace.` A repository at the workspace root is named as
+  line says so instead: `Using the index of a parent folder: <root>/.kscope. Paths are relative to <root>. Answer
+  limited to app/; pass --workspace <root> for the whole workspace.` A repository at the workspace root is named as
   [`info`](#info) lists it, in its `name` field: `Answer limited to the repository work at the workspace root; ...`.
   JSON has no such line. It has the field `indexLocation` right after `indexLevel`, and `narrowedTo` right after that
   when the answer was limited; it holds the same name. The other fields of a limited search follow `narrowedTo`:
   `outsideNarrowing`, `widenedFrom` and `incomplete`, each only when it applies, as the paragraph below says.
-  Standard output is otherwise what `--workspace /work` prints.
+  Standard output is otherwise what `--workspace <root>` prints.
 - **Nothing else changes.** In a folder with its own index, and with `--workspace`, the output is as before and the
   JSON of a query has no `indexLocation`. `info` and `scan` always have it.
 - **The found folder is the workspace.** Its `kscope.toml`, level, [trust](#trust), registered repositories and
@@ -1456,7 +2182,7 @@ served query opens no index in your own process.
     - A name that several repositories declare means the declaration in the repository that holds the current
       folder, when that repository has exactly one. The command says so on standard error, in every format and
       also with `--quiet`: `Using the declaration of "Record" in library, the repository of the current folder.
-      Other repositories declare this name too; --workspace /work lists them all.` With two or more declarations
+      Other repositories declare this name too; --workspace <root> lists them all.` With two or more declarations
       in that repository, or none, the name is resolved as with `--workspace`, and several candidates exit with 2.
       `symbol` differs below: it narrows a simple name first.
 - **A search answer is limited to one repository.** Below a root of several repositories, `analyze` of a task,
@@ -1465,7 +2191,7 @@ served query opens no index in your own process.
   symbols, 30 files) are filled from inside it. Links across repositories still carry weight on the way. Nothing is
   limited in an index of one repository, in a folder that belongs to no repository (the line then says the whole
   workspace), with `--workspace`, or in a folder with its own index. `impact`, `related`, `graph`, the card of
-  `analyze` and `info` are not limited. Pass `--workspace /work` to search every repository. See
+  `analyze` and `info` are not limited. Pass `--workspace <root>` to search every repository. See
   [ADR 0026](decisions/0026-repository-narrowing.md). Three things are worth knowing:
     - **What you name in `symbol` is split by what you gave.** A symbol id, a full qualified name or `path:line` names
       one declaration. It is shown also when it lies outside the repository, and the line says so, as in
@@ -1473,14 +2199,16 @@ served query opens no index in your own process.
       repository, next to `narrowedTo`. A simple name is a search: declarations of the repository come first. Only
       when no declaration of the repository bears the name, or a text matches nothing in it, the search is widened to
       the whole workspace, and the line says `Nothing in app/ matches "TaskSync", so the search was widened to the
-      whole workspace.` JSON then has `widenedFrom`, the name of the repository, and no `narrowedTo`. When two or more
+      whole workspace.` JSON then has `widenedFrom`, the name of the repository, and no `narrowedTo`. When nothing in
+      the whole workspace matches either, the answer stays limited and empty, with `narrowedTo` and without
+      `widenedFrom`. When two or more
       declarations of the repository bear the name, the answer is an ambiguity of those declarations only, with the
       limit line in text and `narrowedTo` in JSON; declarations of other repositories are not listed. A search of the
       repository that stopped at its cap before it found anything is not proof of a missing match, so it is not
       widened; see the next point. A result of another repository is never shown without one of these two notes.
     - **A search that reaches its cap says so.** The search reads more hits until the limits are filled, up to 50,000
       candidates. When it reaches that number before the limits are filled, the line ends with `The search in app/
-      stopped at its limit of candidates and may be incomplete; pass --workspace /work to search everywhere.` and
+      stopped at its limit of candidates and may be incomplete; pass --workspace <root> to search everywhere.` and
       JSON has `"incomplete": true`. The field is absent otherwise. This holds for a simple name in `symbol` too: when
       the search of the repository stopped at the cap with no hit, the answer stays limited and empty, with
       `narrowedTo` and `incomplete`, and is not widened.
@@ -1493,8 +2221,8 @@ served query opens no index in your own process.
   `node_modules` are not searched, and no symbolic link is followed.
 - **`scan` does not look up.** Before a first scan in a folder that the index of a parent folder covers, it prints on
   standard error, unless `--quiet` is given or a server runs the scan:
-  `An index in a parent folder already covers this folder: /work/.kscope. This scan makes a separate index in
-  /work/app/.kscope.` Commands in that folder then use the new index. An index covers a folder when it holds one
+  `An index in a parent folder already covers this folder: <root>/.kscope. This scan makes a separate index in
+  <root>/app/.kscope.` Commands in that folder then use the new index. An index covers a folder when it holds one
   repository, or when the folder lies in one of its repositories.
 - **`status` looks up the same way,** but it asks no server whether it keeps a folder, and it counts an index of
   another format or one that cannot be read as the index of that folder, so that it can say what is wrong with it.

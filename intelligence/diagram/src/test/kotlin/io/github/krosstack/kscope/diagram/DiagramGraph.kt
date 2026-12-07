@@ -16,12 +16,19 @@ import io.github.krosstack.kscope.spi.graph.RelationshipQuery
 import io.github.krosstack.kscope.spi.graph.SymbolQuery
 import io.github.krosstack.kscope.spi.graph.WorkspaceStructure
 
-internal class DiagramGraph(order: Int = 0) : GraphReader {
-    private val fixture = DiagramFacts(order)
+internal class DiagramGraph(private val order: Int = 0, private val fixture: DiagramFacts = DiagramFacts()) :
+    GraphReader {
 
-    override fun structure(): WorkspaceStructure = fixture.structure()
+    override fun structure(): WorkspaceStructure = fixture.structure().let {
+        it.copy(
+            repositories = reorder(it.repositories, order),
+            buildRoots = reorder(it.buildRoots, order),
+            modules = reorder(it.modules, order),
+            sourceSets = reorder(it.sourceSets, order),
+        )
+    }
 
-    override fun relationships(query: RelationshipQuery): List<Relationship> = fixture.facts.filter {
+    override fun relationships(query: RelationshipQuery): List<Relationship> = reorder(fixture.facts, order).filter {
         (query.kinds.isEmpty() || it.kind in query.kinds)
     }
 
@@ -39,4 +46,10 @@ internal class DiagramGraph(order: Int = 0) : GraphReader {
     override fun symbolicReferences(namespace: String?): List<SymbolicReference> = emptyList()
     override fun diagnostics(): List<Diagnostic> = emptyList()
     override fun coverage(): CoverageReport = CoverageReport(emptyList(), emptyMap(), emptyMap())
+}
+
+private fun <T> reorder(items: List<T>, order: Int): List<T> = when (order) {
+    0 -> items
+    1 -> items.reversed()
+    else -> items.filterIndexed { index, _ -> index % 2 == 1 } + items.filterIndexed { index, _ -> index % 2 == 0 }
 }

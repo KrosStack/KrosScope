@@ -35,7 +35,7 @@ internal class OutputRootInventory(
         return Inventory(artifacts, inventory.notices + found.notices, inventory.candidates + found.candidates)
     }
 
-    private fun rootsFor(artifacts: List<Artifact>): List<OutputRoot> {
+    fun rootsFor(artifacts: List<Artifact>): List<OutputRoot> {
         val request = OutputRootRequest(artifacts, files)
         return detectors.flatMap { it.outputRoots(request) }
             .filter { it.directory.value.isNotEmpty() }

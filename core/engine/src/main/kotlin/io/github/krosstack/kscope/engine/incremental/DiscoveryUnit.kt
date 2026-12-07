@@ -16,7 +16,7 @@ import io.github.krosstack.kscope.model.Repository
 
 /** The inventory of the repository: its facts, every artifact with its source set, and the oversized-file notices. */
 internal object DiscoveryUnit {
-    val producer = ProducerRef("kscope.discovery", "1")
+    val producer = ProducerRef("kscope.discovery", "2")
 
     fun plan(repository: Repository, artifacts: List<Artifact>, maxArtifactBytes: Long): FactBatch {
         val owner = OwnershipUnit(OwnershipKind.REPOSITORY, repository.id.value)

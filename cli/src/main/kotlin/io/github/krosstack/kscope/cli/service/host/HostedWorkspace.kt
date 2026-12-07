@@ -68,7 +68,9 @@ internal class HostedWorkspace(val path: Path, private val settings: ServiceSett
     }
 
     private fun serve(opened: ServeServer) {
-        val failure = runCatching { settings.serving(opened) }.exceptionOrNull()
+        val failure = runCatching { settings.serving(opened) }.onFailure { cause ->
+            runCatching { opened.close() }.onFailure(cause::addSuppressed)
+        }.exceptionOrNull()
         synchronized(this) {
             server = null
             thread = null

@@ -26,13 +26,13 @@ public class KotlinApiDigester internal constructor(
     public constructor(settings: () -> WorkerSettings, workerOutput: (String) -> Unit) :
         this(WorkerLauncher.fromEnvironment(settings), workerOutput)
 
-    override val version: String = "1"
+    override val version: String = "2"
     override val consumes: Set<ArtifactType> = setOf(KOTLIN_SOURCE)
 
     override fun digest(sources: List<Artifact>, files: WorkspaceFiles): ApiDigests {
         if (sources.isEmpty()) return ApiDigests.NONE
         val workerFiles = sources.map { it.toWorkerFile(files) }
-        return when (val start = launcher.start(workerOutput)) {
+        return when (val start = launcher.start(onDiagnostic = workerOutput)) {
             is WorkerStart.Unavailable -> ApiDigests.NONE
             is WorkerStart.Started -> start.process.use { digestWith(it, workerFiles) }
         }

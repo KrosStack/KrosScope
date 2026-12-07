@@ -12,7 +12,32 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.acme.android.library.compose"
+                            "expression": "libs.plugins.acme.android.library.compose",
+                            "structure": {
+                                "type": "access",
+                                "name": "compose",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "library",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "android",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "acme",
+                                            "receiver": {
+                                                "type": "access",
+                                                "name": "plugins",
+                                                "receiver": {
+                                                    "type": "access",
+                                                    "name": "libs",
+                                                    "receiver": null
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -31,7 +56,8 @@
                 "startColumn": 1,
                 "endLine": 3,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "android",
@@ -46,7 +72,23 @@
                 "startColumn": 1,
                 "endLine": 7,
                 "endColumn": 2
-            }
+            },
+            "assignedValues": {
+                "namespace": {
+                    "value": {
+                        "name": null,
+                        "literal": "acme.ui",
+                        "expression": "\"acme.ui\""
+                    },
+                    "range": {
+                        "startLine": 6,
+                        "startColumn": 5,
+                        "endLine": 6,
+                        "endColumn": 26
+                    }
+                }
+            },
+            "hasLambda": true
         }
     ]
 }

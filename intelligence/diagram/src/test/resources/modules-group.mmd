@@ -1,0 +1,13 @@
+---
+title: "core: 2 modules, 1 dependency"
+config:
+  theme: neutral
+---
+flowchart TB
+  subgraph g2["alpha › core"]
+    n2[":core:a"]
+    n3[":core:b"]
+  end
+  n2 --> n3
+%% 1 dependency from other modules into this group is not drawn.
+%% 1 dependency from this group to other modules is not drawn.

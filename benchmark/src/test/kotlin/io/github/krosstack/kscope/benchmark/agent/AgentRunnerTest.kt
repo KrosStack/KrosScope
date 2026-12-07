@@ -83,6 +83,32 @@ internal class AgentRunnerTest : AgentRunnerFixture() {
     }
 
     @Test
+    fun `a failed run kept by the command stays a failure of the summary`() {
+        val task = prepare()
+        val store = RunStore(out)
+        AgentRunner(settings(), store, single(FailingExecutor(), store)) {}.run(listOf(task), false)
+
+        val kept = AgentRunner(settings(keepFailed = true), store, single(NoopExecutor(), store)) {}
+            .run(listOf(task), false)
+
+        assertEquals(listOf("T01-A-r1"), kept.reused)
+        assertEquals(listOf("T01-A-r1"), kept.failed)
+        assertFalse(kept.clean)
+    }
+
+    @Test
+    fun `the total time of a run includes the preparation of its workspace and context`() {
+        val task = prepare()
+        val store = RunStore(out)
+
+        val record = single(NoopExecutor(), store).execute(task, Arm.B, 1, Duration.ofMinutes(1))
+
+        assertEquals(RunStatus.COMPLETED, record.status, record.failure?.detail)
+        assertTrue(record.timing.totalMs >= record.context.indexMs + record.context.contextMs)
+        assertTrue(record.context.indexMs > 0)
+    }
+
+    @Test
     fun `runs that the global cap leaves out are reported as not started`() {
         val task = prepare()
         val store = RunStore(out)

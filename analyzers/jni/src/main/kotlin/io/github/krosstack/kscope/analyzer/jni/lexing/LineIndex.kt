@@ -13,7 +13,8 @@ internal class LineIndex(text: String) {
     }
 
     private fun positionOf(offset: Int): Pair<Int, Int> {
-        val line = lineStarts.indexOfLast { it <= offset }
+        val found = lineStarts.binarySearch(offset)
+        val line = if (found >= 0) found else -found - 2
         return (line + 1) to (offset - lineStarts[line] + 1)
     }
 }

@@ -2,9 +2,12 @@ package io.github.krosstack.kscope.analyzer.gradle.mapping
 
 import io.github.krosstack.kscope.analyzer.gradle.GeneratorsDocument
 import io.github.krosstack.kscope.analyzer.gradle.ProjectDocument
+import io.github.krosstack.kscope.analyzer.gradle.SqldelightDatabaseDocument
 
 /** The build facts later phases read from a module, keyed as documented for `Module.attributes`. */
 internal object ModuleAttributes {
+    private const val ROOT_PATH = ":"
+
     private val enabledBuildFeatures = setOf("viewBinding", "aidl", "buildConfig", "compose")
 
     private val kotlinPlugins = mapOf(
@@ -14,7 +17,8 @@ internal object ModuleAttributes {
     )
 
     fun of(document: ProjectDocument): Map<String, String> {
-        val facts = androidAttributes(document) + pluginAttributes(document) + generatorAttributes(document)
+        val facts = androidAttributes(document) + pluginAttributes(document) + generatorAttributes(document) +
+            rootProjectAttributes(document)
         val outputs = PublicationAttributes.of(document.publication) + ArchiveAttributes.of(document.archives)
         return (facts + outputs).toSortedMap()
     }
@@ -31,13 +35,19 @@ internal object ModuleAttributes {
         return (sdk + features + fields + listOfNotNull(dimensions)).toMap()
     }
 
+    private fun rootProjectAttributes(document: ProjectDocument): Map<String, String> =
+        if (document.path == ROOT_PATH) mapOf("gradle.rootProject.name" to document.build.name) else emptyMap()
+
     private fun pluginAttributes(document: ProjectDocument): Map<String, String> =
         document.plugins.mapNotNull { id -> kotlinPlugins[id]?.let { it to "true" } }.toMap()
 
     private fun generatorAttributes(document: ProjectDocument): Map<String, String> {
         val generators = document.generators
-        val databases = generators.sqldelightDatabases.mapNotNull { database ->
-            database.packageName?.let { "sqldelight.database.${database.name}.package" to it }
+        val databases = generators.sqldelightDatabases.flatMap { database ->
+            listOfNotNull(
+                database.packageName?.let { "sqldelight.database.${database.name}.package" to it },
+                sourceDirectories(database, document.dir),
+            )
         }
         val wire = listOfNotNull(("wire.kotlin" to "true").takeIf { generators.wireKotlin == true })
         val ksp = listOfNotNull(
@@ -46,6 +56,21 @@ internal object ModuleAttributes {
             },
         )
         return (databases + wire + ksp).toMap() + composeAttributes(generators)
+    }
+
+    private fun sourceDirectories(
+        database: SqldelightDatabaseDocument,
+        moduleDirectory: String,
+    ): Pair<String, String>? {
+        if (database.srcDirs.isEmpty()) return null
+        val prefix = moduleDirectory.trimEnd('/') + "/"
+        val relative = database.srcDirs.map { directory -> directory.removePrefix(prefix).takeIf { it != directory } }
+        val key = "sqldelight.database.${database.name}"
+        return if (null in relative) {
+            "$key.srcDirsUnread" to "true"
+        } else {
+            "$key.srcDirs" to relative.filterNotNull().distinct().sorted().joinToString(",")
+        }
     }
 
     private fun composeAttributes(generators: GeneratorsDocument): Map<String, String> {

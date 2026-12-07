@@ -20,6 +20,8 @@ internal class PointLookups(private val graph: GraphReader) {
     fun artifactsAt(workspacePath: String): List<Artifact> =
         locations.artifactsNamed(workspacePath).mapNotNull(graph::artifact)
 
+    fun namesModule(query: String): Boolean = graph.structure().modules.any { it.id.value == query || it.path == query }
+
     /** The files that [path] names in the repositories of a workspace of several, where it names no file. */
     fun artifactsWithoutDirectory(path: String): List<Artifact> {
         if (!locations.severalRepositories) return emptyList()
@@ -31,6 +33,17 @@ internal class PointLookups(private val graph: GraphReader) {
         byName(query).filter { it.qualifiedName == query || it.name == query }
     }
 
+    /** Members with a suffix of their enclosing types or their displayed extension receiver before the name. */
+    fun membersNamed(query: String): List<Symbol> {
+        val owner = query.substringBeforeLast('.', "")
+        val name = query.substringAfterLast('.')
+        if (owner.isEmpty() || name.isEmpty()) return emptyList()
+        val named = graph.symbols(SymbolQuery(name = name, limit = ALL))
+        return graph.symbolsById(named.map { it.id }).filter {
+            it.name == name && it.matchesMemberOwner(owner)
+        }
+    }
+
     /** The symbols whose id, qualified name or simple name is [text]. */
     fun symbolsMatching(text: String): List<Symbol> {
         val found = listOfNotNull(graph.symbol(SymbolId(text))) + byName(text)
@@ -38,13 +51,13 @@ internal class PointLookups(private val graph: GraphReader) {
     }
 
     fun declaredIn(file: ArtifactRef): List<Symbol> =
-        preferred(graph.symbols(SymbolQuery(artifact = file, limit = ALL))) { it.declaration?.artifact == file }
+        graph.preferred(graph.symbols(SymbolQuery(artifact = file, limit = ALL))) { it.declaration?.artifact == file }
 
     fun declaredAtPath(workspacePath: String): List<Symbol> =
         locations.artifactsNamed(workspacePath).flatMap(::declaredIn)
 
     private fun children(parent: SymbolId): List<Symbol> =
-        preferred(graph.symbols(SymbolQuery(container = parent, limit = ALL))) { it.container == parent }
+        graph.preferred(graph.symbols(SymbolQuery(container = parent, limit = ALL))) { it.container == parent }
 
     /** The symbols nested in [root] at any depth. A symbol is never nested in itself, so a loop of containers ends. */
     fun descendants(root: SymbolId): List<Symbol> {
@@ -63,13 +76,13 @@ internal class PointLookups(private val graph: GraphReader) {
     private fun byName(text: String): List<Symbol> {
         val named = graph.symbols(SymbolQuery(qualifiedName = text, limit = ALL)) +
             graph.symbols(SymbolQuery(name = text, limit = ALL))
-        return preferred(named) { true }
+        return graph.preferred(named) { true }
     }
-
-    private fun preferred(found: List<Symbol>, stillMatches: (Symbol) -> Boolean): List<Symbol> =
-        found.distinctBy { it.id }.mapNotNull { graph.symbol(it.id) }.filter(stillMatches)
 
     private companion object {
         const val ALL = Int.MAX_VALUE
     }
 }
+
+private fun GraphReader.preferred(found: List<Symbol>, stillMatches: (Symbol) -> Boolean): List<Symbol> =
+    found.distinctBy { it.id }.mapNotNull { symbol(it.id) }.filter(stillMatches)

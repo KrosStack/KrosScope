@@ -3,7 +3,6 @@ package io.github.krosstack.kscope.cli.serve.map
 import io.github.krosstack.kscope.cli.serve.IndexStamp
 import io.github.krosstack.kscope.cli.serve.ServeServices
 import io.github.krosstack.kscope.cli.serve.watch.WatchState
-import io.github.krosstack.kscope.service.map.MapJson
 import io.github.krosstack.kscope.service.map.WorkspaceMap
 import io.github.krosstack.kscope.service.map.workspaceMap
 import java.nio.file.Path
@@ -45,7 +44,7 @@ internal class MapHost(workspace: Path, private val watch: WatchState?, private 
         val stamp = services.indexStamp()
         current?.takeIf { it.stamp == stamp }?.let { return it }
         val map = if (stamp.indexed) services.use { it.workspaceMap() } else WorkspaceMap.empty(workspaceName)
-        val built = MapSnapshot(++version, map, MapJson.encode(map.overview).toByteArray(Charsets.UTF_8), stamp)
+        val built = MapSnapshot(++version, map, stamp)
         current = built
         publish(services)
         return built

@@ -4,6 +4,7 @@ import io.github.krosstack.kscope.analyzer.schema.Placement
 import io.github.krosstack.kscope.analyzer.schema.SchemaArtifactTypes
 import io.github.krosstack.kscope.model.Artifact
 import io.github.krosstack.kscope.model.ArtifactRef
+import io.github.krosstack.kscope.model.ModuleId
 import io.github.krosstack.kscope.spi.ProduceRequest
 import java.io.IOException
 
@@ -11,19 +12,32 @@ import java.io.IOException
 internal class ProtoReadings(private val request: ProduceRequest) {
     private val reader = ProtoFileReader()
     private val parsed = HashMap<ArtifactRef, ProtoFile?>()
+    private val moduleInputs = ProtoModuleInputs(request.model)
+    private val index by lazy { indexFiles() }
 
     /** Null when the file cannot be read or parsed. */
     fun of(artifact: Artifact): ProtoFile? = parsed.getOrPut(artifact.ref) { parse(artifact) }
 
     /** Every proto file of the workspace that could be parsed, with the ids of its symbols. */
-    fun indexed(): List<IndexedProto> = (request.artifacts + request.units.flatMap { it.artifacts })
+    fun indexed(): List<IndexedProto> = index
+
+    fun compilationOf(module: ModuleId): Set<ProtoFile> {
+        val modules = moduleInputs.of(module)
+        return index.filter { it.module in modules }.map { it.file }.toSet()
+    }
+
+    private fun indexFiles(): List<IndexedProto> = (request.artifacts + request.units.flatMap { it.artifacts })
         .filter { it.type == SchemaArtifactTypes.proto }
         .distinctBy { it.ref }
         .sortedWith(compareBy({ it.ref.repository.value }, { it.ref.path.value }))
         .mapNotNull { artifact ->
             of(artifact)?.let { file ->
                 val placement = Placement.of(artifact, request.model)
-                IndexedProto(file, placement?.let { ProtoIdentities(it.identity, file.packageName) })
+                IndexedProto(
+                    file = file,
+                    ids = placement?.let { ProtoIdentities(it.identity, file.packageName) },
+                    module = placement?.module?.id,
+                )
             }
         }
 

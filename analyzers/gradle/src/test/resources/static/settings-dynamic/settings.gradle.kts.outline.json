@@ -50,7 +50,22 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "\":modules:$it\""
+                            "expression": "\":modules:$it\"",
+                            "structure": {
+                                "type": "template",
+                                "parts": [
+                                    {
+                                        "type": "literal",
+                                        "value": ":modules:",
+                                        "kind": "STRING"
+                                    },
+                                    {
+                                        "type": "access",
+                                        "name": "it",
+                                        "receiver": null
+                                    }
+                                ]
+                            }
                         }
                     ],
                     "body": [],
@@ -69,7 +84,8 @@
                 "startColumn": 1,
                 "endLine": 4,
                 "endColumn": 60
-            }
+            },
+            "hasLambda": true
         }
     ]
 }

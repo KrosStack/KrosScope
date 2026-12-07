@@ -1,6 +1,7 @@
 package io.github.krosstack.kscope.analyzer.gradle.workspace
 
 import io.github.krosstack.kscope.model.RepoPath
+import java.nio.file.Files
 import java.nio.file.Path
 
 /** Converts the absolute paths of the Gradle model to repository-relative paths, or rejects those outside. */
@@ -14,6 +15,8 @@ internal class WorkspacePaths(root: Path) {
     }
 
     fun isInside(absolute: String): Boolean = relative(absolute) != null
+
+    fun isDirectory(absolute: String): Boolean = Files.isDirectory(Path.of(absolute))
 
     /** The path relative to the repository, with `..` where it lies outside; null on another file system root. */
     fun reach(absolute: String): String? = try {

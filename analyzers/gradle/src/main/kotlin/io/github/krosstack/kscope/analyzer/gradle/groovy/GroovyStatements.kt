@@ -1,7 +1,7 @@
 package io.github.krosstack.kscope.analyzer.gradle.groovy
 
 import io.github.krosstack.kscope.model.TextRange
-import io.github.krosstack.kscope.spi.worker.ScriptArgument
+import io.github.krosstack.kscope.spi.worker.ScriptAssignment
 import io.github.krosstack.kscope.spi.worker.ScriptCall
 import org.codehaus.groovy.ast.expr.BinaryExpression
 import org.codehaus.groovy.ast.expr.DeclarationExpression
@@ -10,16 +10,24 @@ import org.codehaus.groovy.ast.expr.MethodCallExpression
 import org.codehaus.groovy.ast.expr.TupleExpression
 import org.codehaus.groovy.ast.expr.VariableExpression
 import org.codehaus.groovy.ast.stmt.BlockStatement
+import org.codehaus.groovy.ast.stmt.DoWhileStatement
+import org.codehaus.groovy.ast.stmt.EmptyStatement
 import org.codehaus.groovy.ast.stmt.ExpressionStatement
+import org.codehaus.groovy.ast.stmt.ForStatement
 import org.codehaus.groovy.ast.stmt.IfStatement
 import org.codehaus.groovy.ast.stmt.LoopingStatement
 import org.codehaus.groovy.ast.stmt.ReturnStatement
 import org.codehaus.groovy.ast.stmt.Statement
 import org.codehaus.groovy.ast.stmt.SwitchStatement
+import org.codehaus.groovy.ast.stmt.ThrowStatement
 import org.codehaus.groovy.ast.stmt.TryCatchStatement
 
 /** The calls of a list of statements and the plain assignments among them. */
-internal class OutlineBody(val calls: List<ScriptCall>, val assignments: Map<String, String>)
+internal class OutlineBody(
+    val calls: List<ScriptCall>,
+    val assignments: Map<String, String>,
+    val assignedValues: Map<String, ScriptAssignment>,
+)
 
 private val assignmentOperators = setOf("=", "+=", "-=", "*=", "/=", "%=")
 private val pluginModifiers = setOf("version", "apply")
@@ -27,16 +35,60 @@ private val ignoredNames = setOf("this", "super", "it")
 private val unknownRange = TextRange(1, 1, 1, 1)
 private val typeName = Regex("""(?:[a-z]\w*\.)*[A-Z]\w*(?:\.class)?""")
 
-/** The expressions that the statements of a script run, with the branches of conditionals and loops listed flat. */
-internal fun expressionsOf(statement: Statement): List<Expression> = when (statement) {
-    is ExpressionStatement -> listOf(statement.expression)
-    is BlockStatement -> statement.statements.flatMap(::expressionsOf)
-    is IfStatement -> listOf(statement.ifBlock, statement.elseBlock).flatMap(::expressionsOf)
-    is LoopingStatement -> expressionsOf(statement.loopBlock)
-    is TryCatchStatement -> tryBranches(statement).flatMap(::expressionsOf)
-    is SwitchStatement -> switchBranches(statement).flatMap(::expressionsOf)
-    is ReturnStatement -> listOf(statement.expression)
-    else -> emptyList()
+private sealed interface Item {
+    class Expr(val expression: Expression) : Item
+
+    class Control(val keyword: String, val statement: Statement) : Item
+}
+
+private fun itemsOf(statement: Statement): List<Item> = when (statement) {
+    is ExpressionStatement -> listOf(Item.Expr(statement.expression))
+    is BlockStatement -> statement.statements.flatMap(::itemsOf)
+    is IfStatement -> controlled("if", statement, listOf(statement.ifBlock, statement.elseBlock))
+    is LoopingStatement -> controlled(loopKeyword(statement), statement, listOf(statement.loopBlock))
+    is TryCatchStatement -> controlled("try", statement, tryBranches(statement))
+    is SwitchStatement -> controlled("when", statement, switchBranches(statement))
+    is ReturnStatement, is ThrowStatement -> exitItems(statement)
+    is EmptyStatement -> emptyList()
+    else -> listOf(Item.Control("unknown", statement))
+}
+
+private fun exitItems(statement: Statement): List<Item> = if (statement is ReturnStatement) {
+    listOf(Item.Expr(statement.expression), Item.Control("return", statement))
+} else {
+    listOf(Item.Control("throw", statement))
+}
+
+private fun declarationCall(
+    declaration: DeclarationExpression,
+    arguments: GroovyArguments,
+    source: SourceText,
+): ScriptCall {
+    val range = source.range(declaration) ?: unknownRange
+    val value = ScriptAssignment(arguments.argument(null, declaration.rightExpression), range)
+    val assigned = mapOf(arguments.textOf(declaration.leftExpression) to value)
+    return ScriptCall("declaration", null, emptyList(), emptyList(), emptyMap(), range, assignedValues = assigned)
+}
+
+private fun markerOf(control: Item.Control, source: SourceText) = ScriptCall(
+    name = control.keyword,
+    receiver = null,
+    arguments = emptyList(),
+    body = emptyList(),
+    assignments = emptyMap(),
+    range = source.range(control.statement) ?: unknownRange,
+)
+
+private fun unknownCall(expression: Expression, source: SourceText) =
+    ScriptCall("unknown", null, emptyList(), emptyList(), emptyMap(), source.range(expression) ?: unknownRange)
+
+private fun controlled(keyword: String, statement: Statement, branches: List<Statement>): List<Item> =
+    listOf<Item>(Item.Control(keyword, statement)) + branches.flatMap(::itemsOf)
+
+private fun loopKeyword(statement: LoopingStatement): String = when (statement) {
+    is ForStatement -> "for"
+    is DoWhileStatement -> "do"
+    else -> "while"
 }
 
 private fun tryBranches(statement: TryCatchStatement): List<Statement> =
@@ -49,8 +101,10 @@ private fun switchBranches(statement: SwitchStatement): List<Statement> =
  * Turns the statements of a script or of a closure into an [OutlineBody], with the encoding of the Kotlin outliner:
  * a plain assignment inside a closure is an assignment of the enclosing call, every other assignment statement is a
  * call named by its operator, plugin modifiers (`id 'x' version '1' apply false`) are assignments of the call, and
- * calls in conditionals and loops are listed as if unconditional. A call named by a string template that creates an
- * element of a given type, `"$name"(MavenPublication) { }`, is a call named by the template as written.
+ * calls in conditionals and loops are listed flat, each such statement announced before its calls by an empty call
+ * named by its keyword (`if`, `for`, `while`, `do`, `try`, `when` for `switch`) with the range of the statement. A
+ * call named by a string template that creates an element of a given type, `"$name"(MavenPublication) { }`, is a call
+ * named by the template as written.
  */
 internal class GroovyStatements(private val source: SourceText) {
     private val arguments = GroovyArguments(source)
@@ -58,22 +112,37 @@ internal class GroovyStatements(private val source: SourceText) {
     fun read(statements: List<Statement>, nested: Boolean): OutlineBody {
         val calls = mutableListOf<ScriptCall>()
         val assignments = linkedMapOf<String, String>()
-        statements.flatMap(::expressionsOf).forEach { expression ->
+        val values = linkedMapOf<String, ScriptAssignment>()
+        statements.flatMap(::itemsOf).forEach { item ->
+            val expression = (item as? Item.Expr)?.expression
             val assignment = (expression as? BinaryExpression)?.takeIf(::isAssignment)
-            if (assignment != null && nested && assignment.operation.text == "=") {
-                assignments[arguments.textOf(assignment.leftExpression)] = arguments.textOf(assignment.rightExpression)
-            } else {
-                calls += callsOf(expression, assignment)
+            when {
+                item is Item.Control -> calls += markerOf(item, source)
+
+                assignment != null && nested && assignment.operation.text == "=" -> {
+                    val name = arguments.textOf(assignment.leftExpression)
+                    assignments[name] = arguments.textOf(assignment.rightExpression)
+                    values[name] = ScriptAssignment(
+                        arguments.argument(null, assignment.rightExpression),
+                        rangeOf(assignment),
+                    )
+                }
+
+                expression != null -> calls += callsOf(expression, assignment, nested)
             }
         }
-        return OutlineBody(calls, assignments)
+        return OutlineBody(calls, assignments, values)
     }
 
-    private fun callsOf(expression: Expression, assignment: BinaryExpression?): List<ScriptCall> = when {
-        assignment != null -> listOf(assignmentCall(assignment))
-        expression is MethodCallExpression -> listOfNotNull(callOf(expression))
-        expression is VariableExpression -> listOfNotNull(bareCall(expression))
-        else -> emptyList()
+    private fun callsOf(expression: Expression, assignment: BinaryExpression?, nested: Boolean): List<ScriptCall> {
+        val call = when {
+            expression is DeclarationExpression -> declarationCall(expression, arguments, source)
+            assignment != null -> assignmentCall(assignment)
+            expression is MethodCallExpression -> callOf(expression)
+            expression is VariableExpression -> bareCall(expression)
+            else -> null
+        }
+        return listOfNotNull(call ?: unknownCall(expression, source).takeIf { nested })
     }
 
     private fun isAssignment(expression: BinaryExpression) =
@@ -84,7 +153,7 @@ internal class GroovyStatements(private val source: SourceText) {
         return ScriptCall(
             name = assignment.operation.text,
             receiver = arguments.textOf(assignment.leftExpression),
-            arguments = listOf(ScriptArgument(null, literalValue(value), arguments.textOf(value))),
+            arguments = listOf(arguments.argument(null, value)),
             body = emptyList(),
             assignments = emptyMap(),
             range = rangeOf(assignment),
@@ -97,7 +166,7 @@ internal class GroovyStatements(private val source: SourceText) {
             .takeIf { variable.name !in ignoredNames }
     }
 
-    private fun callOf(call: MethodCallExpression): ScriptCall? {
+    fun callOf(call: MethodCallExpression): ScriptCall? {
         val chain = generateSequence(call) { current ->
             (current.objectExpression as? MethodCallExpression)?.takeIf { current.methodAsString in pluginModifiers }
         }.toList()
@@ -122,6 +191,8 @@ internal class GroovyStatements(private val source: SourceText) {
             body = bodies.flatMap { it.calls },
             assignments = bodies.fold(emptyMap()) { all, body -> all + body.assignments },
             range = range,
+            assignedValues = bodies.fold(emptyMap()) { all, body -> all + body.assignedValues },
+            hasLambda = bodies.isNotEmpty(),
         )
     }
 

@@ -1,11 +1,14 @@
 package io.github.krosstack.kscope.analyzer.gradle.statics.dependency
 
+import io.github.krosstack.kscope.analyzer.gradle.script.ParsedExpressions
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class FileNotationsTest {
-    private fun parsed(text: String) = FileNotations.parse(text)?.map { Triple(it.path, it.fromRoot, it.tree) }
+    private fun parsed(text: String) = FileNotations.parse(
+        ParsedExpressions.of(text).structure,
+    )?.map { Triple(it.path, it.fromRoot, it.tree) }
 
     @Test
     fun `files names each literal relative to the project or to the root`() {
@@ -22,10 +25,14 @@ class FileNotationsTest {
         assertEquals(expected, parsed("""fileTree("libs")"""))
         assertEquals(expected, parsed("""fileTree(mapOf("include" to listOf("*.jar"), "dir" to "libs"))"""))
         assertEquals(expected, parsed("""fileTree(dir: 'libs', include: ['*.jar'])"""))
+        assertEquals(expected, parsed("""fileTree([dir: 'libs', include: ['*.jar']])"""))
+        assertEquals(expected, parsed("""fileTree([dir: 'libs', include: '*.jar'])"""))
         assertEquals(expected, parsed("""fileTree("libs") { include("*.jar") }"""))
     }
 
-    private fun filtersOf(text: String) = FileNotations.parse(text)?.single()?.let { it.include to it.exclude }
+    private fun filtersOf(text: String) = FileNotations.parse(
+        ParsedExpressions.of(text).structure,
+    )?.single()?.let { it.include to it.exclude }
 
     @Test
     fun `file tree keeps the include and exclude patterns of every form`() {
@@ -58,6 +65,20 @@ class FileNotationsTest {
         assertEquals(emptyList(), parsed("""fileTree("libs") { include("${'$'}{name}.jar") }"""))
         assertEquals(emptyList(), parsed("""fileTree("libs") { exclude { it.name.startsWith("x") } }"""))
         assertEquals(emptyList(), parsed("""fileTree(dir: libsDir, include: ['*.jar'])"""))
+    }
+
+    @Test
+    fun `files whose arguments are not only string literals is left unread`() {
+        assertEquals(emptyList(), parsed("""files(rootProject.file("libs/shared.jar"))"""))
+        assertEquals(emptyList(), parsed("""files("libs/" + jarName)"""))
+        assertEquals(emptyList(), parsed("""files("libs/a.jar", file("b.jar"))"""))
+    }
+
+    @Test
+    fun `file tree whose pattern continues after its literal is left unread`() {
+        assertEquals(emptyList(), parsed("""fileTree(dir: 'libs', include: '*.jar' + suffix)"""))
+        assertEquals(emptyList(), parsed("""fileTree(dir: 'libs', exclude: ['*.jar'] + others)"""))
+        assertEquals(emptyList(), parsed("""fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar") + more))"""))
     }
 
     @Test

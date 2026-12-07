@@ -16,7 +16,7 @@ import kotlin.test.assertEquals
 
 class LegacySourceSetFingerprintTest {
     @Test
-    fun `a producer without a digester keeps every legacy fingerprint and invalidates dependents`() =
+    fun `a producer without a digester fingerprints dependency information and invalidates dependents`() {
         apiWorkspace().use { workspace ->
             val producer = RecordingProducer("test.legacy", granularity = OwnershipKind.SOURCE_SET)
             workspace.engine(apiRegistry(producer)).use { engine ->
@@ -33,6 +33,7 @@ class LegacySourceSetFingerprintTest {
                 assertLegacyFingerprints(engine, producer)
             }
         }
+    }
 
     private fun assertLegacyFingerprints(engine: ScanEngine, producer: RecordingProducer) {
         val model = BuildModelCodec.fromFacts(engine.store.batches().flatMap { it.facts })
@@ -48,6 +49,7 @@ class LegacySourceSetFingerprintTest {
                 .add(producer.descriptor.producer.version)
                 .add(sourceSet.id.value)
                 .addAll(scope.map { it.value })
+                .apply { if (index.hasDependencyEdges) add("dependency-information") }
                 .addAll(index.moduleDependenciesOf(scope).flatMap { it.fingerprintParts })
                 .addAll(
                     scope.flatMap { module ->

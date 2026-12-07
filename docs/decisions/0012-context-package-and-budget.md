@@ -55,6 +55,10 @@ What the code does:
 
   Source ranges are exclusive UTF-16 ranges taken against the indexed content hash, so a file that changed since
   the scan is omitted as stale and not quoted wrongly.
+  All source reads, including estimates and both budget policies, use `WorkspaceFiles.readPrefix` with a bound of
+  2 MiB plus one overflow byte. A source exceeding 2 MiB is omitted as `OVERSIZED`, even when its indexed size was
+  smaller. I/O failures are `UNREADABLE`; partial content is never quoted or decoded. Exactly 2 MiB is allowed,
+  subject to the same hash and UTF-8 checks as smaller sources.
 - **Markdown.** The Markdown starts with `Task: <task>`, then one fenced block per fragment. The fence is at least
   three backticks and longer than any run of backticks in the text; its first line is the path, the line range and
   the rendering in brackets. A final line reports how many unresolved relationships there are, when there are any.
@@ -74,7 +78,10 @@ What the code does:
     for a generated summary and 1.0 for a declaration, entry or whole file.
   - It accepts the proposal with the highest gain per added token among those that fit and do not lose value,
     and stops when none is left.
-  - Fragments of one file are merged and a whole-file fragment absorbs the others.
+  - Fragments of one file are merged and a whole-file fragment absorbs the others. Each merge retains the
+    strongest role (`EDIT`, `BOUNDARY`, `TEST`, then `READ`) and all evidence note lines, deduplicated and sorted.
+    Covered signatures and outlines contribute their metadata to the source fragments that cover them;
+    generated summaries remain separate. These metadata rules apply at every budget, including legacy budgets.
 - **Compact policy, below 8,000 tokens.** The compiler packs raw source only, in rank order: whole files and
   declarations, with no signature, outline, generated summary, test signature or map.
   - A fragment that does not fit is skipped and later ones are still tried.
@@ -111,8 +118,8 @@ in the complete rendered Markdown ([Reading the numbers](../benchmarks/README.md
   six cells, and one test cell (kotlinconf-app at 4,000 tokens) fails on precision. Recall is not monotonic in the
   budget, because greedy whole-file packing can spend a larger budget on one large file.
 - **Why large budgets keep the offer and upgrade selection.** At 16,000 tokens the pooled test recall is 0.6758
-  against 0.3752 and 0.4043 for the baselines, though precision is 0.0362 against 0.0431 and 0.0452. Packages at 8,000
-  tokens and above are byte-identical to the ones before the compact policy, which a test pins over 48 packages.
+  against 0.3752 and 0.4043 for the baselines, though precision is 0.0362 against 0.0431 and 0.0452. At that
+  measurement, packages at 8,000 tokens and above were byte-identical to those before the compact policy.
 - **What still fails.** Token precision at 8,000 and 16,000 tokens in every real-repository group, and, on the fixture,
   8,000 tokens on both statement sets (original 0.6723 / 0.1121 against 0.5561 / 0.1346 for stop-word BM25). The
   overall context verdict is Tier 1 FAIL on both benchmarks.
@@ -128,6 +135,15 @@ in the complete rendered Markdown ([Reading the numbers](../benchmarks/README.md
   Without a budget it renders every offer at its richest.
 - The package is deterministic for a given index, task, level, budget and estimator.
 - Anything left out is listed with its reason, and a package never claims more than it contains.
+- Correct merged metadata takes precedence over historical package bytes at all budgets. `LegacyBudgetIdentityTest`
+  still pins complete serialized packages for every level, both estimators, and six legacy budget choices. The
+  pins in `intelligence/context/src/test/resources/legacy-budget-digests.txt` were deliberately regenerated for
+  this correction; assertion failures print the complete replacement values. Subsequent unintended byte changes
+  must still fail the test. Historical bytes are not a compatibility promise, and benchmark numbers are measured
+  again for the next release.
+- Compact packing accumulates rejected fragments in a local mutable list. For `k` rejections this replaces
+  `k * (k - 1) / 2` copied prior elements with amortized linear append work. Fragment selection, order, omissions,
+  prefix filling and rendered bytes are unchanged; `CompactAccumulatorTest` compares them with the copying packer.
 
 ## Consequences
 

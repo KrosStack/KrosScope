@@ -4,6 +4,10 @@ What is not done and what comes next. Items within a group are in priority order
 date. Under the [benchmark policy](benchmark.md), a change to the ranking or to context compilation is developed on
 development data only, then frozen, and its test data is scored once.
 
+Optional semantic ranking runs by default when its components and vectors are available
+([ADR 0023](decisions/0023-semantic-search.md)). Use `--no-ml` or disable the components in `kscope.toml` to turn it off
+([semantic index](cli.md#semantic-index)).
+
 ## Next
 
 ### 1. Pack raw source at budgets of 8,000 tokens and above
@@ -53,8 +57,6 @@ symbols and tests, test each signal on them, and keep only those that help. It i
 
 ## Not planned for now
 
-- **Machine-learning layers** ([ML layering](architecture.md#ml-layering)). The deterministic signals have not yet shown
-  a gain over lexical-only retrieval, so a learned layer would sit on a ranking whose parts are not yet understood.
 - **Languages other than Kotlin and Java** ([support matrix](support-matrix.md#not-supported-or-not-analysed)).
 - **Claims about runtime behaviour.** KrosScope reports what sources and build files state and never runs them, so a
   link it cannot establish statically is reported as `unresolved` or `not-analysed`.

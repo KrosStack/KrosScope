@@ -36,8 +36,9 @@ through the engine, and "supported" comes to mean "the extension is recognised".
 ## Decision
 
 - The only extension mechanism is capability registration: `ArtifactDetector`, `BuildModelProvider`,
-  `FactProducer`, `SurfaceSynthesizer` and `BoundaryLinker`, with `SignalProvider`, `ContextRenderer` and
-  `TokenEstimator` added by the phases that need them.
+  `FactProducer`, `SurfaceSynthesizer` and `BoundaryLinker`.
+- Semantic inference uses the separate `EmbeddingProvider` contract and token counting uses `TokenEstimator`;
+  neither is registered in `CapabilityRegistry`. Context rendering uses the internal `FragmentRenderer`.
 - Capabilities are collected in an immutable `CapabilityRegistry`, ordered deterministically by id and
   assembled by the `service` module.
 - File names and extensions are inspected only inside `ArtifactDetector` implementations.

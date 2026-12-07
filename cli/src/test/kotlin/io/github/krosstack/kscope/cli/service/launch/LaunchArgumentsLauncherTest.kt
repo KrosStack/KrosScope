@@ -1,8 +1,8 @@
 package io.github.krosstack.kscope.cli.service.launch
 
-import io.github.krosstack.kscope.cli.service.entry.Installation
 import io.github.krosstack.kscope.cli.service.entry.LaunchFile
 import io.github.krosstack.kscope.cli.service.entry.inTemporaryDirectory
+import io.github.krosstack.kscope.cli.service.entry.result.Installation
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path

@@ -13,6 +13,7 @@ internal object SqlDelightReferences {
     const val TABLE_NAMESPACE = "sqldelight.table"
     const val READ = "read"
     const val WRITE = "write"
+    const val DATABASE_ATTRIBUTE = "sqldelight.database"
 }
 
 /**

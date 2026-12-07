@@ -50,10 +50,14 @@ internal object RegistryFileParser {
     }
 
     private fun repositoryOf(table: TomlTable): RegisteredRepository? {
-        val name = table.get(RegistryFileText.NAME) as? String
-        val path = table.get(RegistryFileText.PATH) as? String
+        val name = (table.get(RegistryFileText.NAME) as? String)?.takeIf(RepositoryNames::isValid)
+        val root = (table.get(RegistryFileText.PATH) as? String)?.let(::pathOf)
         val keys = table.keySet() == setOf(RegistryFileText.NAME, RegistryFileText.PATH)
-        return if (name == null || path == null || !keys) null else RegisteredRepository(name, Path.of(path))
+        return if (name == null || root == null || !keys) {
+            null
+        } else {
+            RegisteredRepository(name, root)
+        }
     }
 
     private fun pathOf(text: String): Path? = try {

@@ -11,12 +11,14 @@ internal val crc32 = ExternalSpec(
     method = "crc32",
     signature = "external fun crc32(data: ByteArray): Int",
     parameters = "ByteArray",
+    jvmParameters = "([B)",
 )
 
 internal val nativeVersion = crc32.copy(
     method = "nativeVersion",
     signature = "external fun nativeVersion(): String",
     parameters = "",
+    jvmParameters = "()",
 )
 
 internal fun shortName(method: String) = "Java_sample_tasktide_nativebridge_Checksum_$method"

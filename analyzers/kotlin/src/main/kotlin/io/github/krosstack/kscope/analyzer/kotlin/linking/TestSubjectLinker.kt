@@ -22,12 +22,6 @@ internal const val SUBJECT_BASIS = "tests.subject-basis"
 internal const val BASIS_NAME = "name"
 internal const val BASIS_REFERENCES = "references"
 
-/** How a subject was found, and what that says about the edge: its [certainty] and the class of [evidence]. */
-private class Subject(val symbol: Symbol, val basis: String, val certainty: Certainty, val evidence: EvidenceClass)
-
-/** What the linker works with while it looks for the subjects of the tests of one graph. */
-private class Context(val search: SubjectSearch, val references: TestReferences, val sourceSets: SourceSetModel)
-
 /**
  * Binds each test class to the class it tests. The class a test is named after is the subject (`FooTest` tests
  * `Foo`): probable by convention, and exact when the compiler also states that the test uses it. A test that no name
@@ -36,8 +30,11 @@ private class Context(val search: SubjectSearch, val references: TestReferences,
  * class of any module that it uses most.
  */
 internal class TestSubjectLinker : BoundaryLinker {
-    override val descriptor =
-        workspaceLinker("kscope.kotlin.test-subject-linker", AnalyzerCapability.RESOLVED_REFERENCES)
+    override val descriptor = workspaceLinker(
+        "kscope.kotlin.test-subject-linker",
+        AnalyzerCapability.RESOLVED_REFERENCES,
+        version = "0.1.4",
+    )
 
     override fun link(graph: GraphReader, sink: FactSink) {
         val structure = graph.structure()
@@ -55,17 +52,30 @@ internal class TestSubjectLinker : BoundaryLinker {
     private fun subjectOf(test: Symbol, context: Context): Subject? {
         val reached = context.references.reachedBy(test)
         val named = SubjectNames.of(test.name)?.let { context.search.find(test, it, reached) }
-        return if (named != null) byName(named, reached) else mostReferenced(test, reached, context.sourceSets)
+        return if (named != null) {
+            byName(named, reached, context.sourceSets)
+        } else {
+            mostReferenced(test, reached, context.sourceSets)
+        }
     }
 
-    private fun byName(subject: Symbol, reached: List<Reached>): Subject {
-        val key = subject.declarationKey()
-        val isConfirmed = reached.any { use -> use.chain.any { it.declarationKey() == key } }
+    private fun byName(subject: Symbol, reached: List<Reached>, sourceSets: SourceSetModel): Subject {
+        val isConfirmed = reached.any { use ->
+            use.certainty == Certainty.EXACT && use.chain.any { confirms(subject, it, sourceSets) }
+        }
         return if (isConfirmed) {
             Subject(subject, BASIS_NAME, Certainty.EXACT, EvidenceClass.COMPILER)
         } else {
             Subject(subject, BASIS_NAME, Certainty.PROBABLE, EvidenceClass.CONVENTION)
         }
+    }
+
+    private fun confirms(subject: Symbol, used: Symbol, sourceSets: SourceSetModel): Boolean {
+        val expected = subject.scope.sourceSet
+        val actual = used.scope.sourceSet
+        val isActual = SymbolFlag.EXPECT in subject.flags && SymbolFlag.ACTUAL in used.flags
+        val isRelated = expected != null && actual != null && sourceSets.isRelated(expected, actual)
+        return subject.id == used.id || (isActual && isRelated && subject.declarationKey() == used.declarationKey())
     }
 
     // A test is about the code of its own module: the classes and the top-level functions and properties of that module
@@ -102,4 +112,8 @@ internal class TestSubjectLinker : BoundaryLinker {
         scope = test.scope,
         attributes = mapOf(SUBJECT_BASIS to subject.basis),
     )
+
+    private class Subject(val symbol: Symbol, val basis: String, val certainty: Certainty, val evidence: EvidenceClass)
+
+    private class Context(val search: SubjectSearch, val references: TestReferences, val sourceSets: SourceSetModel)
 }

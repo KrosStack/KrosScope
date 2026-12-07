@@ -17,6 +17,16 @@ private fun packages(files: Map<String, String>) = WebWorkspace(files).produce()
 
 class PackageAndScriptSymbolsTest {
     @Test
+    fun `a byte order mark before the manifest does not move the location of the name`() {
+        val manifest = """{"name": "lib"}"""
+        val plain = packages(mapOf("package.json" to manifest)).single().nameLocation?.range
+        val marked = packages(mapOf("package.json" to "﻿$manifest")).single().nameLocation?.range
+
+        assertEquals(plain?.startColumn?.plus(1), marked?.startColumn)
+        assertEquals(plain?.endColumn?.plus(1), marked?.endColumn)
+    }
+
+    @Test
     fun `a package without a bundler has a version and no output`() {
         val symbol = packages(mapOf("package.json" to """{"name": "lib", "version": "2.0.1"}""")).single()
 

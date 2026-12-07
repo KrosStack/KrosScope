@@ -50,7 +50,8 @@
                 "startColumn": 1,
                 "endLine": 4,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "android",
@@ -65,7 +66,23 @@
                 "startColumn": 1,
                 "endLine": 8,
                 "endColumn": 2
-            }
+            },
+            "assignedValues": {
+                "namespace": {
+                    "value": {
+                        "name": null,
+                        "literal": "acme.flavored",
+                        "expression": "\"acme.flavored\""
+                    },
+                    "range": {
+                        "startLine": 7,
+                        "startColumn": 5,
+                        "endLine": 7,
+                        "endColumn": 32
+                    }
+                }
+            },
+            "hasLambda": true
         }
     ]
 }

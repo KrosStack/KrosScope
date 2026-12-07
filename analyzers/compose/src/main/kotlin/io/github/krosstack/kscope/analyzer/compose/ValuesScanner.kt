@@ -60,15 +60,16 @@ internal class ValuesScanner {
 
     fun scan(text: String): ScannedValues {
         val lines = LineIndex(text)
-        val reader = factory.createXMLStreamReader(StringReader(text))
         val collected = mutableListOf<ValuesElement>()
+        var reader: XMLStreamReader? = null
         val problem = try {
+            reader = factory.createXMLStreamReader(StringReader(text))
             Walk(text, lines, reader, collected).run()
             null
         } catch (failure: XMLStreamException) {
             "line ${failure.location?.lineNumber}: ${failure.message?.substringAfter("Message: ")?.trim()}"
         } finally {
-            reader.close()
+            reader?.close()
         }
         return ScannedValues(collected, problem)
     }

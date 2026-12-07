@@ -1,5 +1,6 @@
 package io.github.krosstack.kscope.semantic.store
 
+import io.github.krosstack.kscope.spi.containment.ContainedPaths
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.NoSuchFileException
@@ -55,8 +56,9 @@ public class GenerationStore internal constructor(
                     Files.isRegularFile(it)
             }
                 .forEach { Files.deleteIfExists(it) }
-            entries(directory.resolve("embeddings-leases")).forEach { Files.deleteIfExists(it) }
-            Files.deleteIfExists(directory.resolve("embeddings-leases"))
+            val leases = directory.resolve("embeddings-leases")
+            if (ContainedPaths.isLinkFree(directory, leases)) entries(leases).forEach { Files.deleteIfExists(it) }
+            Files.deleteIfExists(leases)
             Files.deleteIfExists(directory.resolve(GenerationManifest.NAME))
             Files.deleteIfExists(directory.resolve("${GenerationManifest.NAME}.tmp"))
         }

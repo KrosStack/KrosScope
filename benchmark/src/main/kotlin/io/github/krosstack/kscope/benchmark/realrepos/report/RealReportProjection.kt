@@ -2,7 +2,6 @@ package io.github.krosstack.kscope.benchmark.realrepos.report
 
 import io.github.krosstack.kscope.benchmark.context.ContextGoldSpec
 import io.github.krosstack.kscope.benchmark.context.ContextMethodResult
-import io.github.krosstack.kscope.benchmark.context.ContextScores
 import io.github.krosstack.kscope.benchmark.context.FullFileCoverageCosts
 import io.github.krosstack.kscope.benchmark.context.TaskContextResult
 import io.github.krosstack.kscope.benchmark.localization.LocalizationCorpusSummary
@@ -13,6 +12,7 @@ import io.github.krosstack.kscope.benchmark.realrepos.RealMeasurementShape
 import io.github.krosstack.kscope.benchmark.realrepos.RealMeasurementStatus
 import io.github.krosstack.kscope.benchmark.realrepos.RealRepositoryMeasurement
 import io.github.krosstack.kscope.benchmark.realrepos.RealTimings
+import io.github.krosstack.kscope.benchmark.realrepos.context.AbsentGoldShare
 import io.github.krosstack.kscope.model.context.ContextPackage
 import io.github.krosstack.kscope.model.context.TokenCount
 import io.github.krosstack.kscope.service.VerificationResult
@@ -62,8 +62,7 @@ internal object RealReportProjection {
     )
 
     private fun context(task: TaskContextResult): TaskContextResult {
-        val resolved = task.resolvedGoldFiles.size
-        val share = resolved.toDouble() / (resolved + task.excludedMissingFiles.size)
+        val share = AbsentGoldShare.share(task)
         return TaskContextResult(
             task.id,
             "",
@@ -71,23 +70,13 @@ internal object RealReportProjection {
             task.methods.mapValues { (_, result) ->
                 val old = result.context
                 val placeholder = ContextPackage("", old.level, old.budget, old.estimator, old.totalTokens, emptyList())
-                val scores = withFullGold(result.scores, share).copy(
+                val scores = AbsentGoldShare.scale(result.scores, share).copy(
                     coveredFiles = emptyList(),
                     fullyCoveredFiles = emptyList(),
                     coveredSymbols = emptyList(),
                 )
                 ContextMethodResult(scores, placeholder, FullFileCoverageCosts())
             },
-        )
-    }
-
-    private fun withFullGold(scores: ContextScores, share: Double): ContextScores = if (share == 1.0) {
-        scores
-    } else {
-        scores.copy(
-            goldContextRecall = scores.goldContextRecall * share,
-            fileRecall = scores.fileRecall * share,
-            fullFileRecall = scores.fullFileRecall * share,
         )
     }
 

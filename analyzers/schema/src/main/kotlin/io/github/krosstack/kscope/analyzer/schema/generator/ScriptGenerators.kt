@@ -25,14 +25,22 @@ internal class ScriptGenerators(
     private val facts: InputFacts,
     private val services: GeneratorServices,
 ) {
-    fun outcome(inputs: List<ScriptInput>): GeneratorOutcome =
-        inputs.map(::outcomeOf).fold(GeneratorOutcome.EMPTY, GeneratorOutcome::plus)
+    fun outcome(inputs: List<ScriptInput>): GeneratorOutcome {
+        val targets = inputs.map { it to services.resolver.targetsOf(it, script, module) }
+        val wireInputs = targets.filter { (input, _) -> input.kind == InputKind.WIRE_SOURCE_PATH }
+            .flatMap { it.second }.distinctBy { it.artifact.ref }
+        return targets.map { (input, files) -> outcomeOf(input, files, wireInputs) }
+            .fold(GeneratorOutcome.EMPTY, GeneratorOutcome::plus)
+    }
 
-    private fun outcomeOf(input: ScriptInput): GeneratorOutcome {
-        val targets = services.resolver.targetsOf(input, script, module)
+    private fun outcomeOf(
+        input: ScriptInput,
+        targets: List<SpecTarget>,
+        wireInputs: List<SpecTarget>,
+    ): GeneratorOutcome {
         val stubs = when (input.kind) {
             InputKind.OPENAPI_SPEC -> clientStubs(input, targets)
-            InputKind.WIRE_SOURCE_PATH -> wireStubs(targets)
+            InputKind.WIRE_SOURCE_PATH -> wireStubs(targets, wireInputs)
         }
         return GeneratorOutcome(facts.of(input, targets), emptyList()) + stubs
     }
@@ -64,7 +72,7 @@ internal class ScriptGenerators(
         }
     }
 
-    private fun wireStubs(targets: List<SpecTarget>): GeneratorOutcome {
+    private fun wireStubs(targets: List<SpecTarget>, inputs: List<SpecTarget>): GeneratorOutcome {
         val pending = targets.filterNot(::isInModule)
         val home = StubHome.of(module, services.request.model)
         return when {
@@ -76,7 +84,7 @@ internal class ScriptGenerators(
                     "it reads in",
             )
 
-            else -> pending.map { once(InputKind.WIRE_SOURCE_PATH, it) { services.wire.of(home, it) } }
+            else -> pending.map { once(InputKind.WIRE_SOURCE_PATH, it) { services.wire.of(home, it, inputs) } }
                 .fold(GeneratorOutcome.EMPTY, GeneratorOutcome::plus)
         }
     }

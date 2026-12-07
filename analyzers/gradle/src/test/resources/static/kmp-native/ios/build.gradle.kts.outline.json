@@ -31,7 +31,8 @@
                 "startColumn": 1,
                 "endLine": 3,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "kotlin",
@@ -136,7 +137,8 @@
                 "startColumn": 1,
                 "endLine": 13,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         }
     ]
 }

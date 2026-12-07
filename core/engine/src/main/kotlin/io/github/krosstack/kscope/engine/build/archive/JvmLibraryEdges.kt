@@ -61,6 +61,7 @@ internal object JvmLibraryEdges {
 
     private fun attributesOf(archive: DeclaredArchive): Map<String, String> = listOfNotNull(
         archive.edge.attributes["configuration"]?.let { "configuration" to it },
+        archive.edge.attributes["gradle.dependency.role"]?.let { "gradle.dependency.role" to it },
         "file" to archive.fileName,
     ).toMap()
 }

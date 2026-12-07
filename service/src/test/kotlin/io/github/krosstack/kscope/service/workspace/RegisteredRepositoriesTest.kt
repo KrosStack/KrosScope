@@ -3,9 +3,11 @@ package io.github.krosstack.kscope.service.workspace
 import io.github.krosstack.kscope.model.NodeRef
 import io.github.krosstack.kscope.model.RelationKind
 import io.github.krosstack.kscope.model.Resolution
+import io.github.krosstack.kscope.service.ArtifactKind
 import io.github.krosstack.kscope.service.KrosScope
 import io.github.krosstack.kscope.service.OpenOptions
 import io.github.krosstack.kscope.service.TestGit
+import io.github.krosstack.kscope.service.artifactKinds
 import io.github.krosstack.kscope.service.readWorkspaceFiles
 import io.github.krosstack.kscope.service.registry.RegistrationOutcome
 import io.github.krosstack.kscope.service.registry.RepositoryRegistration
@@ -89,6 +91,29 @@ class RegisteredRepositoriesTest {
 
                 service.scan()
                 assertEquals(listOf("App.kt"), service.graph().artifacts().map { it.ref.path.value })
+            }
+        } finally {
+            base.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `a binary file of a registered repository is listed as binary`() {
+        val base = Files.createTempDirectory("kscope-registered")
+        try {
+            val workspace = committed(base.resolve("workspace"), "App.kt", "class App")
+            val external = committed(base.resolve("external-kit"), "image.png", "PNG\u0000data")
+            val environment = mapOf(MachineDirectory.VARIABLE to base.resolve("home").toString())::get
+            val registration = RepositoryRegistration(
+                workspace,
+                RepositoryRegistry.ofThisMachine(property = { null }, environment = environment),
+            )
+            assertTrue(registration.add(external.toString(), name = "kit") is RegistrationOutcome.Registered)
+            KrosScope.open(workspace, OpenOptions(), environment).use { service ->
+                service.scan()
+
+                val image = service.graph().artifacts().map { it.ref }.single { it.path.value == "image.png" }
+                assertEquals(mapOf(image to ArtifactKind.BINARY), service.artifactKinds(listOf(image)))
             }
         } finally {
             base.toFile().deleteRecursively()

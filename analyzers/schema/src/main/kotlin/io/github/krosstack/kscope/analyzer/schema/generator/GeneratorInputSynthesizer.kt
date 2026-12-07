@@ -10,7 +10,7 @@ import io.github.krosstack.kscope.spi.FactSink
 import io.github.krosstack.kscope.spi.ProduceRequest
 import io.github.krosstack.kscope.spi.ProducerDescriptor
 import io.github.krosstack.kscope.spi.SurfaceSynthesizer
-import io.github.krosstack.kscope.spi.SyntheticSource
+import io.github.krosstack.kscope.spi.SynthesisResult
 
 /**
  * Links the Gradle modules of a workspace to the spec files that their code generators read, in whichever repository
@@ -22,16 +22,16 @@ import io.github.krosstack.kscope.spi.SyntheticSource
  */
 internal class GeneratorInputSynthesizer : SurfaceSynthesizer {
     override val descriptor = ProducerDescriptor(
-        producer = ProducerRef("kscope.schema.generator-inputs", "0.1.0"),
+        producer = ProducerRef("kscope.schema.generator-inputs", "0.1.4"),
         consumes = setOf(SchemaArtifactTypes.buildScript, SchemaArtifactTypes.proto, SchemaArtifactTypes.openApi),
         capabilities = setOf(AnalyzerCapability.DECLARATIONS),
         granularity = OwnershipKind.WORKSPACE,
     )
 
-    override fun synthesize(request: ProduceRequest, sink: FactSink): List<SyntheticSource> {
-        val unit = request.units.firstOrNull() ?: return emptyList()
+    override fun synthesize(request: ProduceRequest, sink: FactSink): SynthesisResult {
+        val unit = request.units.firstOrNull() ?: return SynthesisResult()
         val outcome = GeneratorInputs(request).outcome()
         sink.accept(FactBatch(descriptor.producer, unit.owner, Fingerprint(""), outcome.facts))
-        return outcome.sources
+        return SynthesisResult(mapOf(unit.owner to outcome.sources))
     }
 }

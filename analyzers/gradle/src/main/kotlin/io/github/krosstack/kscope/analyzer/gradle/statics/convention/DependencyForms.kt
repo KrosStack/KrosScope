@@ -3,6 +3,7 @@ package io.github.krosstack.kscope.analyzer.gradle.statics.convention
 import io.github.krosstack.kscope.analyzer.gradle.script.positional
 import io.github.krosstack.kscope.spi.worker.ScriptArgument
 import io.github.krosstack.kscope.spi.worker.ScriptCall
+import io.github.krosstack.kscope.spi.worker.ScriptExpression
 
 /** The declarations of a `dependencies { }` block that can be read, and what could not be. */
 internal class DependencyBlock(val declarations: List<ScriptCall>, val reasons: List<String>)
@@ -60,13 +61,51 @@ internal object DependencyForms {
         val notation = positional.getOrNull(if (isAdd) 1 else 0) ?: return null
         val configurationIsLiteral = !isAdd || positional.firstOrNull()?.literal != null
         val text = substituted(notation.expression, env)
-        return if (configurationIsLiteral && isReadable(text)) statement.withNotation(notation, text) else null
+        return if (configurationIsLiteral && isReadable(text)) statement.withNotation(notation, env) else null
     }
 
-    private fun ScriptCall.withNotation(original: ScriptArgument, text: String): ScriptCall {
-        if (text == original.expression.trim()) return this
-        val replaced = original.copy(literal = null, expression = text)
+    private fun ScriptCall.withNotation(original: ScriptArgument, env: Env): ScriptCall {
+        val replaced = substituteArgument(original, env)
         return copy(arguments = arguments.map { if (it === original) replaced else it })
+    }
+
+    private fun substituteArgument(argument: ScriptArgument, env: Env): ScriptArgument =
+        env.argumentOf(argument.expression.trim())?.copy(name = argument.name) ?: argument.copy(
+            expression = substituted(argument.expression, env),
+            structure = substituteStructure(argument.structure, env),
+        )
+
+    private fun substituteStructure(expression: ScriptExpression, env: Env): ScriptExpression = when (expression) {
+        is ScriptExpression.Access -> substituteAccess(expression, env)
+
+        is ScriptExpression.Call -> expression.copy(
+            call = expression.call.copy(
+                arguments = expression.call.arguments.map { substituteArgument(it, env) },
+            ),
+            receiver = expression.receiver?.let { substituteStructure(it, env) },
+        )
+
+        is ScriptExpression.Entry -> expression.copy(
+            key = substituteStructure(expression.key, env),
+            value = substituteStructure(expression.value, env),
+        )
+
+        is ScriptExpression.Mapping -> expression.copy(entries = expression.entries.map { substituteArgument(it, env) })
+
+        is ScriptExpression.Sequence -> expression.copy(values = expression.values.map { substituteStructure(it, env) })
+
+        is ScriptExpression.Template -> expression.copy(parts = expression.parts.map { substituteStructure(it, env) })
+
+        is ScriptExpression.Literal, ScriptExpression.Unknown -> expression
+    }
+
+    private fun substituteAccess(expression: ScriptExpression.Access, env: Env): ScriptExpression {
+        val receiver = expression.receiver
+        return if (receiver == null) {
+            env.argumentOf(expression.name)?.structure ?: expression
+        } else {
+            expression.copy(receiver = substituteStructure(receiver, env))
+        }
     }
 
     private fun substituted(expression: String, env: Env): String =

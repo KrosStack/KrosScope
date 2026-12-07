@@ -3,6 +3,7 @@ package io.github.krosstack.kscope.benchmark.agent.verification
 import io.github.krosstack.kscope.benchmark.agent.AgentTask
 import io.github.krosstack.kscope.benchmark.agent.VerificationRecord
 import io.github.krosstack.kscope.benchmark.agent.launch.ChildEnvironment
+import io.github.krosstack.kscope.benchmark.agent.launch.ProcessOutcome
 import io.github.krosstack.kscope.benchmark.agent.launch.ProcessRunner
 import io.github.krosstack.kscope.benchmark.agent.launch.ProcessSpec
 import io.github.krosstack.kscope.benchmark.agent.launch.isWindows
@@ -27,20 +28,27 @@ internal class GradleVerifier(
         val stderr = logDirectory.resolve("gradle.err")
         val spec = ProcessSpec(command(task, workspace), workspace.root, gradleEnvironment(), null, stderr)
         val outcome = runner.run(spec, log, limit ?: Duration.ofMinutes(task.spec.verify.timeoutMinutes.toLong()))
-        val text = try {
-            Files.readString(log)
-        } catch (_: IOException) {
-            ""
-        }
-        return VerificationAssessment.assess(
-            task.spec,
-            TestResults.read(workspace.root),
-            GradleLog(text, outcome.exitCode, outcome.timedOut, outcome.wallMs / MILLIS_PER_SECOND),
-        )
+        return assess(task, workspace.root, log, outcome)
     }
 
+    private fun assess(task: AgentTask, workspace: Path, log: Path, outcome: ProcessOutcome): VerificationRecord = try {
+        VerificationAssessment.assess(task.spec, TestResults.read(workspace), gradleLog(outcome, Files.readString(log)))
+    } catch (error: IOException) {
+        VerificationAssessment.assess(task.spec, emptyMap(), gradleLog(outcome, "", "COLLECT_OUTPUT: ${error.message}"))
+    } catch (error: SecurityException) {
+        VerificationAssessment.assess(task.spec, emptyMap(), gradleLog(outcome, "", "COLLECT_OUTPUT: ${error.message}"))
+    }
+
+    private fun gradleLog(outcome: ProcessOutcome, text: String, failure: String? = null): GradleLog = GradleLog(
+        text,
+        outcome.exitCode,
+        outcome.timedOut,
+        outcome.wallMs / MILLIS_PER_SECOND,
+        failureDetail = listOfNotNull(outcome.failureDetail, failure).takeIf { it.isNotEmpty() }?.joinToString("; "),
+    )
+
     private fun command(task: AgentTask, workspace: Workspace): List<String> {
-        val wrapper = workspace.root.resolve(if (isWindows()) "gradlew.bat" else "gradlew").toString()
+        val wrapper = workspace.root.toAbsolutePath().resolve(if (isWindows()) "gradlew.bat" else "gradlew").toString()
         return listOf(wrapper) + task.spec.verify.gradleTasks + GRADLE_OPTIONS
     }
 

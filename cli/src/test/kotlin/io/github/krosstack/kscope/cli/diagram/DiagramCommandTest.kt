@@ -6,7 +6,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class DiagramCommandTest {
@@ -16,9 +16,11 @@ class DiagramCommandTest {
             val result = runDiagram(root, "modules")
 
             assertEquals(0, result.statusCode, result.output)
-            assertTrue(result.stdout.contains("flowchart LR"), result.stdout)
+            assertTrue(result.stdout.contains("flowchart TB"), result.stdout)
             assertTrue(result.stdout.contains(":app") && result.stdout.contains(":lib"), result.stdout)
             assertEquals(result.stdout, runDiagram(root, "modules", "--format", "mermaid").stdout)
+            assertFalse("legend[" in result.stdout || "footer[" in result.stdout, result.stdout)
+            assertFalse("depends_on;" in result.stdout, result.stdout)
             assertTrue(result.stdout.endsWith("\n") && !result.stdout.endsWith("\n\n"), "one closing newline")
         }
     }
@@ -39,24 +41,25 @@ class DiagramCommandTest {
             val type = parseJson(runDiagram(root, "symbol", "Greeter", "--format", "json").stdout)
             val function = parseJson(runDiagram(root, "symbol", "salute", "--format", "json").stdout)
 
-            assertEquals("SYMBOL", type.getValue("kind").jsonPrimitive.content)
-            assertEquals("hello.Greeter", labelOf(selectedNode(type)))
-            assertEquals("SYMBOL", function.getValue("kind").jsonPrimitive.content)
-            assertTrue(labelOf(selectedNode(function)).contains("salute"), function.toString())
+            assertEquals("type", type.getValue("kind").jsonPrimitive.content)
+            assertEquals("Greeter", selectedBox(type).getValue("name").jsonPrimitive.content)
+            assertEquals("declaration", function.getValue("kind").jsonPrimitive.content)
+            assertEquals("salute", selectedBox(function).getValue("name").jsonPrimitive.content)
         }
     }
 
     @Test
-    fun `each kind prints in each format`() {
+    fun `modules and components print in each format`() {
         inDiagramWorkspace { root ->
-            listOf(listOf("modules"), listOf("components"), listOf("symbol", "Greeter")).forEach { kind ->
-                val mermaid = runDiagram(root, kind + listOf("--format", "mermaid"))
-                val dot = runDiagram(root, kind + listOf("--format", "dot"))
-                val json = runDiagram(root, kind + listOf("--format", "json"))
+            mapOf("modules" to "TB", "components" to "LR").forEach { (kind, direction) ->
+                val mermaid = runDiagram(root, listOf(kind) + listOf("--format", "mermaid"))
+                val dot = runDiagram(root, listOf(kind) + listOf("--format", "dot"))
+                val json = runDiagram(root, listOf(kind) + listOf("--format", "json"))
 
-                assertTrue(mermaid.stdout.contains("flowchart LR"), "$kind: ${mermaid.stdout}")
+                assertTrue(mermaid.stdout.contains("flowchart $direction"), "$kind: ${mermaid.stdout}")
                 assertTrue(dot.stdout.startsWith("digraph diagram {"), "$kind: ${dot.stdout}")
-                assertEquals(kind.first().uppercase(), parseJson(json.stdout).getValue("kind").jsonPrimitive.content)
+                assertTrue(dot.stdout.contains("rankdir=$direction;"), dot.stdout)
+                assertEquals(kind.uppercase(), parseJson(json.stdout).getValue("kind").jsonPrimitive.content)
                 listOf(mermaid, dot, json).forEach { assertEquals(0, it.statusCode, "$kind: ${it.output}") }
             }
         }
@@ -110,7 +113,7 @@ class DiagramCommandTest {
 
             assertEquals(0, fits.statusCode, fits.output)
             assertEquals(2, short.statusCode, short.output)
-            assertNotEquals(runDiagram(root, "modules").stdout, fits.stdout)
+            assertTrue(fits.stdout.length <= smallest, fits.stdout)
         }
     }
 }

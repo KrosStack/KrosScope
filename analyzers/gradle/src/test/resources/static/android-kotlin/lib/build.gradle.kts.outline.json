@@ -31,7 +31,8 @@
                 "startColumn": 1,
                 "endLine": 3,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "android",
@@ -47,7 +48,85 @@
                 "startColumn": 1,
                 "endLine": 8,
                 "endColumn": 2
-            }
+            },
+            "assignedValues": {
+                "namespace": {
+                    "value": {
+                        "name": null,
+                        "literal": "sample.lib",
+                        "expression": "\"sample.lib\""
+                    },
+                    "range": {
+                        "startLine": 6,
+                        "startColumn": 5,
+                        "endLine": 6,
+                        "endColumn": 29
+                    }
+                },
+                "compileSdk": {
+                    "value": {
+                        "name": null,
+                        "literal": null,
+                        "expression": "libs.versions.compile.sdk.get().toInt()",
+                        "structure": {
+                            "type": "call",
+                            "call": {
+                                "name": "toInt",
+                                "receiver": null,
+                                "arguments": [],
+                                "body": [],
+                                "assignments": {},
+                                "range": {
+                                    "startLine": 7,
+                                    "startColumn": 50,
+                                    "endLine": 7,
+                                    "endColumn": 57
+                                }
+                            },
+                            "receiver": {
+                                "type": "call",
+                                "call": {
+                                    "name": "get",
+                                    "receiver": null,
+                                    "arguments": [],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 7,
+                                        "startColumn": 44,
+                                        "endLine": 7,
+                                        "endColumn": 49
+                                    }
+                                },
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "sdk",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "compile",
+                                        "receiver": {
+                                            "type": "access",
+                                            "name": "versions",
+                                            "receiver": {
+                                                "type": "access",
+                                                "name": "libs",
+                                                "receiver": null
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "range": {
+                        "startLine": 7,
+                        "startColumn": 5,
+                        "endLine": 7,
+                        "endColumn": 57
+                    }
+                }
+            },
+            "hasLambda": true
         }
     ]
 }

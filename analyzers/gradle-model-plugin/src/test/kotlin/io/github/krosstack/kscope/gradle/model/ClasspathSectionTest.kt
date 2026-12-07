@@ -44,6 +44,22 @@ class ClasspathSectionTest {
     }
 
     @Test
+    fun `an android variant classpath with an unresolved artifact keeps the rest and records the failure`() {
+        val project = javaProject()
+        val jar = Files.createFile(directory.resolve("library.jar")).toFile()
+        project.configurations.create("debugCompileClasspath").isCanBeResolved = true
+        project.dependencies.add("debugCompileClasspath", project.files(jar))
+        project.dependencies.add("debugCompileClasspath", "org.example:missing:1.0")
+        val section = ClasspathSection(project, errors)
+        val debug = mapOf("name" to "debug", "sourceSets" to mapOf("main" to listOf("main")))
+        section.addAndroidVariants(listOf(debug), emptyList())
+
+        val entries = section.describe()["entries"] as List<*>
+        assertEquals(listOf("debug/main"), entries.map { (it as Map<*, *>)["name"] })
+        assertEquals(listOf("debug/main"), errors.asMap().getValue("classpaths").map { it.substringBefore(": ") })
+    }
+
+    @Test
     fun `a classpath that cannot be resolved is an error of the section and not a failure`() {
         val project = javaProject()
         project.dependencies.add("implementation", "org.example:missing:1.0")

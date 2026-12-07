@@ -47,7 +47,10 @@ internal class CorpusRepository(private val id: String, val root: Path = tempora
         try {
             val builder = TestGit.builder(root, arguments, environment).redirectOutput(output.toFile())
             val process = builder.start()
-            check(process.waitFor(30, TimeUnit.SECONDS)) { "Synthetic Git command timed out" }
+            if (!process.waitFor(30, TimeUnit.SECONDS)) {
+                process.destroyForcibly().waitFor()
+                error("Synthetic Git command timed out")
+            }
             check(process.exitValue() == 0) { Files.readString(output) }
             return Files.readString(output)
         } finally {

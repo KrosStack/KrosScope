@@ -48,10 +48,10 @@ internal class AidlWorkspace(contents: Map<String, String>, val model: BuildMode
         return AnalysisUnit(owner, listOf(artifact), sourceSet, module)
     }
 
-    private fun request(only: (Artifact) -> Boolean) = ProduceRequest(
+    private fun request(only: (Artifact) -> Boolean, readFrom: WorkspaceFiles = files) = ProduceRequest(
         units = artifacts.filter { it.type == AidlArtifactTypes.source }.filter(only).map(::unitOf),
         model = model,
-        files = files,
+        files = readFrom,
         syntheticSources = emptyList(),
         classpaths = emptyMap(),
         artifacts = artifacts,
@@ -63,10 +63,10 @@ internal class AidlWorkspace(contents: Map<String, String>, val model: BuildMode
         return batches
     }
 
-    fun synthesize(only: (Artifact) -> Boolean = { true }): Synthesis {
+    fun synthesize(readFrom: WorkspaceFiles = files, only: (Artifact) -> Boolean = { true }): Synthesis {
         val batches = mutableListOf<FactBatch>()
-        val sources = AidlSurfaceSynthesizer().synthesize(request(only)) { batches += it }
-        return Synthesis(batches, sources)
+        val sources = AidlSurfaceSynthesizer().synthesize(request(only, readFrom)) { batches += it }
+        return Synthesis(batches, sources.sourcesByOwner.values.flatten())
     }
 
     private fun sourceSetOf(path: String) =

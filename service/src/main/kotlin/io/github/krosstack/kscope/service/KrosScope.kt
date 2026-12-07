@@ -1,6 +1,7 @@
 package io.github.krosstack.kscope.service
 
 import io.github.krosstack.kscope.engine.ScanEngine
+import io.github.krosstack.kscope.engine.UpdateReport
 import io.github.krosstack.kscope.engine.WorkspaceConfig
 import io.github.krosstack.kscope.engine.indexLevel
 import io.github.krosstack.kscope.engine.scope.isIndexedWith
@@ -32,6 +33,8 @@ import io.github.krosstack.kscope.service.semantic.SemanticRuntime
 import io.github.krosstack.kscope.service.semantic.SemanticScanGuard
 import io.github.krosstack.kscope.service.semantic.SemanticWorkspace
 import io.github.krosstack.kscope.service.semantic.query.withSemanticRanking
+import io.github.krosstack.kscope.service.semantic.recovery.SemanticRecovery
+import io.github.krosstack.kscope.service.semantic.recovery.withSemanticNotice
 import io.github.krosstack.kscope.service.settings.FreshnessReading
 import io.github.krosstack.kscope.service.settings.IndexedScope
 import io.github.krosstack.kscope.service.settings.SettingsFile
@@ -68,6 +71,8 @@ public const val DEFAULT_FRESHNESS_LIMIT_MILLIS: Long = 300
  * [WorkspaceSettings.DEFAULTS]; when null, a scan and `info` read `kscope.toml` in the workspace root, and a query
  * reads nothing. [workerMemoryMib] sets the allowance for the optional worker processes of the whole machine, in
  * MiB; when null, it is the larger of 1 GiB and a quarter of the physical memory.
+ * [semanticRecovery] shares failure limits across a server's reopenings of the same workspace;
+ * null gives a new session.
  */
 public data class OpenOptions(
     public val trustBuild: Boolean = false,
@@ -79,6 +84,7 @@ public data class OpenOptions(
     public val semanticIndexing: SemanticIndexingMode = SemanticIndexingMode.OFF,
     public val workerMemoryMib: Long? = null,
     public val freshnessLimitMillis: Long = DEFAULT_FRESHNESS_LIMIT_MILLIS,
+    public val semanticRecovery: SemanticRecovery? = null,
 ) {
     init {
         require(workerMemoryMib == null || workerMemoryMib >= 1) { "workerMemoryMib must be 1 or more." }
@@ -111,7 +117,7 @@ public class KrosScope private constructor(
     internal val memory = IndexMemory(engine, progress, indexFile, indexLocation)
     internal val indexDirectory: Path = location.indexDirectory
     internal val freshnessLimitMillis: Long = options.freshnessLimitMillis
-    private val scanGuard = SemanticScanGuard(indexDirectory)
+    private val scanGuard = SemanticScanGuard(indexDirectory, engine::createIndexDirectory)
     internal val semantic = SemanticRuntime(
         indexDirectory,
         semanticComponents::open,
@@ -119,6 +125,7 @@ public class KrosScope private constructor(
         SemanticWorkspace(::isIndexed, memory::reader, { readWorkspaceFiles() }, { memory.revision }) {
             memory.refresh().also { if (it) tokenCounts?.reload() }
         },
+        options.semanticRecovery ?: SemanticRecovery(),
     )
 
     /**
@@ -129,24 +136,16 @@ public class KrosScope private constructor(
     public fun scan(rebuild: Boolean = false, verify: Boolean = false): ScanResult {
         val started = Instant.now()
         settings.prepareScan()
-        val run = levels.decide({ engine.indexLevel()?.let(ScanLevel::of) }, rebuild)
-        levels.fix(run.level)
-        val report = scanGuard.exclusively {
-            semantic.invalidate()
-            memory.forget()
-            if (rebuild) {
-                tokenCounts?.discard()
-                if (Files.isDirectory(indexDirectory)) GenerationStore(indexDirectory).rebuild()
-            }
-            (if (rebuild) engine.rebuild(verify) else engine.update(verify)).also {
-                memory.forget()
-                tokenCounts?.prune(engine.graph().artifacts().map { hashed -> hashed.contentHash }.toSet())
-            }
+        val (run, report) = scanGuard.exclusively {
+            val decided = levels.decide({ engine.indexLevel()?.let(ScanLevel::of) }, rebuild)
+            levels.fix(decided.level)
+            decided to runScan(rebuild, verify)
         }
         ScanTimeFile(indexDirectory).write(started, Instant.now(), dirtyPathsAtScan())
         if (semanticMode == SemanticIndexingMode.FOREGROUND) semantic.finish()
         val result = report.toScanResult(indexLocation, memory.levelMemory.level() ?: run.level)
-        return run.notice?.let(result::withNotice) ?: result
+        val withLevel = run.notice?.let(result::withNotice) ?: result
+        return withLevel.withSemanticNotice(semantic)
     }
 
     /**
@@ -341,3 +340,16 @@ private fun emptyInfo(indexLocation: String, settings: SettingsReport) = InfoRes
     searchIndexPopulated = false,
     settings = settings,
 )
+
+internal fun KrosScope.runScan(rebuild: Boolean, verify: Boolean): UpdateReport {
+    semantic.invalidate(reset = semanticMode != SemanticIndexingMode.OFF)
+    memory.forget()
+    if (rebuild) {
+        tokenCounts?.discard()
+        if (Files.isDirectory(indexDirectory)) GenerationStore(indexDirectory).rebuild()
+    }
+    return (if (rebuild) engine.rebuild(verify) else engine.update(verify)).also {
+        memory.forget()
+        tokenCounts?.prune(engine.graph().artifacts().map { hashed -> hashed.contentHash }.toSet())
+    }
+}

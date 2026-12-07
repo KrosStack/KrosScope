@@ -31,7 +31,20 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.plugins.wire"
+                            "expression": "libs.plugins.wire",
+                            "structure": {
+                                "type": "access",
+                                "name": "wire",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "plugins",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "libs",
+                                        "receiver": null
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -50,7 +63,8 @@
                 "startColumn": 1,
                 "endLine": 4,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "dependencies",
@@ -64,7 +78,20 @@
                         {
                             "name": null,
                             "literal": null,
-                            "expression": "libs.wire.runtime"
+                            "expression": "libs.wire.runtime",
+                            "structure": {
+                                "type": "access",
+                                "name": "runtime",
+                                "receiver": {
+                                    "type": "access",
+                                    "name": "wire",
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "libs",
+                                        "receiver": null
+                                    }
+                                }
+                            }
                         }
                     ],
                     "body": [],
@@ -83,7 +110,8 @@
                 "startColumn": 1,
                 "endLine": 8,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "wire",
@@ -101,7 +129,8 @@
                         "startColumn": 5,
                         "endLine": 11,
                         "endColumn": 14
-                    }
+                    },
+                    "hasLambda": true
                 }
             ],
             "assignments": {},
@@ -110,7 +139,8 @@
                 "startColumn": 1,
                 "endLine": 12,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         }
     ]
 }

@@ -1,10 +1,16 @@
 # Real-repository validation
 
 How `kscope` behaves on two public repositories it was not developed against, what was fixed because of it, and what
-is still wrong. Everything below was measured; nothing is extrapolated unless it says so.
+is still wrong. Everything below was measured; nothing is extrapolated unless it says so. The scans and the
+incremental runs were repeated on 5 December 2026 on release 0.2.0; [that section](#re-run-on-release-020) comes
+first, and the sections after it describe the validation of October 2026, with the figures of that time.
 
 ## Summary
 
+- **Re-run on release 0.2.0.** Both default scans, the incremental runs and a trusted scan of KotlinConf were run
+  again. No scan failed, all five `--verify` runs matched a clean rebuild, and a default scan took 21.0 s on Now in
+  Android and 17.9 s on KotlinConf. Without `--trust-build`, 55.5 percent (Now in Android) and 56.9 percent
+  (KotlinConf) of the compiler relationships are unresolved; the trusted scan lowers that to 12.3 percent.
 - **Scans complete.** Both default scans complete without a crash, a hang, a timeout or a protocol failure, before
   and after the changes described here. A rebuild of the 310 Kotlin files of Now in Android takes 20 to 29 seconds
   on the machine described below (one cold start took 60 seconds).
@@ -24,9 +30,10 @@ is still wrong. Everything below was measured; nothing is extrapolated unless it
     with namespace and target, 19 more project dependencies, 3 such unresolved imports.
   - What a plugin computes stays unread and is reported. The sections before that one describe the state before
     the change.
-- **Without `--trust-build`** the compiler has no library classpath: 58 to 61 percent of the stored relationships
-  are `unresolved` with the reason `no-classpath`.
-  - The trusted scan, tried on one repository, lowers that to 21 percent.
+- **Without `--trust-build`** the compiler has no library classpath: in October, 58 to 61 percent of the stored
+  relationships were `unresolved` with the reason `no-classpath`; in the re-run 55 to 57 percent of the compiler
+  relationships are unresolved.
+  - The trusted scan, tried on one repository, lowers that to 21 percent in October and 12 percent in the re-run.
   - It needs the JDK the build requires, three to four times the analysis time and about 3 GB for Gradle and the
     worker together.
 
@@ -35,15 +42,80 @@ is still wrong. Everything below was measured; nothing is extrapolated unless it
 | | |
 |---|---|
 | OS | Windows 11 Pro, build 26300 |
-| CPU, memory | 8 cores / 16 threads; 32 GB, shared with other builds (1 to 7 GB were free during the runs) |
+| CPU, memory | 8 cores / 16 threads; 32 GB. In October the machine was shared with other builds (1 to 7 GB were free during the runs); the re-run of 5 December 2026 ran one process at a time with the machine at most 6% busy before each step |
 | JDK running `kscope` | Oracle JDK 17.0.12 for the default scans; Amazon Corretto 21.0.11 for the trusted scans |
 | Worker | Kotlin Analysis API 2.4.10, default heap `-Xmx2g` |
-| `kscope` | 0.1.0-SNAPSHOT, commit `92a78ec` ("before") and the same commit with the changes of this validation ("after") |
-| Gradle (trusted scan only) | 9.6.1, the distribution the repository's wrapper declares |
+| `kscope` | 0.2.0 for the re-run of 5 December 2026. For the October sections, 0.1.0-SNAPSHOT, commit `92a78ec` ("before") and the same commit with the changes of this validation ("after") |
+| Gradle (trusted scan only) | 9.6.1, the distribution the repository's wrapper declares; the re-run downloaded it |
 
 "Before" and "after" builds were made from clean exports of the commit, so no unrelated work is in them. Wall times
 are those of a shared machine and vary by a factor of two between runs of the same build; the worker memory figures
 are the peak working set of the worker process, sampled every 250 ms.
+
+## Re-run on release 0.2.0
+
+The same commands on the same two clones (Now in Android 715 tracked files, KotlinConf 766), on 5 December 2026, with
+JDK 17.0.12 for the default scans and Amazon Corretto 21.0.11 for the trusted scan. During these runs the optional
+semantic component on the machine did not start, so each scan logged one `semantic.worker.failed` warning (the only
+warning) and ran without learned ranking. Why it did not start was not examined.
+
+| | Now in Android | KotlinConf |
+|---|---|---|
+| Wall time, default scan, `scan --rebuild` | 21.0 s | 17.9 s |
+| discovery / build-model, ms | 411 / 2,495 | 412 / 1,132 |
+| source sets + synthesis, ms | 185 | 184 |
+| API digests / production (worker), ms | 1,297 / 14,241 | 1,198 / 12,799 |
+| linking / search index, ms | 395 / 405 | 188 / 442 |
+| Units produced | 352 | 372 |
+| Artifacts | 715 | 766 |
+| Modules / source sets / targets / variants | 38 / 73 / 35 / 72 | 8 / 35 / 18 / 2 |
+| Compiler relationships | 19,060 | 19,110 |
+| exact | 7,970 (41.8%) | 8,182 (42.8%) |
+| probable / heuristic | 78 / 430 | 57 / 6 |
+| unresolved | 10,582 (55.5%) | 10,865 (56.9%) |
+| Unresolved imports / imports of the compiler | 2,553 / 3,586 | 2,639 / 3,821 |
+| Diagnostics: errors / warnings / infos | 0 / 1 / 41 | 0 / 1 / 13 |
+
+The unit counts are not comparable with the 70 and 26 of the October tables. Modules, source sets, targets and
+variants come from `kscope info`; for KotlinConf the default scan now reports 35 source sets and 18 targets where
+the October static model had 48 and 24, while the Gradle model of the trusted scan below reports 49 and 24. The
+comparison of the static model with the Gradle model was not repeated in the re-run. The relationship counts leave out
+the links from the Git history (3,156 and 2,470); including them, 45 and 48 percent of all stored relationships are
+unresolved.
+
+Incremental behaviour, as in the October section, with the same two kinds of edit (a comment line appended to a leaf
+file and to a widely used one). The wall time of a `--verify` run includes the clean rebuild that verifies the result.
+
+| | Units produced / skipped | Production, ms | Wall, s | Verification |
+|---|---|---|---|---|
+| NiA, unchanged | 0 / 352 | 23 | 2.1 | n/a |
+| NiA, `scan --verify` with no change | 0 / 352 | 25 | 21.8 | matches |
+| NiA, leaf file (`feature:search:impl`) | 26 / 326 | 5,690 | 28.2 | matches |
+| NiA, widely used file (`core:model`) | 114 / 238 | 2,773 | 25.3 | matches |
+| KotlinConf, unchanged | 0 / 372 | 11 | 1.9 | n/a |
+| KotlinConf, leaf file (`:app:webApp`) | 13 / 359 | 10 | 18.6 | matches |
+| KotlinConf, widely used file (`:core`) | 42 / 330 | 2,710 | 21.5 | matches |
+
+All five verifications matched. The scans that restore a file after the edit took 8.9 s and 6.1 s on Now in Android and
+2.1 s and 5.6 s on KotlinConf. A comment in a widely used file still re-produces more units than one in a leaf file
+(114 against 26 on Now in Android), and the October observation, that a change which does not alter any declaration
+re-produces the source sets that depend on it, was not re-examined.
+
+Trusted scan of KotlinConf, `--trust-build` on Corretto 21.0.11: 425.4 s, of which the build-model stage took
+111.5 s and production 17.8 s. The stage timings add up to 131 s; the rest of the 425 s includes the download of the Gradle 9.6.1
+distribution at the start, so the time is that of a first trusted scan on this machine and not of a repeat. 0 errors, 0 warnings.
+The index is exact, with 8 modules, 49 source sets, 24 targets and 2 variants.
+
+| Compiler relationships | Static (re-run) | Trusted (re-run) | Trusted (October) |
+|---|---|---|---|
+| Total | 19,110 | 10,343 | 10,479 |
+| exact | 8,182 (42.8%) | 9,055 (87.5%) | 8,153 (77.8%) |
+| probable / heuristic | 57 / 6 | 11 / 7 | 11 / not recorded |
+| unresolved | 10,865 (56.9%) | 1,270 (12.3%) | 2,188 (20.9%) |
+
+Not repeated in the re-run: the reading of the exact edges of six files (306 of 306 correct in October), the count of
+unresolved imports that name a workspace declaration, and the module-by-module spot checks. Their October figures below
+stand as they were.
 
 ## Repositories
 
@@ -405,7 +477,11 @@ Each has a regression test built from a minimal sample.
 ```
 ./gradlew :cli:installDist
 git clone --depth 1 https://github.com/android/nowinandroid
+git -C nowinandroid fetch --depth 1 origin a49ed253d75e61a2b6ab80a8da677b57437b08eb
+git -C nowinandroid checkout --detach a49ed253d75e61a2b6ab80a8da677b57437b08eb
 git clone --depth 1 https://github.com/JetBrains/kotlinconf-app
+git -C kotlinconf-app fetch --depth 1 origin 248474dd27e1f84dadf309618a4e0fa82d7e9bfb
+git -C kotlinconf-app checkout --detach 248474dd27e1f84dadf309618a4e0fa82d7e9bfb
 kscope --workspace nowinandroid scan --rebuild
 kscope --workspace nowinandroid --format json info
 kscope --workspace nowinandroid scan --verify

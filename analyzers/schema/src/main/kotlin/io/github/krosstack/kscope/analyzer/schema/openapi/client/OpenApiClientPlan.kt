@@ -21,7 +21,11 @@ internal class OpenApiClientPlan(
     fun files(): ClientFiles {
         val schemas = document.schemas.filter { it.properties.isNotEmpty() }
             .distinctBy { ClientNames.upperCamel(it.name) }
-        val types = ClientTypes(schemas.associate { it.name to ids.schemaId(it) }, packages.model)
+        val types = ClientTypes(
+            models = schemas.associate { it.name to ids.schemaId(it) },
+            modelPackage = packages.model,
+            nullableModels = schemas.filter { it.isNullable }.map { it.name }.toSet(),
+        )
         val apis = ApiClasses(document.operations, ids, types).classes()
         val models = ModelClasses(schemas, ids, types).classes()
         return ClientFiles(

@@ -1,0 +1,42 @@
+digraph flow {
+  graph [label="Flow of ForYouViewModel.updateTopicSelection: 7 boxes, 7 calls not drawn, 3 starters not drawn", labelloc=t];
+  rankdir=TB;
+  subgraph cluster_0 {
+    label=":app";
+    b0 [label="ForYouViewModel\nupdateTopicSelection", shape=hexagon, penwidth=3];
+    b4 [label="ForYouViewModel\nonSaved", shape=box, style=rounded];
+    b5 [label="ForYouScreen", shape=tab];
+  }
+  subgraph cluster_1 {
+    label="tasktide-api › :server";
+    b1 [label="Topics\nsetTopics", shape=box, peripheries=2];
+    b2 [label="RemoteTopics\nsetTopics", shape=box, style=rounded];
+  }
+  subgraph cluster_2 {
+    label=":data";
+    b3 [label="LocalTopics\nsetTopics\n+7 calls", shape=box, style=rounded];
+    b6 [label="TopicsDatabase\nwrite", shape=cylinder];
+    b6_outside [label="launch, put, close, flush +1", shape=note, style=dashed];
+    b6 -> b6_outside [arrowhead=none];
+  }
+  b5 -> b0;
+  b0 -> b1;
+  b1 -> b2 [label="implemented by", style=dotted];
+  b1 -> b3 [label="implemented by", style=dotted];
+  b0 -> b4 [label="passes on", style=dotted];
+  b3 -> b6;
+  // key: tabbed box = UI function
+  // key: hexagon = view model
+  // key: cylinder = database access
+  // key: box with double sides = interface
+  // key: rounded box = function
+  // key: solid arrow = calls
+  // key: dotted arrow = passes on, implemented by
+  // key: heavy border = selection
+  // key: dashed border = leaves the project
+  // key: plain line = outside names of this box
+  // 7 calls not drawn
+  // 2 tests that start it
+  // 3 starters not drawn
+  // Topics.setTopics: 1 implementation in test-support modules
+}

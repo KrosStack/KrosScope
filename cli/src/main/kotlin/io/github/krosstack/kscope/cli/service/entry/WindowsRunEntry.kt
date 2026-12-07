@@ -1,5 +1,6 @@
 package io.github.krosstack.kscope.cli.service.entry
 
+import io.github.krosstack.kscope.cli.service.entry.result.Installation
 import io.github.krosstack.kscope.cli.service.home.ServiceDirectory
 import io.github.krosstack.kscope.cli.service.launch.ServiceLaunch
 import java.nio.file.Path
@@ -24,20 +25,32 @@ internal class WindowsRunEntry(
     }
 
     override fun uninstall(): Removal {
-        val registry = registry()
-        return when {
-            registry != null && runner.run(query(registry)).succeeded -> unregister(registry)
-            file.exists() -> removed()
-            else -> Removal.NotInstalled
+        val registry = registry() ?: return Removal.Refused(NO_SYSTEM_ROOT)
+        val query = query(registry)
+        return when (val outcome = runner.run(query)) {
+            is CommandOutcome.Finished -> when {
+                outcome.succeeded -> unregister(registry)
+                outcome.exitCode == 1 && RegistryAbsence(runner).confirmed(registry, KEY) -> removeFiles()
+                else -> Removal.Refused(outcome.failureOf(query))
+            }
+
+            is CommandOutcome.Unfinished -> Removal.Refused(outcome.failureOf(query))
         }
     }
 
+    private fun removeFiles(): Removal = if (file.exists()) removed() else Removal.NotInstalled
+
     override fun state(): EntryState {
-        val outcome = registry()?.let { runner.run(query(it)) }
-        return if (outcome is CommandOutcome.Finished && outcome.succeeded) {
-            EntryState.Registered(RegistryValue.registeredCommand(outcome.output))
-        } else {
-            EntryState.NotRegistered
+        val registry = registry() ?: return EntryState.Unreadable(REGISTRY_UNAVAILABLE)
+        val query = query(registry)
+        return when (val outcome = runner.run(query)) {
+            is CommandOutcome.Finished -> when {
+                outcome.succeeded -> EntryState.Registered(RegistryValue.registeredCommand(outcome.output))
+                outcome.exitCode == 1 && RegistryAbsence(runner).confirmed(registry, KEY) -> EntryState.NotRegistered
+                else -> EntryState.Unreadable(outcome.failureOf(query))
+            }
+
+            is CommandOutcome.Unfinished -> EntryState.Unreadable(outcome.failureOf(query))
         }
     }
 
@@ -76,7 +89,7 @@ internal class WindowsRunEntry(
     private companion object {
         const val KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run"
         const val MAXIMUM_LENGTH = 260
-        const val NO_SYSTEM_ROOT = "The variable SystemRoot is not set, so reg.exe cannot be found. " +
-            "Nothing was registered."
+        const val REGISTRY_UNAVAILABLE = "The variable SystemRoot is not set, so reg.exe cannot be found."
+        const val NO_SYSTEM_ROOT = "$REGISTRY_UNAVAILABLE Nothing was registered."
     }
 }

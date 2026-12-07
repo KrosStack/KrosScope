@@ -39,7 +39,8 @@ internal class ModuleEdges(private val model: BuildModel, keep: (ModuleEdge) -> 
     private val platformOfTarget = model.targets.associate { it.id to it.platform }
     private val dependencyRelationships = model.dependencies.filter { it.kind == RelationKind.DEPENDS_ON }
     private val byFrom: Map<ModuleId, List<ModuleEdge>> =
-        dependencyRelationships.mapNotNull(::edgeOf).filter(keep).groupBy { it.from }
+        dependencyRelationships.filter { it.attributes["gradle.dependency.role"] != "processor" }
+            .mapNotNull(::edgeOf).filter(keep).groupBy { it.from }
 
     /** False for the structural build model, which knows no dependencies at all. */
     val hasInformation: Boolean = dependencyRelationships.isNotEmpty()

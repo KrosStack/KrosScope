@@ -30,6 +30,20 @@ class OutlineFixture : AutoCloseable {
         return parsed.associate { (path, file) -> path to outliner.outline(file) }
     }
 
+    /** The outlines of Kotlin sources given as text by file name, outlined together as one source set. */
+    fun ofSourceTexts(sources: Map<String, String>): Map<String, ScriptOutline> {
+        val parsed = sources.map { (name, text) -> name to parser.parse(name.substringAfterLast('/'), text) }
+        val outliner = SourceOutliner(parsed.map { it.second })
+        return parsed.associate { (name, file) -> name to outliner.outline(file) }
+    }
+
+    /** The outlines of Kotlin sources given as file names with their text, outlined together as one source set. */
+    fun ofSourceTexts(vararg sources: Pair<String, String>): Map<String, ScriptOutline> {
+        val parsed = sources.map { (name, text) -> name to parser.parse(name, text) }
+        val outliner = SourceOutliner(parsed.map { it.second })
+        return parsed.associate { (name, file) -> name to outliner.outline(file) }
+    }
+
     override fun close() = parser.close()
 }
 

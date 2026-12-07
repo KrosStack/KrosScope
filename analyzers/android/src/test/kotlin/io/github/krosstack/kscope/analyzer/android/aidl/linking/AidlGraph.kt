@@ -1,5 +1,6 @@
 package io.github.krosstack.kscope.analyzer.android.aidl.linking
 
+import io.github.krosstack.kscope.analyzer.android.aidl.AidlModel
 import io.github.krosstack.kscope.model.Artifact
 import io.github.krosstack.kscope.model.ArtifactRef
 import io.github.krosstack.kscope.model.Diagnostic
@@ -19,11 +20,19 @@ import io.github.krosstack.kscope.spi.graph.WorkspaceStructure
 
 /** A graph of facts that answers the queries of the AIDL linker. */
 internal class AidlGraph(facts: List<Fact>) : GraphReader {
+    private val model = AidlModel.standard()
+    private val debug = model.sourceSets.first().copy(id = AidlModel.sourceSetId(":svc", "debug"), name = "debug")
     private val symbolList = facts.filterIsInstance<Fact.OfSymbol>().map { it.value }.distinctBy { it.id }
     private val relationshipList = facts.filterIsInstance<Fact.OfRelationship>().map { it.value }
 
-    override fun structure() =
-        WorkspaceStructure(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
+    override fun structure() = WorkspaceStructure(
+        emptyList(),
+        model.buildRoots,
+        model.modules,
+        model.targets,
+        model.variants,
+        model.sourceSets + debug,
+    )
 
     override fun artifacts(): List<Artifact> = emptyList()
 

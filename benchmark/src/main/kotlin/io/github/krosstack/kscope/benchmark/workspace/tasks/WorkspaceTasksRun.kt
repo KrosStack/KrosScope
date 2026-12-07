@@ -33,7 +33,8 @@ internal class WorkspaceTasksRun(
             val repositories = WorkspacePreparer().prepare(fixture, root)
             WorkspaceOutputs.write(root, outputs)
             val scoring = KrosScope.open(root, measuredOpenOptions(scratch.resolve("index"))).use { scope ->
-                check(scope.scan().diagnostics.errors == 0) { "Scan of the workspace failed." }
+                val scan = scope.scan()
+                check(scan.diagnostics.errors == 0 && scan.failedUnits.isEmpty()) { "Scan of the workspace failed." }
                 measure(scope, root, tasks)
             }
             return WorkspaceTaskResults(tasks, scoring).build(repositories, budgets)

@@ -26,7 +26,7 @@ private const val NOTE_PREFIX = "openapi"
 /** Turns each OpenAPI document into the symbols of the document, its operations and its schemas. */
 internal class OpenApiProducer : FactProducer {
     override val descriptor = ProducerDescriptor(
-        producer = ProducerRef("kscope.schema.openapi", "0.1.0"),
+        producer = ProducerRef("kscope.schema.openapi", "0.1.1"),
         consumes = setOf(SchemaArtifactTypes.openApi),
         capabilities = setOf(AnalyzerCapability.DECLARATIONS),
         granularity = OwnershipKind.ARTIFACT,

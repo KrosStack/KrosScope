@@ -14,18 +14,17 @@ import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-/** The state of a classpath entry decides whether a source set is analysed again, not only where the entry lies. */
+private fun jar(libs: Path): Path = libs.resolve("vendor.jar").also { Files.writeString(it, "one") }
+
+private fun classes(libs: Path): Path {
+    val directory = Files.createDirectories(libs.resolve("classes"))
+    Files.writeString(Files.createDirectories(directory.resolve("vendor")).resolve("Base.class"), "one")
+    return directory
+}
+
 class ClasspathContentTest {
     private val trusted = FakeTrustedProvider()
     private val bySourceSet = RecordingProducer("by-source-set", granularity = OwnershipKind.SOURCE_SET)
-
-    private fun jar(libs: Path): Path = libs.resolve("vendor.jar").also { Files.writeString(it, "one") }
-
-    private fun classes(libs: Path): Path {
-        val directory = Files.createDirectories(libs.resolve("classes"))
-        Files.writeString(Files.createDirectories(directory.resolve("vendor")).resolve("Base.class"), "one")
-        return directory
-    }
 
     private fun withClasspathEntry(prepare: (Path) -> Path, block: (ScanEngine, Path) -> Unit) {
         TestWorkspace("gradle-multi").use { workspace ->
@@ -47,6 +46,24 @@ class ClasspathContentTest {
         val modified = Files.getLastModifiedTime(file)
         Files.writeString(file, text)
         Files.setLastModifiedTime(file, FileTime.from(modified.toInstant().plus(laterBy)))
+    }
+
+    @Test
+    fun `same size replacement with restored time redoes jar analysis`() {
+        withClasspathEntry(::jar) { engine, jar ->
+            rewrite(jar, "two")
+            engine.update()
+            assertTrue(bySourceSet.calls.isNotEmpty())
+        }
+    }
+
+    @Test
+    fun `same size replacement with restored time redoes class directory analysis`() {
+        withClasspathEntry(::classes) { engine, directory ->
+            rewrite(directory.resolve("vendor/Base.class"), "two")
+            engine.update()
+            assertTrue(bySourceSet.calls.isNotEmpty())
+        }
     }
 
     @Test

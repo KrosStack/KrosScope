@@ -56,7 +56,8 @@ internal class ScanCommand(name: String = "scan", compatibilityAlias: Boolean = 
     ).flag()
     private val verify by option(
         "--verify",
-        help = "After the scan, build a second index from scratch and compare the two; a difference exits with 3.",
+        help = "After the scan, build a second index from scratch and compare the two; a difference exits with 3, " +
+            "or 4 if the index holds failed units.",
     ).flag()
     private val level by option(
         "--level",
@@ -94,6 +95,7 @@ internal class ScanCommand(name: String = "scan", compatibilityAlias: Boolean = 
             render(result.copy(indexLocation = ClientPaths.indexLocation(options.workspace)), options),
             options.format,
         )
+        if (result.failedUnits.isNotEmpty()) throw ProgramResult(ExitCodes.INDEX_INCOMPLETE)
         if (result.verification?.matches == false) throw ProgramResult(ExitCodes.VERIFICATION_MISMATCH)
     }
 
@@ -135,7 +137,8 @@ internal class ScanCommand(name: String = "scan", compatibilityAlias: Boolean = 
         const val SCAN_HELP = "Builds the index of the workspace, or brings it up to date.\n\n" +
             "The first scan reads every file; later scans redo only what changed, so they are quick. Run it " +
             "before any other command and again after the code changes. The index is kept in .kscope inside " +
-            "the workspace. A scan runs the project's own build code only with `--level exact` or " +
+            "the workspace. Failed units leave the index incomplete and exit with 4; the next scan retries them. " +
+            "A scan runs the project's own build code only with `--level exact` or " +
             "`--trust-build`, or in a workspace you trusted with `kscope trust`."
         const val SCAN_EXAMPLES = "Examples:\n" +
             "  kscope scan\n" +

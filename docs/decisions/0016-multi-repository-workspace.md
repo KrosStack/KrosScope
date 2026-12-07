@@ -78,6 +78,8 @@ What the code already provides:
   and the Tooling API mapper does the same for resolved dependencies.
 - The static reader translates convention plugin classes into script calls (`ClassPluginTranslator`), and marks what a
   convention contributes as heuristic.
+  [Helper selection](../build-helper-selection.md) follows parsed imports, source inheritance, visibility and
+  receiver availability; unknown helper targets and entry points produce diagnostics instead of unrelated bodies.
 - The Kotlin planner wires the source sets of every module that a `DEPENDS_ON` edge resolves to into the analysis of
   the dependent module (`ModuleEdges`). The engine puts the API digests of that dependency scope into the
   fingerprint of a source set ([ADR 0014](0014-api-digests.md)).
@@ -244,8 +246,7 @@ unresolved is answered by name, as above.
   so a program can build workspace paths. Its schema is extended with the optional field. In a workspace of one
   repository the field is absent and the JSON does not change.
 - **`info` text.** In a workspace of several repositories, a `Repositories` section lists each repository with its
-  directory, its short id and its number of modules, then the number of dependencies linked by coordinates and how
-  many of them do not match versions. A workspace of one repository prints no such section.
+  directory, its short id and its number of modules. A workspace of one repository prints no such section.
 - **The new diagnostics** appear where diagnostics appear today: in the report of `scan` and in the count of `info`.
 - **MCP.** No tool and no argument is added. The text of the tools carries workspace paths, and `info` lists the
   repositories. `kscope service add` takes a workspace root of several repositories like any other.

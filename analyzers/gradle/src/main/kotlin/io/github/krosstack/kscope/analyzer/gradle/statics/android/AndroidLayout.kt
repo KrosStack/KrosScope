@@ -9,11 +9,13 @@ import io.github.krosstack.kscope.model.Platform
 
 private const val DEBUG = "debug"
 private val testPrefixes = listOf("test", "androidTest", "testFixtures")
+private val debugOnlyPrefixes = setOf("androidTest")
 
 /**
  * The layout of an Android application or library: the single Android target, the variants, and the source sets of
- * the Android Gradle plugin. `main` always exists and the others exist when they have a directory. The test source
- * sets belong to the variants of the debug build type, which the tests are built against.
+ * the Android Gradle plugin. `main` always exists and the others exist when they have a directory. The unit test
+ * and test fixtures source sets belong to every variant, the instrumented test ones to the variants of the debug build
+ * type, which those tests are built against.
  */
 internal class AndroidLayout(private val directoryExists: (String) -> Boolean) {
     fun plan(config: AndroidConfig): Layout {
@@ -36,7 +38,7 @@ internal class AndroidLayout(private val directoryExists: (String) -> Boolean) {
         variants: List<VariantDraft>,
         constituents: Map<VariantDraft, List<String>>,
     ): List<Pair<String, List<VariantDraft>>> {
-        val tested = if (prefix == "testFixtures") variants else variants.filter { it.buildType == DEBUG }
+        val tested = if (prefix in debugOnlyPrefixes) variants.filter { it.buildType == DEBUG } else variants
         return listOf(prefix to tested) + names.map { name ->
             prefix + name.upperFirst() to tested.filter { name in constituents.getValue(it) }
         }

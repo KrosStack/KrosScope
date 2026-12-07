@@ -2958,9 +2958,9 @@
         "module": ":ui:shared",
         "sourceSet": "commonMain",
         "fqName": "sample.tasktide.ui.shared.priorityLabel",
-        "kind": "composable",
+        "kind": "function",
         "file": "ui/shared/src/commonMain/kotlin/sample/tasktide/ui/shared/PriorityBadge.kt",
-        "line": 43,
+        "line": 49,
         "lines": [
           52
         ]
@@ -2981,9 +2981,9 @@
         "module": ":ui:shared",
         "sourceSet": "commonMain",
         "fqName": "sample.tasktide.ui.shared.priorityLabel",
-        "kind": "composable",
+        "kind": "function",
         "file": "ui/shared/src/commonMain/kotlin/sample/tasktide/ui/shared/PriorityBadge.kt",
-        "line": 43,
+        "line": 49,
         "lines": [
           50
         ]
@@ -3004,9 +3004,9 @@
         "module": ":ui:shared",
         "sourceSet": "commonMain",
         "fqName": "sample.tasktide.ui.shared.priorityLabel",
-        "kind": "composable",
+        "kind": "function",
         "file": "ui/shared/src/commonMain/kotlin/sample/tasktide/ui/shared/PriorityBadge.kt",
-        "line": 43,
+        "line": 49,
         "lines": [
           51
         ]
@@ -3027,9 +3027,9 @@
         "module": ":ui:shared",
         "sourceSet": "commonMain",
         "fqName": "sample.tasktide.ui.shared.priorityLabel",
-        "kind": "composable",
+        "kind": "function",
         "file": "ui/shared/src/commonMain/kotlin/sample/tasktide/ui/shared/PriorityBadge.kt",
-        "line": 43,
+        "line": 49,
         "lines": [
           53
         ]
@@ -4573,7 +4573,7 @@
         "fqName": "sample.tasktide.app.TaskTideApp.flags",
         "kind": "property",
         "file": "app/src/main/kotlin/sample/tasktide/app/TaskTideApp.kt",
-        "line": 6
+        "line": 20
       },
       "to": {
         "module": ":app",
@@ -4627,7 +4627,7 @@
         "fqName": "sample.tasktide.app.TaskTideApp.flags",
         "kind": "property",
         "file": "app/src/main/kotlin/sample/tasktide/app/TaskTideApp.kt",
-        "line": 6
+        "line": 20
       },
       "to": {
         "module": ":app",

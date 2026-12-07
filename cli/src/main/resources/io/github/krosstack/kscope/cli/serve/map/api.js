@@ -1,26 +1,67 @@
-async function getJson(address) {
-  const response = await fetch(address, { cache: "no-store" });
-  const body = await response.json().catch(() => ({ error: "The server gave an answer that could not be read." }));
-  if (!response.ok) throw new Error(body.error ?? `The server answered ${response.status}.`);
-  body.mapVersion = response.headers.get("X-Map-Version");
-  return body;
+import { queryString } from "./address.js";
+
+const TIMEOUT_MILLIS = 65000;
+
+class RequestFailure extends Error {
+  constructor(message, status, version) {
+    super(message);
+    this.status = status;
+    this.version = version;
+  }
 }
 
-// The server leaves out empty lists, so each answer gets them back here and the rest of the page can rely on them.
-const withLists = (names) => (body) => ({ ...Object.fromEntries(names.map((name) => [name, []])), ...body });
+export class SnapshotChanged extends Error {}
 
-export const fetchMap = () => getJson("api/map");
+async function getJson(route, params) {
+  const query = queryString(params);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), TIMEOUT_MILLIS);
+  try {
+    const response = await fetch(`api/${route}?${query}`, {
+      cache: "no-store", signal: controller.signal,
+    });
+    const version = response.headers.get("X-Map-Version");
+    const text = await response.text();
+    let body;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      throw new RequestFailure(response.ok ? "The server gave an answer that could not be read." : text,
+        response.status, version);
+    }
+    if (!response.ok) throw new RequestFailure(body.error ?? response.statusText, response.status, version);
+    return { body, version };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
-export const fetchNode = (id) =>
-  getJson(`api/node?id=${encodeURIComponent(id)}`).then(withLists(["symbols", "outgoing", "incoming", "open"]));
+// Each instance owns exactly one server snapshot, including in-flight requests.
+export class Snapshot {
+  constructor(tree, version) {
+    this.tree = tree;
+    this.version = version;
+    this.cache = new Map();
+  }
 
-export const fetchImpact = (node) => {
-  const query = node.sid ? `symbol=${encodeURIComponent(node.sid)}` : `id=${encodeURIComponent(node.id)}`;
-  return getJson(`api/impact?${query}`).then(withLists(["affected", "tests"]));
-};
+  static async read() {
+    const { body, version } = await getJson("tree", {});
+    return new Snapshot(body, version);
+  }
 
-export const fetchDiagram = (sid, depth) =>
-  getJson(`api/diagram?node=${encodeURIComponent(sid)}&depth=${encodeURIComponent(depth)}`);
-
-export const fetchTask = (text) =>
-  getJson(`api/task?text=${encodeURIComponent(text)}`).then(withLists(["files", "tests", "symbols", "modules", "terms"]));
+  request(route, params = {}) {
+    const key = `${route}?${queryString(params)}`;
+    if (!this.cache.has(key)) {
+      const pending = getJson(route, params).then(({ body, version }) => {
+        if (version !== this.version) throw new SnapshotChanged();
+        return body;
+      }).catch((failure) => {
+        this.cache.delete(key);
+        if (failure.version && failure.version !== this.version) throw new SnapshotChanged();
+        throw failure;
+      });
+      this.cache.set(key, pending);
+    }
+    return this.cache.get(key);
+  }
+}

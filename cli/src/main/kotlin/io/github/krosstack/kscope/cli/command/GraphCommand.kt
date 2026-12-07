@@ -19,7 +19,6 @@ import io.github.krosstack.kscope.cli.forward
 import io.github.krosstack.kscope.cli.guarded
 import io.github.krosstack.kscope.cli.help.FormatGuide
 import io.github.krosstack.kscope.cli.help.SharedOption
-import io.github.krosstack.kscope.cli.lookup.askedFrom
 import io.github.krosstack.kscope.cli.lookup.fromFolder
 import io.github.krosstack.kscope.cli.lookup.parentIndex
 import io.github.krosstack.kscope.cli.noteChoice
@@ -121,7 +120,7 @@ internal class GraphCommand : CliktCommand(name = "graph") {
                     service.indexLevel(),
                 )
             } else {
-                service.answerAbout(centre, options.askedFrom()) { id -> service.graphView(scope, id, depth, limit) }
+                service.answerAbout(centre, options) { id -> service.graphView(scope, id, depth, limit) }
             }
         }
 

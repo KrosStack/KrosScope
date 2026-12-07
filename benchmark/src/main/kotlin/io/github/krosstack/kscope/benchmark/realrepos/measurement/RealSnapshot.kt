@@ -1,5 +1,6 @@
 package io.github.krosstack.kscope.benchmark.realrepos.measurement
 
+import io.github.krosstack.kscope.benchmark.agent.launch.ExecutableLocator
 import io.github.krosstack.kscope.benchmark.git.RepositorySelection
 import io.github.krosstack.kscope.benchmark.realrepos.RealRepositorySpec
 import java.io.IOException
@@ -57,7 +58,8 @@ internal class RealSnapshot(
                 "-c", "core.autocrlf=false", "-c", "core.eol=lf",
                 "-c", "core.hooksPath=${storage.disabledHooks()}",
             ) + arguments
-            val builder = ProcessBuilder(command).directory(directory.toFile()).redirectErrorStream(true)
+            val builder = ProcessBuilder(ExecutableLocator.command(command)).directory(directory.toFile())
+                .redirectErrorStream(true)
                 .redirectOutput(output.toFile())
             RepositorySelection.applyTo(builder, environment)
             builder.environment()["GIT_TERMINAL_PROMPT"] = "0"

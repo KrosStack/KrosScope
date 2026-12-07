@@ -11,7 +11,6 @@ import io.github.krosstack.kscope.model.RelationKind
 private const val APPLICATION = "application"
 private const val ACTIVITY_ALIAS = "activity-alias"
 private const val PERMISSION = "permission"
-private const val BYTE_ORDER_MARK = '\uFEFF'
 private val componentTags = setOf("activity", ACTIVITY_ALIAS, "service", "receiver", "provider")
 
 /** Reads an `AndroidManifest.xml` into the elements that declare something and the references they make. */
@@ -19,7 +18,7 @@ internal class ManifestReader {
     private val xml = XmlReader()
 
     fun read(content: ByteArray): ParsedManifest {
-        val document = xml.parse(content.toString(Charsets.UTF_8).removePrefix("$BYTE_ORDER_MARK"))
+        val document = xml.parse(content.toString(Charsets.UTF_8))
         val root = document.root?.takeIf { it.name == "manifest" } ?: return ParsedManifest.failed(document.error)
         val elements = ElementReader(document)
         val applications = root.children.filter { it.name == APPLICATION }.flatMap(elements::application)

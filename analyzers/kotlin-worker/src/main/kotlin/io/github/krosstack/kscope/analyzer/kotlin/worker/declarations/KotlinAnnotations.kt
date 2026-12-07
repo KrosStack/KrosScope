@@ -1,5 +1,7 @@
 package io.github.krosstack.kscope.analyzer.kotlin.worker.declarations
 
+import io.github.krosstack.kscope.analyzer.kotlin.worker.declarations.annotations.AnnotationUse
+import io.github.krosstack.kscope.analyzer.kotlin.worker.declarations.annotations.ImportScope
 import io.github.krosstack.kscope.analyzer.kotlin.worker.syntax.literalValue
 import org.jetbrains.kotlin.psi.KtAnnotated
 import org.jetbrains.kotlin.psi.KtAnnotationEntry

@@ -19,7 +19,7 @@ internal class ResourceResolution(private val environment: (String) -> String?) 
             fromEnvironment = WorkerEnvironment.heapMebibytes(environment),
             variable = WorkerEnvironment.HEAP_VARIABLE,
             configured = values.workerHeapMib?.let { SettingValue(it, origin) },
-            default = SettingValue(WorkerEnvironment.DEFAULT_HEAP_MEBIBYTES, DEFAULT_ORIGIN),
+            default = SettingValue(null, DEFAULT_ORIGIN),
         ),
     )
 

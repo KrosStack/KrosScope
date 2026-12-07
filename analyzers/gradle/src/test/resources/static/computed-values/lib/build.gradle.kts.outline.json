@@ -1,0 +1,405 @@
+{
+    "calls": [
+        {
+            "name": "plugins",
+            "receiver": null,
+            "arguments": [],
+            "body": [
+                {
+                    "name": "id",
+                    "receiver": null,
+                    "arguments": [
+                        {
+                            "name": null,
+                            "literal": "com.android.library",
+                            "expression": "\"com.android.library\""
+                        }
+                    ],
+                    "body": [],
+                    "assignments": {},
+                    "range": {
+                        "startLine": 2,
+                        "startColumn": 5,
+                        "endLine": 2,
+                        "endColumn": 30
+                    }
+                },
+                {
+                    "name": "id",
+                    "receiver": null,
+                    "arguments": [
+                        {
+                            "name": null,
+                            "literal": "org.jetbrains.compose",
+                            "expression": "\"org.jetbrains.compose\""
+                        }
+                    ],
+                    "body": [],
+                    "assignments": {},
+                    "range": {
+                        "startLine": 3,
+                        "startColumn": 5,
+                        "endLine": 3,
+                        "endColumn": 32
+                    }
+                }
+            ],
+            "assignments": {},
+            "range": {
+                "startLine": 1,
+                "startColumn": 1,
+                "endLine": 4,
+                "endColumn": 2
+            },
+            "hasLambda": true
+        },
+        {
+            "name": "android",
+            "receiver": null,
+            "arguments": [],
+            "body": [],
+            "assignments": {
+                "compileSdk": "34"
+            },
+            "range": {
+                "startLine": 5,
+                "startColumn": 1,
+                "endLine": 7,
+                "endColumn": 2
+            },
+            "assignedValues": {
+                "compileSdk": {
+                    "value": {
+                        "name": null,
+                        "literal": "34",
+                        "expression": "34",
+                        "structure": {
+                            "type": "literal",
+                            "value": "34",
+                            "kind": "NUMBER"
+                        }
+                    },
+                    "range": {
+                        "startLine": 6,
+                        "startColumn": 5,
+                        "endLine": 6,
+                        "endColumn": 20
+                    }
+                }
+            },
+            "hasLambda": true
+        },
+        {
+            "name": "android",
+            "receiver": null,
+            "arguments": [],
+            "body": [],
+            "assignments": {
+                "compileSdk": "libs.versions.sdk.get(/* sdk */).toInt() + 1"
+            },
+            "range": {
+                "startLine": 8,
+                "startColumn": 1,
+                "endLine": 10,
+                "endColumn": 2
+            },
+            "assignedValues": {
+                "compileSdk": {
+                    "value": {
+                        "name": null,
+                        "literal": null,
+                        "expression": "libs.versions.sdk.get(/* sdk */).toInt() + 1"
+                    },
+                    "range": {
+                        "startLine": 9,
+                        "startColumn": 5,
+                        "endLine": 9,
+                        "endColumn": 62
+                    }
+                }
+            },
+            "hasLambda": true
+        },
+        {
+            "name": "dependencies",
+            "receiver": null,
+            "arguments": [],
+            "body": [
+                {
+                    "name": "implementation",
+                    "receiver": null,
+                    "arguments": [
+                        {
+                            "name": null,
+                            "literal": null,
+                            "expression": "fileTree(mapOf(\"dir\" to \"libs/\" + flavor, \"include\" to listOf(\"*.jar\")))",
+                            "structure": {
+                                "type": "call",
+                                "call": {
+                                    "name": "fileTree",
+                                    "receiver": null,
+                                    "arguments": [
+                                        {
+                                            "name": null,
+                                            "literal": null,
+                                            "expression": "mapOf(\"dir\" to \"libs/\" + flavor, \"include\" to listOf(\"*.jar\"))",
+                                            "structure": {
+                                                "type": "call",
+                                                "call": {
+                                                    "name": "mapOf",
+                                                    "receiver": null,
+                                                    "arguments": [
+                                                        {
+                                                            "name": null,
+                                                            "literal": null,
+                                                            "expression": "\"dir\" to \"libs/\" + flavor",
+                                                            "structure": {
+                                                                "type": "entry",
+                                                                "key": {
+                                                                    "type": "literal",
+                                                                    "value": "dir",
+                                                                    "kind": "STRING"
+                                                                },
+                                                                "value": {
+                                                                    "type": "unknown"
+                                                                }
+                                                            }
+                                                        },
+                                                        {
+                                                            "name": null,
+                                                            "literal": null,
+                                                            "expression": "\"include\" to listOf(\"*.jar\")",
+                                                            "structure": {
+                                                                "type": "entry",
+                                                                "key": {
+                                                                    "type": "literal",
+                                                                    "value": "include",
+                                                                    "kind": "STRING"
+                                                                },
+                                                                "value": {
+                                                                    "type": "call",
+                                                                    "call": {
+                                                                        "name": "listOf",
+                                                                        "receiver": null,
+                                                                        "arguments": [
+                                                                            {
+                                                                                "name": null,
+                                                                                "literal": "*.jar",
+                                                                                "expression": "\"*.jar\""
+                                                                            }
+                                                                        ],
+                                                                        "body": [],
+                                                                        "assignments": {},
+                                                                        "range": {
+                                                                            "startLine": 12,
+                                                                            "startColumn": 75,
+                                                                            "endLine": 12,
+                                                                            "endColumn": 90
+                                                                        }
+                                                                    },
+                                                                    "receiver": null
+                                                                }
+                                                            }
+                                                        }
+                                                    ],
+                                                    "body": [],
+                                                    "assignments": {},
+                                                    "range": {
+                                                        "startLine": 12,
+                                                        "startColumn": 29,
+                                                        "endLine": 12,
+                                                        "endColumn": 91
+                                                    }
+                                                },
+                                                "receiver": null
+                                            }
+                                        }
+                                    ],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 12,
+                                        "startColumn": 20,
+                                        "endLine": 12,
+                                        "endColumn": 92
+                                    }
+                                },
+                                "receiver": null
+                            }
+                        }
+                    ],
+                    "body": [],
+                    "assignments": {},
+                    "range": {
+                        "startLine": 12,
+                        "startColumn": 5,
+                        "endLine": 12,
+                        "endColumn": 93
+                    }
+                }
+            ],
+            "assignments": {},
+            "range": {
+                "startLine": 11,
+                "startColumn": 1,
+                "endLine": 13,
+                "endColumn": 2
+            },
+            "hasLambda": true
+        },
+        {
+            "name": "resources",
+            "receiver": "compose",
+            "arguments": [],
+            "body": [],
+            "assignments": {
+                "packageOfResClass": "\"old.resources\"",
+                "publicResClass": "true"
+            },
+            "range": {
+                "startLine": 14,
+                "startColumn": 1,
+                "endLine": 17,
+                "endColumn": 2
+            },
+            "assignedValues": {
+                "packageOfResClass": {
+                    "value": {
+                        "name": null,
+                        "literal": "old.resources",
+                        "expression": "\"old.resources\""
+                    },
+                    "range": {
+                        "startLine": 15,
+                        "startColumn": 5,
+                        "endLine": 15,
+                        "endColumn": 40
+                    }
+                },
+                "publicResClass": {
+                    "value": {
+                        "name": null,
+                        "literal": "true",
+                        "expression": "true",
+                        "structure": {
+                            "type": "literal",
+                            "value": "true",
+                            "kind": "BOOLEAN"
+                        }
+                    },
+                    "range": {
+                        "startLine": 16,
+                        "startColumn": 5,
+                        "endLine": 16,
+                        "endColumn": 26
+                    }
+                }
+            },
+            "hasLambda": true
+        },
+        {
+            "name": "resources",
+            "receiver": "compose",
+            "arguments": [],
+            "body": [],
+            "assignments": {
+                "packageOfResClass": "\"computed.\" + project.name",
+                "publicResClass": "providers.gradleProperty(\"resources.public\").get().toBoolean()"
+            },
+            "range": {
+                "startLine": 18,
+                "startColumn": 1,
+                "endLine": 21,
+                "endColumn": 2
+            },
+            "assignedValues": {
+                "packageOfResClass": {
+                    "value": {
+                        "name": null,
+                        "literal": null,
+                        "expression": "\"computed.\" + project.name"
+                    },
+                    "range": {
+                        "startLine": 19,
+                        "startColumn": 5,
+                        "endLine": 19,
+                        "endColumn": 51
+                    }
+                },
+                "publicResClass": {
+                    "value": {
+                        "name": null,
+                        "literal": null,
+                        "expression": "providers.gradleProperty(\"resources.public\").get().toBoolean()",
+                        "structure": {
+                            "type": "call",
+                            "call": {
+                                "name": "toBoolean",
+                                "receiver": null,
+                                "arguments": [],
+                                "body": [],
+                                "assignments": {},
+                                "range": {
+                                    "startLine": 20,
+                                    "startColumn": 73,
+                                    "endLine": 20,
+                                    "endColumn": 84
+                                }
+                            },
+                            "receiver": {
+                                "type": "call",
+                                "call": {
+                                    "name": "get",
+                                    "receiver": null,
+                                    "arguments": [],
+                                    "body": [],
+                                    "assignments": {},
+                                    "range": {
+                                        "startLine": 20,
+                                        "startColumn": 67,
+                                        "endLine": 20,
+                                        "endColumn": 72
+                                    }
+                                },
+                                "receiver": {
+                                    "type": "call",
+                                    "call": {
+                                        "name": "gradleProperty",
+                                        "receiver": null,
+                                        "arguments": [
+                                            {
+                                                "name": null,
+                                                "literal": "resources.public",
+                                                "expression": "\"resources.public\""
+                                            }
+                                        ],
+                                        "body": [],
+                                        "assignments": {},
+                                        "range": {
+                                            "startLine": 20,
+                                            "startColumn": 32,
+                                            "endLine": 20,
+                                            "endColumn": 66
+                                        }
+                                    },
+                                    "receiver": {
+                                        "type": "access",
+                                        "name": "providers",
+                                        "receiver": null
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "range": {
+                        "startLine": 20,
+                        "startColumn": 5,
+                        "endLine": 20,
+                        "endColumn": 84
+                    }
+                }
+            },
+            "hasLambda": true
+        }
+    ]
+}

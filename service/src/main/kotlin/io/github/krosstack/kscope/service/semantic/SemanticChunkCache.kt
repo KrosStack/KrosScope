@@ -43,20 +43,33 @@ internal class SemanticChunkCache(private val file: Path) {
         val contentHash: String,
         val symbols: String,
         val chunks: List<Entry>,
+        val generated: Boolean = false,
     ) {
         fun toChunks(): List<Chunk> = chunks.map { Chunk(it.key, ChunkKind.valueOf(it.kind), "", it.nodes, artifact) }
 
-        fun readable(): Boolean = chunks.all { entry -> ChunkKind.entries.any { it.name == entry.kind } }
+        fun readable(): Boolean = chunks.all { entry ->
+            ChunkKind.entries.any { it.name == entry.kind } && entry.key.matches(CHUNK_KEY)
+        }
 
         fun matches(artifact: Artifact, digest: String): Boolean =
-            this.artifact == artifact.ref && contentHash == artifact.contentHash.value && symbols == digest
+            this.artifact == artifact.ref && contentHash == artifact.contentHash.value && symbols == digest &&
+                generated == (artifact.generated != null)
 
         companion object {
-            fun of(artifact: ArtifactRef, contentHash: String, symbols: String, chunks: List<Chunk>) = ArtifactKeys(
+            private val CHUNK_KEY = Regex("[0-9a-f]{64}")
+
+            fun of(
+                artifact: ArtifactRef,
+                contentHash: String,
+                symbols: String,
+                chunks: List<Chunk>,
+                generated: Boolean = false,
+            ) = ArtifactKeys(
                 artifact,
                 contentHash,
                 symbols,
                 chunks.map { Entry(it.key, it.kind.name, it.nodes) },
+                generated,
             )
         }
     }
@@ -85,8 +98,7 @@ internal class SemanticChunkCache(private val file: Path) {
         val current = graph.artifacts().sortedBy { KscopeJson.encodeToString(it.ref) }.map { artifact ->
             val symbols = graph.symbols(SymbolQuery(artifact = artifact.ref, limit = Int.MAX_VALUE))
             cached[artifact.ref]?.takeIf { entry ->
-                entry.matches(artifact, symbolDigest(symbols)) && entry.readable() &&
-                    entry.chunks.all { it.key.matches(Regex("[0-9a-f]{64}")) }
+                entry.matches(artifact, symbolDigest(symbols)) && entry.readable()
             }
         }
         return current.takeIf { entries ->
@@ -109,6 +121,8 @@ internal class SemanticChunkCache(private val file: Path) {
         null
     } catch (_: SerializationException) {
         null
+    } catch (_: IllegalArgumentException) {
+        null
     }
 
     fun write(identity: ModelIdentity, artifacts: Collection<ArtifactKeys>) {
@@ -123,7 +137,7 @@ internal class SemanticChunkCache(private val file: Path) {
     }
 
     companion object {
-        private const val VERSION = 1
+        private const val VERSION = 2
 
         fun symbolDigest(symbols: List<Symbol>): String =
             digest(symbols.map { KscopeJson.encodeToString(it) }.sorted().joinToString("\n"))

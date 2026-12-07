@@ -56,16 +56,16 @@ internal fun stopService(metadata: ServeMetadata): Boolean {
         requireCompatible = false,
         answerTimeoutMillis = CONTROL_TIMEOUT_MILLIS,
     ) {}
-    if (answer != null) ProcessHandle.of(metadata.pid).ifPresent(::awaitExit)
-    return answer != null
+    return answer == 0 && ProcessHandle.of(metadata.pid).map(::awaitExit).orElse(true)
 }
 
-private fun awaitExit(handle: ProcessHandle) {
-    if (handle.pid() == ProcessHandle.current().pid()) return
-    try {
+private fun awaitExit(handle: ProcessHandle): Boolean {
+    if (handle.pid() == ProcessHandle.current().pid()) return true
+    return try {
         handle.onExit().get(EXIT_SECONDS, TimeUnit.SECONDS)
+        true
     } catch (_: TimeoutException) {
-        return
+        false
     }
 }
 

@@ -16,7 +16,7 @@ class SingleRepositoryDumpTest {
     }
 
     private val discoveryFingerprint = Regex(
-        """("id":"kscope\.discovery","version":"1"\},"owner":\{[^}]*\},"inputFingerprint":")[0-9a-f]+(")""",
+        """("id":"kscope\.discovery","version":"2"\},"owner":\{[^}]*\},"inputFingerprint":")[0-9a-f]+(")""",
     )
 
     private fun withoutDiscoveryFingerprint(dump: String) = dump.replace(discoveryFingerprint, "$1masked$2")
@@ -33,12 +33,14 @@ class SingleRepositoryDumpTest {
     }
 
     @Test
-    fun `a workspace of one repository dumps as before except for the empty directory of the repository`() =
+    fun `a workspace of one repository dumps as before except for the empty directory of the repository`() {
         assertDumpUnchanged("gradle-multi")
+    }
 
     @Test
-    fun `a plain directory without build files dumps as before except for the empty directory of the repository`() =
+    fun `a plain directory without build files dumps as before except for the empty directory of the repository`() {
         assertDumpUnchanged("plain")
+    }
 
     @Test
     fun `a workspace of one repository has no coordinate batch`() {

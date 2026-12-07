@@ -53,6 +53,23 @@ class RepositoryRegistryTest {
     }
 
     @Test
+    fun `a repository path the system cannot represent makes the file unreadable`() = withRegistry { registry, home ->
+        val app = Files.createDirectories(home.resolve("app"))
+        val text = """
+            [[workspace]]
+            path = "other"
+            repositories = [
+              { name = "kit", path = "bad\u0000path" },
+            ]
+        """.trimIndent() + "\n"
+        Files.writeString(home.resolve(RepositoryRegistry.FILE_NAME), text)
+
+        assertEquals(emptyList(), registry.registered(app))
+        assertNull(registry.change(app) { it to "changed" })
+        assertEquals(text, Files.readString(home.resolve(RepositoryRegistry.FILE_NAME)))
+    }
+
+    @Test
     fun `a workspace whose last repository goes is left out of the file`() = withRegistry { registry, home ->
         val app = Files.createDirectories(home.resolve("app"))
         registry.change(app) { listOf(RegisteredRepository("kit", home.resolve("kit"))) to Unit }

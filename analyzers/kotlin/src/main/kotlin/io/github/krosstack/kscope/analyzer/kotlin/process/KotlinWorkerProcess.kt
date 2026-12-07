@@ -12,6 +12,7 @@ import io.github.krosstack.kscope.spi.worker.WorkerResponse
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -90,9 +91,13 @@ internal class KotlinWorkerProcess private constructor(
         }
 
     private fun awaitConclusion(id: String, onResponse: (WorkerResponse) -> Unit): WorkerOutcome {
+        val silence = ResponseSilence(id, timeouts.response)
         while (true) {
-            val outcome = outcomeOf(channel.next(timeouts.response), id, onResponse)
+            val remaining = silence.remaining()
+            val answer = if (remaining > Duration.ZERO) channel.next(remaining) else Answer.TimedOut
+            val outcome = outcomeOf(answer, id, onResponse)
             if (outcome != null) return outcome
+            if (answer is Answer.Message) silence.observe(answer.response)
         }
     }
 

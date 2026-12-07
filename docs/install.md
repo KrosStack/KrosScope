@@ -3,8 +3,11 @@
 `kscope` needs JDK 17 or newer. Git is recommended. Install it once per machine, and then use it from any
 terminal.
 
-The installers bundle no Java runtime; on Windows, the optional semantic worker requires a JDK 17 whose bundled
-Microsoft Visual C++ runtime is 14.40 or newer, for example Temurin 17.0.21 or newer.
+The installers bundle no Java runtime. On Windows the optional semantic worker checks the file version of
+`msvcp140.dll` loaded by its JVM (or the JVM's `bin` copy before loading). Versions below 14.40 are refused before
+ONNX initializes. Use a JDK with a current runtime, or install the current Microsoft Visual C++ redistributable
+and remove older DLL copies from loader precedence. Unreadable versions are reported as unresolved and allow
+startup. Component installation and `kscope doctor` test the worker under the JVM running kscope.
 Oracle JDK 17.0.12 bundles an older runtime that can crash ONNX initialization in the child JVM; component installation
 tests the worker and reports this failure while keeping the installation.
 

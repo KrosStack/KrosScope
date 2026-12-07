@@ -1,8 +1,8 @@
 package io.github.krosstack.kscope.diagram
 
 import io.github.krosstack.kscope.diagram.emit.DiagramJson
-import io.github.krosstack.kscope.diagram.emit.DotEmitter
-import io.github.krosstack.kscope.diagram.emit.MermaidEmitter
+import io.github.krosstack.kscope.diagram.emit.structure.StructureDot
+import io.github.krosstack.kscope.diagram.emit.structure.StructureMermaid
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -16,8 +16,8 @@ internal class ComponentsDiagramGoldenTest {
             ) as DiagramResult.Built
             ).diagram
         val rendered = mapOf(
-            "mmd" to MermaidEmitter.render(diagram),
-            "dot" to DotEmitter.render(diagram),
+            "mmd" to StructureMermaid.render(diagram),
+            "dot" to StructureDot.render(diagram),
             "json" to DiagramJson.render(diagram),
         )
         rendered.forEach { (extension, actual) ->
@@ -38,12 +38,10 @@ internal class ComponentsDiagramGoldenTest {
             setOf(
                 "depends_on:maven-coordinates",
                 "depends_on:jvm-library",
-                "depends_on:native-library",
                 "depends_on:web-bundle",
                 "depends_on:generator-input",
                 "binds:openapi-route",
                 "binds:native-library",
-                "depends_on",
             ),
             kinds,
         )

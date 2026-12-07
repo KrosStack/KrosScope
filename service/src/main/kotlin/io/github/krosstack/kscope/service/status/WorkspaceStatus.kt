@@ -7,6 +7,7 @@ import io.github.krosstack.kscope.service.ScanLevel
 import io.github.krosstack.kscope.service.freshness.FreshnessCheck
 import io.github.krosstack.kscope.service.freshness.ScanTimeFile
 import io.github.krosstack.kscope.service.freshness.checkoutsOf
+import io.github.krosstack.kscope.service.semantic.recovery.SemanticFailureFile
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.TimeUnit
@@ -43,5 +44,6 @@ private fun KrosScope.present(
         freshness = freshness,
         repositories = inspection.repositories.size,
         checkMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started),
+        semanticNotice = SemanticFailureFile.read(indexDirectory),
     )
 }

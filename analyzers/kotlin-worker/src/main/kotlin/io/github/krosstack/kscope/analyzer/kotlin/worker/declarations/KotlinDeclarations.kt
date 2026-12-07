@@ -1,5 +1,7 @@
 package io.github.krosstack.kscope.analyzer.kotlin.worker.declarations
 
+import com.intellij.psi.PsiElement
+import io.github.krosstack.kscope.analyzer.kotlin.worker.declarations.jvm.KotlinOverloadParameters
 import io.github.krosstack.kscope.model.Symbol
 import io.github.krosstack.kscope.model.SymbolId
 import io.github.krosstack.kscope.model.SymbolKind
@@ -20,16 +22,20 @@ import org.jetbrains.kotlin.psi.KtTypeAlias
 
 private class Container(val id: SymbolId, val element: KtClassOrObject)
 
-/** Extracts the declarations of Kotlin files from their syntax trees, independent of any resolution. */
-internal class KotlinDeclarations(private val qualify: (KtAnnotationEntry) -> String?) {
+/** Reads Kotlin declaration syntax and attaches the supplied annotation and parameter resolution evidence. */
+internal class KotlinDeclarations(
+    private val qualify: (KtAnnotationEntry) -> String?,
+    private val parameters: (PsiElement) -> Map<String, String>,
+) {
     fun extract(file: KtFile, context: FileContext, out: MutableList<Symbol>) {
-        KotlinFileWalker(context, KotlinAnnotations(qualify, file), out).walk(file)
+        KotlinFileWalker(context, KotlinAnnotations(qualify, file), parameters, out).walk(file)
     }
 }
 
 private class KotlinFileWalker(
     private val context: FileContext,
     private val annotations: KotlinAnnotations,
+    private val parameters: (PsiElement) -> Map<String, String>,
     private val out: MutableList<Symbol>,
 ) {
     fun walk(file: KtFile) {
@@ -76,6 +82,7 @@ private class KotlinFileWalker(
         val qualifiedName = KotlinDescriptors.qualifiedName(declaration)
         if (descriptor == null || qualifiedName == null) return null
         val uses = annotations.usesOf(declaration)
+        val attributes = annotationAttributes(uses)
         return SymbolDraft(
             kind = kind,
             name = nameOf(declaration),
@@ -88,7 +95,8 @@ private class KotlinFileWalker(
             declaration = declarationOffsets(declaration),
             nameRange = nameRangeOf(declaration),
             documentation = declaration.docComment?.let { firstSentence(it.text) },
-            attributes = annotationAttributes(uses),
+            attributes = attributes + KotlinOverloadParameters.attributesOf(declaration, attributes) +
+                parameters(declaration),
         )
     }
 

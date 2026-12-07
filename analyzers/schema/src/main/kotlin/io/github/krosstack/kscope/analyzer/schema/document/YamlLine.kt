@@ -37,7 +37,7 @@ internal fun firstDocumentOf(lines: List<YamlLine>): List<YamlLine> {
     val document = ArrayList<YamlLine>()
     for (line in lines) {
         val isMarker = line.indent == 0 && isDocumentMarker(line.text)
-        val isDirective = document.isEmpty() && line.text.startsWith("%")
+        val isDirective = document.all { it.isSkippable } && line.text.startsWith("%")
         if (isMarker && document.any { !it.isSkippable }) break
         if (!isMarker && !isDirective) document += line
     }

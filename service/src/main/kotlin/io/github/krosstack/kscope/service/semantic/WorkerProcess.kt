@@ -1,6 +1,8 @@
 package io.github.krosstack.kscope.service.semantic
 
+import io.github.krosstack.kscope.service.semantic.process.WorkerDeadlineExpired
 import io.github.krosstack.kscope.service.semantic.process.WorkerDiagnostics
+import io.github.krosstack.kscope.service.semantic.process.WorkerLaunch
 import io.github.krosstack.kscope.service.semantic.query.QueryDeadline
 import io.github.krosstack.kscope.spi.embedding.EmbeddingProtocol
 import io.github.krosstack.kscope.spi.embedding.EmbeddingRequest
@@ -20,11 +22,13 @@ internal class WorkerProcess(
     private val redact: (String) -> String = { it },
     routing: WorkerDiagnostics.Routing = WorkerDiagnostics.Routing(),
     deadline: QueryDeadline? = null,
-    launch: (List<String>) -> Process = { ProcessBuilder(it).start() },
+    launch: (List<String>) -> Process = WorkerLaunch::start,
 ) : AutoCloseable {
     private val process = try {
-        if (deadline?.expired() == true) throw IOException("Semantic query deadline expired before launch")
+        if (deadline?.expired() == true) throw WorkerDeadlineExpired()
         launch(command)
+    } catch (failure: WorkerDeadlineExpired) {
+        throw failure
     } catch (failure: IOException) {
         throw IOException(redact(failure.message.orEmpty()), failure)
     }
@@ -37,6 +41,7 @@ internal class WorkerProcess(
     }
     private val cleanup = Thread(::terminate, "semantic-cleanup")
     private val diagnostic = AtomicReference("")
+    val diagnosticText: String get() = diagnostic.get()
     private var omittedCauses = 0
     private val queried = AtomicBoolean(deadline != null)
     private val diagnostics = WorkerDiagnostics(
@@ -220,6 +225,7 @@ internal class WorkerProcess(
         val steps = listOf<() -> Unit>(
             { diagnostics.drain(deadline) },
             ::terminate,
+            { awaitExitAndPrune(process, deadline) },
             {
                 try {
                     diagnostics.await(remaining, queried.get())
@@ -267,4 +273,9 @@ internal class WorkerProcess(
         const val DIAGNOSTIC_MIN_PREFIX_CHARACTERS = 64
         const val TRUNCATED = "\n[stderr truncated]"
     }
+}
+
+private fun awaitExitAndPrune(process: Process, deadline: QueryDeadline?) {
+    if (deadline == null) process.onExit().join()
+    WorkerLaunch.prune()
 }

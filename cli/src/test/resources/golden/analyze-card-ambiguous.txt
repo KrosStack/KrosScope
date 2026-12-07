@@ -11,8 +11,8 @@ Impact
   A change here can affect 0 nodes (0 files, 1 module) and is covered by 0 tests.
 
 Other declarations with this name (1)
-  symbol         kind          where
+  symbol         kind          pass this to choose it
   greet.Greeter  kotlin.class  lib/src/main/kotlin/Greeter.kt:3
-Pass one of these locations to choose it: kscope analyze <where>.
+Pass one of these values to choose it: kscope analyze <value>.
 
 Next: kscope impact app/src/main/kotlin/Other.kt:3 lists everything a change affects, nearest first; kscope related app/src/main/kotlin/Other.kt:3 shows the closest files.

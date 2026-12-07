@@ -103,4 +103,100 @@ class SingleBehavingTypeSealedTest {
         val message = findings.single().message
         assertTrue("Registry" in message && "Catalogue" in message && "Circle" !in message, message)
     }
+
+    @Test
+    fun `a nested sealed type of the same name does not excuse an ordinary top-level type`() {
+        val findings = findingsIn(
+            """
+            interface Shape
+
+            class Holder {
+                sealed interface Shape
+            }
+
+            class Circle : Shape {
+                fun area() = 1
+                fun label() = "circle"
+            }
+
+            class Square {
+                fun area() = 2
+                fun label() = "square"
+            }
+            """,
+        )
+
+        assertEquals(1, findings.size)
+    }
+
+    @Test
+    fun `a qualified supertype is matched to the sealed type it names`() {
+        val findings = findingsIn(
+            """
+            class Holder {
+                sealed interface Shape
+            }
+
+            class Circle : Holder.Shape {
+                fun area() = 1
+                fun label() = "circle"
+            }
+
+            class Square {
+                fun area() = 2
+                fun label() = "square"
+            }
+            """,
+        )
+
+        assertTrue(findings.isEmpty())
+    }
+
+    @Test
+    fun `a supertype qualified by the file package is matched to the sealed type`() {
+        val findings = findingsIn(
+            """
+            package p
+
+            sealed interface Shape
+
+            class Circle : p.Shape {
+                fun area() = 1
+                fun label() = "circle"
+            }
+
+            class Square : p.Shape {
+                fun area() = 2
+                fun label() = "square"
+            }
+            """,
+        )
+
+        assertTrue(findings.isEmpty())
+    }
+
+    @Test
+    fun `a local class of the same name does not hide the sealed top-level type`() {
+        val findings = findingsIn(
+            """
+            sealed interface Shape
+
+            fun example() {
+                class Shape
+            }
+
+            class Circle : Shape {
+                fun area() = 1
+                fun label() = "circle"
+            }
+
+            class Square : Shape {
+                fun area() = 2
+                fun label() = "square"
+            }
+            """,
+        )
+
+        assertTrue(findings.isEmpty())
+    }
 }

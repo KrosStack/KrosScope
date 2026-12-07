@@ -72,6 +72,10 @@ internal object GraphText {
 
     private fun target(edge: Relationship, locations: WorkspaceLocations): String {
         val label = NodeLabels.target(edge, locations)
-        return if (edge.resolution is Resolution.Resolved) label else "$label (unresolved)"
+        return when (edge.resolution) {
+            is Resolution.Resolved -> label
+            is Resolution.Unresolved -> "$label (unresolved)"
+            is Resolution.NotAnalysed -> "$label (not analysed)"
+        }
     }
 }

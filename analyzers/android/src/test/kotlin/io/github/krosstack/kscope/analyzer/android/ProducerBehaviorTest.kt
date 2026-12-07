@@ -43,7 +43,7 @@ internal class ProducerBehaviorTest : ProducerTestBase() {
     }
 
     @Test
-    fun `a file that no module contains is noted and a file that cannot be read is a warning`() {
+    fun `a file that no module contains is noted and a file that cannot be read is an error`() {
         val artifact = tree.artifact(strings)
         val orphan = AnalysisUnit(OwnershipUnit(OwnershipKind.ARTIFACT, "orphan"), listOf(artifact), null, null)
         val orphanFacts = mutableListOf<Fact>()
@@ -56,7 +56,7 @@ internal class ProducerBehaviorTest : ProducerTestBase() {
         val request = tree.requestFor(listOf(tree.unitOf(artifact))).copy(files = unreadable)
         val facts = mutableListOf<Fact>()
         producer.produce(request) { facts += it.facts }
-        assertEquals(listOf("diagnostic WARNING android.resource.unreadable"), Render.lines(facts))
+        assertEquals(listOf("diagnostic ERROR android.resource.unreadable"), Render.lines(facts))
     }
 
     @Test

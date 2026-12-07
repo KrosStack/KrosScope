@@ -5,14 +5,26 @@ import io.github.krosstack.kscope.analyzer.kotlin.WorkerSettings
 import java.lang.management.ManagementFactory
 
 /**
- * How many worker JVMs may analyse at the same time. The environment variable `KSCOPE_WORKERS` sets the number, as it
- * is. Else the number of the settings of the workspace applies, limited to the workers that the available memory
- * holds. Else a worker is allowed for every two processors and for every heap of the worker plus [NATIVE_OVERHEAD]
- * that the available memory holds beyond [CLIENT_RESERVE] for the client, and never more than [DEFAULT_MAXIMUM].
+ * The initial worker limit and memory budget for planning. `KSCOPE_WORKERS` bypasses memory and processor limits.
+ * Otherwise the initial limit uses the explicit heap or the small default; the planner then checks the actual heaps.
  */
-internal class WorkerConcurrency(val workers: Int) {
+internal class WorkerConcurrency(
+    val workers: Int,
+    val heap: WorkerHeap = WorkerHeap(),
+    private val memoryBudget: Long? = null,
+) {
     init {
         require(workers >= 1) { "At least one worker is needed" }
+    }
+
+    fun fits(heaps: List<String>): Boolean {
+        val budget = memoryBudget ?: return true
+        val left = heaps.fold(budget) { remaining, heap ->
+            val bytes = HeapSize.bytesOf(heap)
+            val fitsHere = remaining >= NATIVE_OVERHEAD && bytes <= remaining - NATIVE_OVERHEAD
+            if (fitsHere) remaining - bytes - NATIVE_OVERHEAD else -1L
+        }
+        return left >= 0
     }
 
     companion object {
@@ -39,18 +51,19 @@ internal class WorkerConcurrency(val workers: Int) {
             settings: WorkerSettings = WorkerSettings.NONE,
         ): WorkerConcurrency {
             val requested = WorkerEnvironment.workers(environment)
-            return WorkerConcurrency(requested ?: derived(environment, processors, availableMemory, settings))
+            val heap = WorkerHeap.resolve(environment, settings)
+            if (requested != null) return WorkerConcurrency(requested, heap)
+            val budget = (availableMemory() - CLIENT_RESERVE).coerceAtLeast(0L)
+            return WorkerConcurrency(derived(processors, budget, settings, heap), heap, budget)
         }
 
-        private fun derived(
-            environment: (String) -> String?,
-            processors: Int,
-            availableMemory: () -> Long,
-            settings: WorkerSettings,
-        ): Int {
-            val heap = WorkerLocator.heapSetting(environment, settings.heapMebibytes)
-            val perWorker = HeapSize.bytesOf(heap) + NATIVE_OVERHEAD
-            val byMemory = ((availableMemory() - CLIENT_RESERVE) / perWorker).coerceIn(1L, MAXIMUM.toLong()).toInt()
+        private fun derived(processors: Int, budget: Long, settings: WorkerSettings, heap: WorkerHeap): Int {
+            val bytes = HeapSize.bytesOf(heap.forSourceBytes(0))
+            val byMemory = if (bytes > budget - NATIVE_OVERHEAD) {
+                1
+            } else {
+                (budget / (bytes + NATIVE_OVERHEAD)).coerceIn(1L, MAXIMUM.toLong()).toInt()
+            }
             val configured = settings.workers
             return if (configured != null) {
                 minOf(configured, byMemory)

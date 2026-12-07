@@ -67,9 +67,12 @@ class JniIntegrationTest {
                     "Java_sample_jni_bridge_Checksum_missing" to "unresolved jni.definition-not-found",
                     "Java_sample_jni_bridge_Checksum_nativeVersion" to "definition EXACT",
                     "Java_sample_jni_bridge_JavaNative_add" to "definition EXACT",
-                    "Java_sample_jni_bridge_NativeOpsKt_mix" to "declaration PROBABLE",
                 ),
                 service.graph().outcomes(),
+            )
+            assertEquals(
+                listOf("jni.jvm-owner-unknown"),
+                service.graph().diagnostics().filter { it.code.value.startsWith("jni.") }.map { it.code.value },
             )
         }
     }
@@ -127,7 +130,7 @@ class JniIntegrationTest {
         KrosScope.open(sample.root).use { service ->
             service.scan()
             val graph = service.graph()
-            assertEquals(5, graph.outcomes().size)
+            assertEquals(4, graph.outcomes().size)
             assertEquals(setOf("not-analysed jni.native-side-not-analysed"), graph.outcomes().values.toSet())
         }
     }

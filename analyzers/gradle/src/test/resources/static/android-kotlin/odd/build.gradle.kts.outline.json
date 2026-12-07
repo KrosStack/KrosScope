@@ -31,7 +31,8 @@
                 "startColumn": 1,
                 "endLine": 3,
                 "endColumn": 2
-            }
+            },
+            "hasLambda": true
         },
         {
             "name": "android",
@@ -47,7 +48,53 @@
                 "startColumn": 1,
                 "endLine": 8,
                 "endColumn": 2
-            }
+            },
+            "assignedValues": {
+                "namespace": {
+                    "value": {
+                        "name": null,
+                        "literal": "sample.odd",
+                        "expression": "\"sample.odd\""
+                    },
+                    "range": {
+                        "startLine": 6,
+                        "startColumn": 5,
+                        "endLine": 6,
+                        "endColumn": 29
+                    }
+                },
+                "compileSdk": {
+                    "value": {
+                        "name": null,
+                        "literal": null,
+                        "expression": "computeSdk()",
+                        "structure": {
+                            "type": "call",
+                            "call": {
+                                "name": "computeSdk",
+                                "receiver": null,
+                                "arguments": [],
+                                "body": [],
+                                "assignments": {},
+                                "range": {
+                                    "startLine": 7,
+                                    "startColumn": 18,
+                                    "endLine": 7,
+                                    "endColumn": 30
+                                }
+                            },
+                            "receiver": null
+                        }
+                    },
+                    "range": {
+                        "startLine": 7,
+                        "startColumn": 5,
+                        "endLine": 7,
+                        "endColumn": 30
+                    }
+                }
+            },
+            "hasLambda": true
         }
     ]
 }

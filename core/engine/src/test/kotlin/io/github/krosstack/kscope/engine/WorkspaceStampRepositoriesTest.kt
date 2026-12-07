@@ -7,6 +7,8 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class WorkspaceStampRepositoriesTest {
@@ -115,6 +117,24 @@ class WorkspaceStampRepositoriesTest {
             assertEquals(2, directories.size)
             assertTrue(directories.all { it.fileName.toString() == ".git" })
             assertEquals(listOf("application", "library"), directories.map { it.parent.fileName.toString() })
+        }
+    }
+
+    @Test
+    fun `an observer of a plain root notices that the root became a Git work tree`() {
+        TestWorkspace("plain").use { workspace ->
+            workspace.engine().use { engine ->
+                val observer = engine.workspaceState()
+                val plain = observer.stamp()
+                assertNull(observer.gitDirectory)
+
+                TestGit.output(workspace.root, "init", "-q")
+                TestGit.output(workspace.root, "add", "-A")
+                TestGit.output(workspace.root, "commit", "-q", "-m", "initial")
+
+                assertNotNull(observer.gitDirectory)
+                assertNotEquals(plain, observer.stamp())
+            }
         }
     }
 }

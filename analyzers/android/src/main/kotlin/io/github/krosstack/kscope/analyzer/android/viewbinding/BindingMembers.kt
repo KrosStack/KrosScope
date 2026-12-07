@@ -2,6 +2,7 @@ package io.github.krosstack.kscope.analyzer.android.viewbinding
 
 private const val INFLATER = "android.view.LayoutInflater"
 private const val VIEW_GROUP = "android.view.ViewGroup"
+private const val VIEW_BINDING = "androidx.viewbinding.ViewBinding"
 
 /** A method of a binding class: the signature as the stub declares it, and the parameter types that name it. */
 internal class MethodSpec(
@@ -22,7 +23,7 @@ internal class MethodSpec(
 
 internal fun BindingClass.fieldSignature(field: BindingField) = "public final ${field.type} ${field.name}"
 
-internal val BindingClass.classSignature: String get() = "public final class $name"
+internal val BindingClass.classSignature: String get() = "public final class $name implements $VIEW_BINDING"
 
 /** The methods the generator declares: the root, the `inflate`s and `bind`; a `merge` layout inflates into a parent. */
 internal fun BindingClass.methods(): List<MethodSpec> {

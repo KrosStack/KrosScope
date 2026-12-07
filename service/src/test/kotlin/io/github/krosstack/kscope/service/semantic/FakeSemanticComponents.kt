@@ -1,6 +1,7 @@
 package io.github.krosstack.kscope.service.semantic
 
 import io.github.krosstack.kscope.service.components.ComponentDirectory
+import io.github.krosstack.kscope.service.semantic.process.WorkerStartupFailure
 import io.github.krosstack.kscope.service.semantic.query.QueryDeadline
 import java.io.IOException
 import java.nio.file.Path
@@ -12,6 +13,7 @@ internal class FakeSemanticComponents(
 ) : SemanticComponents(ComponentDirectory(scratch), OptionalProcessBudget(scratch), { emptyMap() }) {
     var opened = 0
     var starts = 0
+    var startFailure: IOException? = null
     var closed = 0
     var lost: String? = null
     var openFailure: RuntimeException? = null
@@ -32,7 +34,7 @@ internal class FakeSemanticComponents(
         openFailure?.let { throw it }
         return problem ?: SemanticComponents.Opening.Ready(
             LazyWorkerProvider(provider.identity, provider.id) { _, _ ->
-                starts++
+                starting()
                 LazyWorkerProvider.Started(provider, { lost }, { text, _, _, _ ->
                     queriesEmbedded += text
                     onQuery()
@@ -47,6 +49,11 @@ internal class FakeSemanticComponents(
             },
             ::fingerprint,
         )
+    }
+
+    private fun starting() {
+        starts++
+        startFailure?.let { throw WorkerStartupFailure(it.message.orEmpty(), it) }
     }
 
     private fun fingerprint(): String {

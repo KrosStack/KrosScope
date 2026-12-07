@@ -44,6 +44,19 @@ internal fun ResolvedOptions.fromFolder(argument: String): String {
     return file?.let { workspace.relativize(it).joinToString("/") + argument.substring(path.length) } ?: argument
 }
 
+/**
+ * What the user can type from the folder they are in to name the line [line] of the workspace file [path]: the path
+ * from the workspace, and the path from that folder when the command was started below the index. A path that the
+ * argument parser would read as a file of arguments or an option gets a `./` in front; whether that form leads to the
+ * declaration is for the resolver to say.
+ */
+internal fun ResolvedOptions.locationForms(path: String, line: Int): List<String> {
+    val folder = (source as? IndexSource.Parent)?.folder
+    val fromHere = folder?.let { runCatching { it.relativize(workspace.resolve(path).normalize()) }.getOrNull() }
+    return listOfNotNull(path, fromHere?.joinToString("/")).map { "$it:$line" }
+        .map { if (it.passesParserUnchanged()) it else "./$it" }
+}
+
 private fun fileIn(folder: Path, path: String): Path? =
     runCatching { folder.resolve(path).normalize() }.getOrNull()?.takeIf { Files.isRegularFile(it) }
 
